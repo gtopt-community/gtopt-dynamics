@@ -14,7 +14,8 @@ between planning and stability.
 
 It serves two roles:
 
-1. **Standalone program** — the `gtopt_stab` binary reads a case (a
+1. **Standalone program** — the `gtopt_dyn` binary (formerly
+   `gtopt_stab`) reads a case (a
    `*.json` network plus its `*.dyn.json` dynamic side-car, or a gtopt
    planning case plus an emitted operating point) and runs the dynamic
    analysis: initialization AC power flow, DAE time integration, events,
@@ -72,7 +73,7 @@ It serves two roles:
 git clone https://github.com/gtopt-community/gtopt-dynamics.git
 cd gtopt-dynamics
 cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build -j
-./build/standalone/gtopt_stab --case cases/kundur_k2a/k2a.json \
+./build/standalone/gtopt_dyn --case cases/kundur_k2a/k2a.json \
     --dyn cases/kundur_k2a/k2a.dyn.json --t-end 10 \
     --out k2a.csv --report k2a-report.json
 ```

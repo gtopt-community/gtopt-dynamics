@@ -42,7 +42,7 @@ paper: one simulator, two roles.
 
 ## 2. The two roles
 
-**Role 1 — standalone analyzer [shipped].** The `gtopt_stab` binary is a
+**Role 1 — standalone analyzer [shipped].** The `gtopt_dyn` binary is a
 complete RMS study tool: it reads a case (a `*.json` network plus its
 `*.dyn.json` dynamic side-car, or a gtopt planning case plus an emitted
 operating point), runs the initialization AC power flow, integrates the
@@ -223,7 +223,7 @@ data; each set is merged by `uid` under gtopt's multi-file merge rules
 (a repeated `uid` is a fatal error naming both files). A `models.json`
 declares itself with a `"format"` field and its own schema, so new
 model libraries arrive as data files beside the case, not as code
-releases (§5). The same file set, byte for byte, is what `gtopt_stab`
+releases (§5). The same file set, byte for byte, is what `gtopt_dyn`
 reads in the standalone role — one truth, two doors.
 
 ### 4.4 Margins with signatures, gradients with meaning
