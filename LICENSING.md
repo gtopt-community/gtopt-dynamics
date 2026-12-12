@@ -11,18 +11,14 @@ gtopt-dynamics se distribuye con la misma licencia dual que
 
 Cada archivo fuente lleva el identificador SPDX en su cabecera.
 
-## Excepción de plugins de solver
+## Sin excepción de enlazado
 
-[`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md) reproduce, adaptada a este
-repositorio, la excepción de plugins de solver de gtopt: un permiso
-adicional bajo la AGPLv3 §7 para combinar el Programa con librerías de
-optimización bajo EPL-2.0 (COIN-OR) o propietarias (CPLEX, Gurobi,
-MindOpt, cuOpt/CUDA), o con módulos que se comunican con el Programa sólo
-a través de la interfaz de solver-backend publicada en el repositorio de
-gtopt. El núcleo dinámico de gtopt-dynamics no enlaza esas librerías (KLU
-y SuperLU se cargan como plugins en tiempo de ejecución y Eigen se compila
-dentro, cada uno bajo su propia licencia); la excepción cubre los casos en
-que una construcción combine gtopt-dynamics con esos componentes.
+A diferencia de gtopt, este repositorio no necesita la excepción de
+plugins de solver: el núcleo dinámico no enlaza librerías de
+optimización. KLU (LGPL) y SuperLU se cargan como plugins en tiempo de
+ejecución y Eigen (MPL-2.0) va compilado dentro, cada uno bajo su propia
+licencia. Los backends de oráculo que gtopt carga de este repositorio se
+gobiernan por la licencia de gtopt y su propia excepción de plugins.
 
 ## Terceros
 

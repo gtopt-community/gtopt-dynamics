@@ -71,7 +71,7 @@ Frontend development with hot reload: run the backend as above, then
   equal nominal voltage): inputs validated, final voltages, worst plant
   quick test.  A run on other inputs (or unsaved edits) is not used to
   judge: the steps ask for a new run.
-- **Multi-file cases** (docs/gtopt-integration.md §4.1): a side-car may
+- **Multi-file cases**: a side-car may
   name more files (`network` as a list, `files`, `protection_files`):
   plant-type libraries, instance files, event files.  They are merged by
   uid like gtopt's planning files: an element has one definition (an
@@ -120,8 +120,7 @@ Frontend development with hot reload: run the backend as above, then
   icon and a word; a click moves the result cursor to the time.  The
   engine's own check-output verdicts, when written, come first.
   **Operating point**: the load flow at t = 0.
-- **Start from** a gtopt operating point (`--emit-operating-points`,
-  docs/gtopt-integration.md §4.5): pick (scenario, stage, block) among
+- **Start from** a gtopt operating point (`--emit-operating-points`): pick (scenario, stage, block) among
   the points in the workspace's `ops/` (a case's `operating_points/` is
   copied there; import a gtopt output directory or upload a file).  The
   point's network fingerprint is compared with the case's: a mismatch,

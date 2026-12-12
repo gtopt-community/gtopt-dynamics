@@ -186,8 +186,8 @@ Eventos programados nuevos (`event_array`): `generator_trip`
 Los ajustes de los esquemas pueden vivir en archivos separados
 (`ProtectionLibrary`: los seis arreglos de la tabla) listados en
 `protection_files` del side-car (rutas relativas al side-car), para que
-gtopt lea el mismo archivo (diseño óptimo de EDAC,
-docs/gtopt-integration.md §7.6).  Regla de combinación (§4.1):
+gtopt lea el mismo archivo (diseño óptimo de EDAC).
+Regla de combinación:
 
 - una sola definición por uid y arreglo;
 - un uid definido otra vez (side-car u otra biblioteca) es un error
