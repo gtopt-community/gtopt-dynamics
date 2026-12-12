@@ -1,0 +1,19 @@
+{
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "fault_B1",
+   "time": 1.0,
+   "type": "bus_fault",
+   "bus": 1,
+   "g": 1000000.0
+  },
+  {
+   "uid": 2,
+   "name": "clear_B1",
+   "time": 1.1,
+   "type": "clear_fault",
+   "bus": 1
+  }
+ ]
+}

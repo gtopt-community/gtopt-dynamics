@@ -1,0 +1,78 @@
+{
+ "options": {
+  "name": "psd_pidgov",
+  "s_base": 100.0,
+  "f_base": 60.0
+ },
+ "bus_array": [
+  {
+   "uid": 101,
+   "name": "b101",
+   "type": "slack",
+   "voltage": 138.0
+  },
+  {
+   "uid": 102,
+   "name": "b102",
+   "type": "pv",
+   "voltage": 138.0
+  },
+  {
+   "uid": 103,
+   "name": "b103",
+   "type": "pq",
+   "voltage": 138.0
+  }
+ ],
+ "line_array": [
+  {
+   "uid": 1,
+   "name": "L101_102",
+   "bus_a": 101,
+   "bus_b": 102,
+   "r": 0.01,
+   "x": 0.12
+  },
+  {
+   "uid": 2,
+   "name": "L101_103",
+   "bus_a": 101,
+   "bus_b": 103,
+   "r": 0.01,
+   "x": 0.12
+  },
+  {
+   "uid": 3,
+   "name": "L102_103",
+   "bus_a": 102,
+   "bus_b": 103,
+   "r": 0.01,
+   "x": 0.12
+  }
+ ],
+ "generator_array": [
+  {
+   "uid": 1,
+   "name": "G101",
+   "bus": 101,
+   "pgen": 133.335,
+   "v_set": 1.05
+  },
+  {
+   "uid": 2,
+   "name": "G102",
+   "bus": 102,
+   "pgen": 70.0,
+   "v_set": 1.02
+  }
+ ],
+ "demand_array": [
+  {
+   "uid": 1,
+   "name": "load103",
+   "bus": 103,
+   "p": 200.0,
+   "q": 30.0
+  }
+ ]
+}

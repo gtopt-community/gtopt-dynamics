@@ -1,0 +1,17 @@
+// OpenIPSL REECA1 VoltageControl / VoltageControlP / VoltageQControl
+// (load at constant impedance, REECA1_Z.mo) with T_aw of both PIs at
+// 1e-4 (the OpenIPSL default), 1e-5 and 1e-6 s, into <test>_taw<T>_res.csv
+// (tolerance 1e-9, 1 ms).  Run as run_openmodelica.mos (README).
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("REECA1_Z.mo"); getErrorString();
+loadFile("taw_sweep.mo"); getErrorString();
+simulate(TAW.VoltageQControl_taw1em4, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageQControl_taw1em4", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(TAW.VoltageQControl_taw1em5, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageQControl_taw1em5", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(TAW.VoltageQControl_taw1em6, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageQControl_taw1em6", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(TAW.VoltageControl_taw1em4, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageControl_taw1em4", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(TAW.VoltageControl_taw1em5, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageControl_taw1em5", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(TAW.VoltageControl_taw1em6, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageControl_taw1em6", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(TAW.VoltageControlP_taw1em4, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageControlP_taw1em4", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(TAW.VoltageControlP_taw1em5, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageControlP_taw1em5", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(TAW.VoltageControlP_taw1em6, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltageControlP_taw1em6", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();

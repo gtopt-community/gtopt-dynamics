@@ -1,0 +1,245 @@
+{
+  "description": "Typical parameter ranges of dynamic models, on the machine base. Outside a band: WARNING (never an error); a band with status 'unverified' (source not checked against a readable copy) gives only an INFO finding until it is verified. Bounds are applied inclusive.",
+  "version": 2,
+  "bands": [
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth",
+        "gencls"
+      ],
+      "field": "h",
+      "min": 1.0,
+      "max": 10.0,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth",
+        "gencls"
+      ],
+      "field": "d",
+      "min": 0.0,
+      "max": 3.0,
+      "unit": "p.u.",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth"
+      ],
+      "field": "td0p",
+      "min": 1.0,
+      "max": 10.0,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth"
+      ],
+      "field": "td0pp",
+      "min": 0.0,
+      "max": 0.2,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf",
+      "note": "lower bound 4 x DELT (4 time steps) not applied"
+    },
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth"
+      ],
+      "field": "tq0pp",
+      "min": 0.0,
+      "max": 0.2,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf",
+      "note": "lower bound 4 x DELT (4 time steps) not applied"
+    },
+    {
+      "models": [
+        "genrou",
+        "sixth"
+      ],
+      "field": "tq0p",
+      "min": 0.2,
+      "max": 1.5,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth"
+      ],
+      "field": "xd",
+      "min": 0.0,
+      "max": 2.5,
+      "unit": "p.u.",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "tgov1"
+      ],
+      "field": "r",
+      "min": 0.0,
+      "max": 0.1,
+      "unit": "p.u.",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "tgov1"
+      ],
+      "field": "t1",
+      "min": 0.0,
+      "max": 0.5,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf",
+      "note": "lower bound 4 x DELT not applied"
+    },
+    {
+      "models": [
+        "tgov1"
+      ],
+      "field": "t3",
+      "min": 0.0,
+      "max": 10.0,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf",
+      "note": "lower bound 4 x DELT not applied"
+    },
+    {
+      "models": [
+        "tgov1"
+      ],
+      "field": "vmax",
+      "min": 0.5,
+      "max": 1.2,
+      "unit": "p.u.",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "tgov1"
+      ],
+      "field": "vmin",
+      "min": 0.0,
+      "max": 1.0,
+      "unit": "p.u.",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "tgov1"
+      ],
+      "field": "dt",
+      "min": 0.0,
+      "max": 0.5,
+      "unit": "p.u.",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "sexs"
+      ],
+      "field": "ta_tb",
+      "min": 0.05,
+      "max": 1.0,
+      "unit": "-",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "sexs"
+      ],
+      "field": "tb",
+      "min": 5.0,
+      "max": 20.0,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "sexs"
+      ],
+      "field": "k",
+      "min": 20.0,
+      "max": 100.0,
+      "unit": "p.u.",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "sexs"
+      ],
+      "field": "te",
+      "min": 0.0,
+      "max": 0.5,
+      "unit": "s",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "sexs"
+      ],
+      "field": "emax",
+      "min": 3.0,
+      "max": 6.0,
+      "unit": "p.u.",
+      "source": "Xu, Birchfield, Shetye, Overbye (2017), Creation of synthetic electric grid models for transient stability studies, IREP 2017, Fig. 10 (acceptable ranges, after the PSS/E Program Application Guide), https://overbye.engr.tamu.edu/wp-content/uploads/sites/146/2022/01/IREP_Ti_WithFooter.pdf"
+    },
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth"
+      ],
+      "field": "xdpp",
+      "min": 0.12,
+      "max": 0.35,
+      "unit": "p.u.",
+      "source": "Kundur (1994), Power System Stability and Control, Table 4.2 (typical values); no readable copy here",
+      "status": "unverified"
+    },
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth"
+      ],
+      "field": "xl",
+      "min": 0.1,
+      "max": 0.2,
+      "unit": "p.u.",
+      "source": "Kundur (1994), Power System Stability and Control, Table 4.2 (typical values); no readable copy here",
+      "status": "unverified"
+    },
+    {
+      "models": [
+        "genrou",
+        "gensal",
+        "sixth",
+        "gencls"
+      ],
+      "field": "ra",
+      "min": 0.0015,
+      "max": 0.02,
+      "unit": "p.u.",
+      "source": "Kundur (1994), Power System Stability and Control, Table 4.2 (typical values); no readable copy here",
+      "status": "unverified"
+    }
+  ]
+}

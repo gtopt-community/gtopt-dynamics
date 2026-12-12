@@ -1,0 +1,7 @@
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("pi_no_windup_hold.mo"); getErrorString();
+simulate(PINoWindupHold, stopTime=3, numberOfIntervals=30, tolerance=1e-9,
+  outputFormat="csv", fileNamePrefix="pi_hold",
+  variableFilter="time|pi\\.y|pi\\.integral\\.y|pi\\.reset_switch\\.u2");
+getErrorString();

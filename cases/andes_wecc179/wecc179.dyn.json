@@ -1,0 +1,1071 @@
+{
+ "version": 2,
+ "source": {
+  "format": "PSS/E dyr",
+  "version": "",
+  "file": "wecc_full.dyr"
+ },
+ "network": "wecc179.net.json",
+ "options": {
+  "unmodeled_generator": "constant_impedance",
+  "swing": "power"
+ },
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "GENROU 3 '1'",
+   "generator": 1,
+   "td0p": 3.9,
+   "td0pp": 0.032,
+   "tq0p": 0.54,
+   "tq0pp": 0.062,
+   "h": 2.64,
+   "d": 5.0,
+   "xd": 1.86,
+   "xq": 1.78,
+   "xdp": 0.25,
+   "xqp": 0.453,
+   "xdpp": 0.195,
+   "xl": 0.145,
+   "s10": 1.9714,
+   "s12": 6.9,
+   "mbase": 1600.0
+  },
+  {
+   "uid": 2,
+   "name": "GENROU 5 '1'",
+   "generator": 2,
+   "td0p": 4.0,
+   "td0pp": 0.032,
+   "tq0p": 0.52,
+   "tq0pp": 0.063,
+   "h": 2.61,
+   "d": 0.0,
+   "xd": 1.81,
+   "xq": 1.73,
+   "xdp": 0.245,
+   "xqp": 0.51,
+   "xdpp": 0.19,
+   "xl": 0.14,
+   "s10": 1.785,
+   "s12": 7.14,
+   "mbase": 2100.0
+  },
+  {
+   "uid": 3,
+   "name": "GENROU 8 '1'",
+   "generator": 3,
+   "td0p": 8.4,
+   "td0pp": 0.035,
+   "tq0p": 0.46,
+   "tq0pp": 0.07,
+   "h": 3.42,
+   "d": 0.0,
+   "xd": 1.76,
+   "xq": 1.58,
+   "xdp": 0.285,
+   "xqp": 0.485,
+   "xdpp": 0.205,
+   "xl": 0.155,
+   "s10": 1.8429,
+   "s12": 6.45,
+   "mbase": 4300.0
+  },
+  {
+   "uid": 4,
+   "name": "GENROU 10 '1'",
+   "generator": 4,
+   "td0p": 4.5,
+   "td0pp": 0.04,
+   "tq0p": 0.5,
+   "tq0pp": 0.06,
+   "h": 2.45,
+   "d": 0.0,
+   "xd": 1.7,
+   "xq": 1.65,
+   "xdp": 0.25,
+   "xqp": 0.5,
+   "xdpp": 0.19,
+   "xl": 0.14,
+   "s10": 1.785,
+   "s12": 7.14,
+   "mbase": 4100.0
+  },
+  {
+   "uid": 5,
+   "name": "GENROU 12 '1'",
+   "generator": 5,
+   "td0p": 4.2,
+   "td0pp": 0.032,
+   "tq0p": 0.6,
+   "tq0pp": 0.066,
+   "h": 3.59,
+   "d": 0.0,
+   "xd": 1.76,
+   "xq": 1.68,
+   "xdp": 0.22,
+   "xqp": 0.4,
+   "xdpp": 0.175,
+   "xl": 0.13,
+   "s10": 1.9225,
+   "s12": 7.69,
+   "mbase": 3400.0
+  },
+  {
+   "uid": 6,
+   "name": "GENROU 14 '1'",
+   "generator": 6,
+   "td0p": 8.2,
+   "td0pp": 0.033,
+   "tq0p": 0.48,
+   "tq0pp": 0.055,
+   "h": 3.83,
+   "d": 0.0,
+   "xd": 1.98,
+   "xq": 1.85,
+   "xdp": 0.375,
+   "xqp": 0.567,
+   "xdpp": 0.285,
+   "xl": 0.225,
+   "s10": 1.48,
+   "s12": 4.44,
+   "mbase": 5300.0
+  },
+  {
+   "uid": 7,
+   "name": "GENROU 17 '1'",
+   "generator": 7,
+   "td0p": 3.8,
+   "td0pp": 0.031,
+   "tq0p": 0.49,
+   "tq0pp": 0.058,
+   "h": 2.63,
+   "d": 0.0,
+   "xd": 1.67,
+   "xq": 0.61,
+   "xdp": 0.26,
+   "xqp": 0.453,
+   "xdpp": 0.205,
+   "xl": 0.145,
+   "s10": 1.9714,
+   "s12": 6.9,
+   "mbase": 2000.0
+  },
+  {
+   "uid": 8,
+   "name": "GENROU 29 '1'",
+   "generator": 8,
+   "td0p": 8.0,
+   "td0pp": 0.05,
+   "tq0p": 0.2,
+   "tq0pp": 0.08,
+   "h": 4.34,
+   "d": 0.0,
+   "xd": 0.9,
+   "xq": 0.6,
+   "xdp": 0.25,
+   "xqp": 0.6,
+   "xdpp": 0.15,
+   "xl": 0.09,
+   "s10": 2.2,
+   "s12": 11.0,
+   "mbase": 8900.0
+  },
+  {
+   "uid": 9,
+   "name": "GENROU 34 '1'",
+   "generator": 9,
+   "td0p": 4.6,
+   "td0pp": 0.04,
+   "tq0p": 0.37,
+   "tq0pp": 0.1,
+   "h": 2.95,
+   "d": 0.0,
+   "xd": 1.825,
+   "xq": 1.78,
+   "xdp": 0.291,
+   "xqp": 0.44,
+   "xdpp": 0.25,
+   "xl": 0.239,
+   "s10": 1.3933,
+   "s12": 4.18,
+   "mbase": 9000.0
+  },
+  {
+   "uid": 10,
+   "name": "GENROU 35 '1'",
+   "generator": 10,
+   "td0p": 4.1,
+   "td0pp": 0.033,
+   "tq0p": 0.56,
+   "tq0pp": 0.062,
+   "h": 2.32,
+   "d": 0.0,
+   "xd": 2.07,
+   "xq": 1.99,
+   "xdp": 0.28,
+   "xqp": 0.49,
+   "xdpp": 0.215,
+   "xl": 0.155,
+   "s10": 1.8429,
+   "s12": 6.45,
+   "mbase": 3300.0
+  },
+  {
+   "uid": 11,
+   "name": "GENROU 39 '1'",
+   "generator": 11,
+   "td0p": 9.8,
+   "td0pp": 0.028,
+   "tq0p": 0.2,
+   "tq0pp": 0.16,
+   "h": 6.41,
+   "d": 0.0,
+   "xd": 0.995,
+   "xq": 0.568,
+   "xdp": 0.195,
+   "xqp": 0.568,
+   "xdpp": 0.1,
+   "xl": 0.089,
+   "s10": 2.24,
+   "s12": 11.2,
+   "mbase": 400.0
+  },
+  {
+   "uid": 12,
+   "name": "GENROU 42 '1'",
+   "generator": 12,
+   "td0p": 4.8,
+   "td0pp": 0.037,
+   "tq0p": 0.5,
+   "tq0pp": 0.075,
+   "h": 4.13,
+   "d": 0.0,
+   "xd": 1.7,
+   "xq": 1.62,
+   "xdp": 0.256,
+   "xqp": 0.41,
+   "xdpp": 0.1,
+   "xl": 0.085,
+   "s10": 1.8429,
+   "s12": 6.45,
+   "mbase": 650.0
+  },
+  {
+   "uid": 13,
+   "name": "GENROU 44 '1'",
+   "generator": 13,
+   "td0p": 4.7,
+   "td0pp": 0.031,
+   "tq0p": 0.67,
+   "tq0pp": 0.061,
+   "h": 2.88,
+   "d": 0.0,
+   "xd": 1.99,
+   "xq": 1.9,
+   "xdp": 0.245,
+   "xqp": 0.42,
+   "xdpp": 0.1,
+   "xl": 0.085,
+   "s10": 1.9057,
+   "s12": 6.67,
+   "mbase": 3600.0
+  },
+  {
+   "uid": 14,
+   "name": "GENROU 46 '1'",
+   "generator": 14,
+   "td0p": 7.4,
+   "td0pp": 0.03,
+   "tq0p": 0.2,
+   "tq0pp": 0.16,
+   "h": 3.8,
+   "d": 0.0,
+   "xd": 0.619,
+   "xq": 0.365,
+   "xdp": 0.238,
+   "xqp": 0.365,
+   "xdpp": 0.1,
+   "xl": 0.085,
+   "s10": 1.785,
+   "s12": 7.14,
+   "mbase": 220.0
+  },
+  {
+   "uid": 15,
+   "name": "GENROU 64 '1'",
+   "generator": 15,
+   "td0p": 4.78,
+   "td0pp": 0.041,
+   "tq0p": 0.53,
+   "tq0pp": 0.067,
+   "h": 3.38,
+   "d": 0.0,
+   "xd": 1.6026,
+   "xq": 1.5818,
+   "xdp": 0.28525,
+   "xqp": 0.45122,
+   "xdpp": 0.23079,
+   "xl": 0.16596,
+   "s10": 1.9475,
+   "s12": 7.79,
+   "mbase": 5800.0
+  },
+  {
+   "uid": 16,
+   "name": "GENROU 69 '1'",
+   "generator": 16,
+   "td0p": 4.0,
+   "td0pp": 0.02,
+   "tq0p": 0.2,
+   "tq0pp": 0.05,
+   "h": 3.0,
+   "d": 0.0,
+   "xd": 1.4846,
+   "xq": 0.83403,
+   "xdp": 0.6172,
+   "xqp": 0.83403,
+   "xdpp": 0.4787,
+   "xl": 0.40033,
+   "s10": 1.39,
+   "s12": 4.17,
+   "mbase": 2600.0
+  },
+  {
+   "uid": 17,
+   "name": "GENROU 76 '1'",
+   "generator": 17,
+   "td0p": 8.0,
+   "td0pp": 0.03,
+   "tq0p": 0.2,
+   "tq0pp": 0.06,
+   "h": 3.67,
+   "d": 0.0,
+   "xd": 1.2009,
+   "xq": 0.84062,
+   "xdp": 0.46099,
+   "xqp": 0.84062,
+   "xdpp": 0.32024,
+   "xl": 0.30991,
+   "s10": 1.39,
+   "s12": 4.17,
+   "mbase": 10400.0
+  },
+  {
+   "uid": 18,
+   "name": "GENROU 78 '1'",
+   "generator": 18,
+   "td0p": 7.2,
+   "td0pp": 0.043,
+   "tq0p": 0.2,
+   "tq0pp": 0.079,
+   "h": 3.46,
+   "d": 0.0,
+   "xd": 0.638,
+   "xq": 0.424,
+   "xdp": 0.228,
+   "xqp": 0.424,
+   "xdpp": 0.161,
+   "xl": 0.127,
+   "s10": 1.9675,
+   "s12": 7.87,
+   "mbase": 20000.0
+  },
+  {
+   "uid": 19,
+   "name": "GENROU 102 '1'",
+   "generator": 19,
+   "td0p": 6.12,
+   "td0pp": 0.052,
+   "tq0p": 1.5,
+   "tq0pp": 0.144,
+   "h": 3.46,
+   "d": 0.0,
+   "xd": 2.129,
+   "xq": 2.074,
+   "xdp": 0.467,
+   "xqp": 1.27,
+   "xdpp": 0.311,
+   "xl": 0.25,
+   "s10": 1.3333,
+   "s12": 4.0,
+   "mbase": 1500.0
+  },
+  {
+   "uid": 20,
+   "name": "GENROU 111 '1'",
+   "generator": 20,
+   "td0p": 4.0,
+   "td0pp": 0.051,
+   "tq0p": 0.2,
+   "tq0pp": 0.033,
+   "h": 4.39,
+   "d": 5.0,
+   "xd": 2.0548,
+   "xq": 1.3111,
+   "xdp": 0.62622,
+   "xqp": 1.3111,
+   "xdpp": 0.51468,
+   "xl": 0.27397,
+   "s10": 1.785,
+   "s12": 7.14,
+   "mbase": 2100.0
+  },
+  {
+   "uid": 21,
+   "name": "GENROU 115 '1'",
+   "generator": 21,
+   "td0p": 7.8,
+   "td0pp": 0.06,
+   "tq0p": 0.2,
+   "tq0pp": 0.11,
+   "h": 4.16,
+   "d": 0.0,
+   "xd": 0.75,
+   "xq": 0.53,
+   "xdp": 0.32,
+   "xqp": 0.53,
+   "xdpp": 0.3,
+   "xl": 0.215,
+   "s10": 1.55,
+   "s12": 4.65,
+   "mbase": 1200.0
+  },
+  {
+   "uid": 22,
+   "name": "GENROU 117 '1'",
+   "generator": 22,
+   "td0p": 4.5,
+   "td0pp": 0.04,
+   "tq0p": 0.5,
+   "tq0pp": 0.06,
+   "h": 3.82,
+   "d": 0.0,
+   "xd": 1.7,
+   "xq": 1.65,
+   "xdp": 0.25,
+   "xqp": 0.5,
+   "xdpp": 0.19,
+   "xl": 0.14,
+   "s10": 1.785,
+   "s12": 7.14,
+   "mbase": 6900.0
+  },
+  {
+   "uid": 23,
+   "name": "GENROU 137 '1'",
+   "generator": 23,
+   "td0p": 7.8,
+   "td0pp": 0.06,
+   "tq0p": 0.2,
+   "tq0pp": 0.11,
+   "h": 6.07,
+   "d": 0.0,
+   "xd": 0.75,
+   "xq": 0.53,
+   "xdp": 0.32,
+   "xqp": 0.53,
+   "xdpp": 0.3,
+   "xl": 0.215,
+   "s10": 1.55,
+   "s12": 4.65,
+   "mbase": 2000.0
+  },
+  {
+   "uid": 24,
+   "name": "GENROU 139 '1'",
+   "generator": 24,
+   "td0p": 5.3,
+   "td0pp": 0.035,
+   "tq0p": 0.5,
+   "tq0pp": 0.077,
+   "h": 2.82,
+   "d": 0.0,
+   "xd": 1.62,
+   "xq": 1.57,
+   "xdp": 0.245,
+   "xqp": 0.376,
+   "xdpp": 0.1,
+   "xl": 0.095,
+   "s10": 2.106,
+   "s12": 10.53,
+   "mbase": 6400.0
+  },
+  {
+   "uid": 25,
+   "name": "GENROU 143 '1'",
+   "generator": 25,
+   "td0p": 8.0,
+   "td0pp": 0.05,
+   "tq0p": 1.5,
+   "tq0pp": 0.06,
+   "h": 2.75,
+   "d": 0.0,
+   "xd": 1.95,
+   "xq": 1.87,
+   "xdp": 0.34,
+   "xqp": 1.0,
+   "xdpp": 0.29,
+   "xl": 0.24,
+   "s10": 1.39,
+   "s12": 4.17,
+   "mbase": 3400.0
+  },
+  {
+   "uid": 26,
+   "name": "GENROU 147 '1'",
+   "generator": 26,
+   "td0p": 8.4,
+   "td0pp": 0.035,
+   "tq0p": 0.46,
+   "tq0pp": 0.07,
+   "h": 3.49,
+   "d": 0.0,
+   "xd": 1.76,
+   "xq": 1.58,
+   "xdp": 0.285,
+   "xqp": 0.485,
+   "xdpp": 0.205,
+   "xl": 0.155,
+   "s10": 1.8429,
+   "s12": 6.45,
+   "mbase": 3400.0
+  },
+  {
+   "uid": 27,
+   "name": "GENROU 148 '1'",
+   "generator": 27,
+   "td0p": 4.3,
+   "td0pp": 0.032,
+   "tq0p": 0.43,
+   "tq0pp": 0.066,
+   "h": 3.03,
+   "d": 0.0,
+   "xd": 1.79,
+   "xq": 1.715,
+   "xdp": 0.22,
+   "xqp": 0.44,
+   "xdpp": 0.1,
+   "xl": 0.085,
+   "s10": 1.8525,
+   "s12": 7.41,
+   "mbase": 4400.0
+  },
+  {
+   "uid": 28,
+   "name": "GENROU 158 '1'",
+   "generator": 28,
+   "td0p": 3.9,
+   "td0pp": 0.032,
+   "tq0p": 0.49,
+   "tq0pp": 0.062,
+   "h": 2.82,
+   "d": 0.0,
+   "xd": 1.64,
+   "xq": 1.57,
+   "xdp": 0.24,
+   "xqp": 0.43,
+   "xdpp": 0.185,
+   "xl": 0.13,
+   "s10": 1.9225,
+   "s12": 7.69,
+   "mbase": 3300.0
+  },
+  {
+   "uid": 29,
+   "name": "GENROU 161 '1'",
+   "generator": 29,
+   "td0p": 5.21,
+   "td0pp": 0.042,
+   "tq0p": 1.5,
+   "tq0pp": 0.042,
+   "h": 3.01,
+   "d": 0.0,
+   "xd": 1.798,
+   "xq": 1.778,
+   "xdp": 0.324,
+   "xqp": 0.45,
+   "xdpp": 0.26,
+   "xl": 0.193,
+   "s10": 1.48,
+   "s12": 5.18,
+   "mbase": 900.0
+  }
+ ],
+ "provenance_array": [
+  {
+   "array": "genrou_array",
+   "uid": 1,
+   "block": "GENROU",
+   "frame": "3 '1'"
+  },
+  {
+   "array": "ieeest_array",
+   "uid": 1,
+   "block": "IEEEST",
+   "frame": "3 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 1,
+   "block": "IEEEG1",
+   "frame": "3 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 2,
+   "block": "GENROU",
+   "frame": "5 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 2,
+   "block": "IEEEG1",
+   "frame": "5 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 3,
+   "block": "GENROU",
+   "frame": "8 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 3,
+   "block": "IEEEG1",
+   "frame": "8 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 4,
+   "block": "GENROU",
+   "frame": "10 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 4,
+   "block": "IEEEG1",
+   "frame": "10 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 5,
+   "block": "GENROU",
+   "frame": "12 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 5,
+   "block": "IEEEG1",
+   "frame": "12 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 6,
+   "block": "GENROU",
+   "frame": "14 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 6,
+   "block": "IEEEG1",
+   "frame": "14 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 7,
+   "block": "GENROU",
+   "frame": "17 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 7,
+   "block": "IEEEG1",
+   "frame": "17 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 8,
+   "block": "GENROU",
+   "frame": "29 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 8,
+   "block": "IEEEG1",
+   "frame": "29 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 9,
+   "block": "GENROU",
+   "frame": "34 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 9,
+   "block": "IEEEG1",
+   "frame": "34 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 10,
+   "block": "GENROU",
+   "frame": "35 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 10,
+   "block": "IEEEG1",
+   "frame": "35 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 11,
+   "block": "GENROU",
+   "frame": "39 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 11,
+   "block": "IEEEG1",
+   "frame": "39 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 12,
+   "block": "GENROU",
+   "frame": "42 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 12,
+   "block": "IEEEG1",
+   "frame": "42 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 13,
+   "block": "GENROU",
+   "frame": "44 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 13,
+   "block": "IEEEG1",
+   "frame": "44 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 14,
+   "block": "GENROU",
+   "frame": "46 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 14,
+   "block": "IEEEG1",
+   "frame": "46 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 15,
+   "block": "GENROU",
+   "frame": "64 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 15,
+   "block": "IEEEG1",
+   "frame": "64 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 16,
+   "block": "GENROU",
+   "frame": "69 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 16,
+   "block": "IEEEG1",
+   "frame": "69 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 17,
+   "block": "GENROU",
+   "frame": "76 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 17,
+   "block": "IEEEG1",
+   "frame": "76 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 18,
+   "block": "GENROU",
+   "frame": "78 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 18,
+   "block": "IEEEG1",
+   "frame": "78 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 19,
+   "block": "GENROU",
+   "frame": "102 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 19,
+   "block": "IEEEG1",
+   "frame": "102 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 20,
+   "block": "GENROU",
+   "frame": "111 '1'"
+  },
+  {
+   "array": "ieeest_array",
+   "uid": 2,
+   "block": "IEEEST",
+   "frame": "111 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 20,
+   "block": "IEEEG1",
+   "frame": "111 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 21,
+   "block": "GENROU",
+   "frame": "115 '1'"
+  },
+  {
+   "array": "ieeest_array",
+   "uid": 3,
+   "block": "IEEEST",
+   "frame": "115 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 21,
+   "block": "IEEEG1",
+   "frame": "115 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 22,
+   "block": "GENROU",
+   "frame": "117 '1'"
+  },
+  {
+   "array": "ieeest_array",
+   "uid": 4,
+   "block": "IEEEST",
+   "frame": "117 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 22,
+   "block": "IEEEG1",
+   "frame": "117 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 23,
+   "block": "GENROU",
+   "frame": "137 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 23,
+   "block": "IEEEG1",
+   "frame": "137 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 24,
+   "block": "GENROU",
+   "frame": "139 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 24,
+   "block": "IEEEG1",
+   "frame": "139 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 25,
+   "block": "GENROU",
+   "frame": "143 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 25,
+   "block": "IEEEG1",
+   "frame": "143 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 26,
+   "block": "GENROU",
+   "frame": "147 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 26,
+   "block": "IEEEG1",
+   "frame": "147 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 27,
+   "block": "GENROU",
+   "frame": "148 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 27,
+   "block": "IEEEG1",
+   "frame": "148 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 28,
+   "block": "GENROU",
+   "frame": "158 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 28,
+   "block": "IEEEG1",
+   "frame": "158 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 29,
+   "block": "GENROU",
+   "frame": "161 '1'"
+  },
+  {
+   "array": "ieeeg1_array",
+   "uid": 29,
+   "block": "IEEEG1",
+   "frame": "161 '1'"
+  }
+ ],
+ "unmapped_array": [
+  {
+   "block": "ESDC2A",
+   "reason": "model not in the gtopt-stability schema",
+   "count": 8,
+   "units": [
+    "10 '1'",
+    "17 '1'",
+    "42 '1'",
+    "76 '1'",
+    "78 '1'",
+    "111 '1'",
+    "117 '1'",
+    "139 '1'"
+   ]
+  },
+  {
+   "block": "ESST3A",
+   "reason": "model not in the gtopt-stability schema",
+   "count": 4,
+   "units": [
+    "3 '1'",
+    "5 '1'",
+    "14 '1'",
+    "44 '1'"
+   ]
+  },
+  {
+   "block": "EXST1",
+   "reason": "model not in the gtopt-stability schema",
+   "count": 17,
+   "units": [
+    "8 '1'",
+    "12 '1'",
+    "29 '1'",
+    "34 '1'",
+    "35 '1'",
+    "39 '1'",
+    "46 '1'",
+    "64 '1'",
+    "69 '1'",
+    "102 '1'",
+    "115 '1'",
+    "137 '1'",
+    "143 '1'",
+    "147 '1'",
+    "148 '1'",
+    "158 '1'",
+    "161 '1'"
+   ]
+  },
+  {
+   "block": "ST2CUT",
+   "reason": "model not in the gtopt-stability schema",
+   "count": 25,
+   "units": [
+    "5 '1'",
+    "8 '1'",
+    "10 '1'",
+    "12 '1'",
+    "14 '1'",
+    "17 '1'",
+    "29 '1'",
+    "34 '1'",
+    "35 '1'",
+    "39 '1'",
+    "42 '1'",
+    "44 '1'",
+    "46 '1'",
+    "64 '1'",
+    "69 '1'",
+    "76 '1'",
+    "78 '1'",
+    "102 '1'",
+    "137 '1'",
+    "139 '1'",
+    "143 '1'",
+    "147 '1'",
+    "148 '1'",
+    "158 '1'",
+    "161 '1'"
+   ]
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "fault",
+   "time": 1.0,
+   "type": "bus_fault",
+   "bus": 47,
+   "r": 0.0,
+   "x": 0.0001
+  },
+  {
+   "uid": 2,
+   "name": "clear",
+   "time": 1.1,
+   "type": "clear_fault",
+   "bus": 47
+  }
+ ]
+}

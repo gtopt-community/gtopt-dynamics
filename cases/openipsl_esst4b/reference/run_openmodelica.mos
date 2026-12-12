@@ -1,0 +1,5 @@
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("ESST4B_Z.mo"); getErrorString();
+simulate(ESST4B_Z, stopTime=10, numberOfIntervals=2000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="esst4b_z", variableFilter="time|GEN1\\.v|GEN1\\.angle|LOAD\\.v|gENROU\\.delta|gENROU\\.w|gENROU\\.P|gENROU\\.Q|eSST4B\\.EFD|eSST4B\\.VE|eSST4B\\.XADIFD|eSST4B\\.VM1\\.y|eSST4B\\.VR1\\.y|eSST4B\\.VA\\.y|eSST4B\\.limiter\\.y|eSST4B\\.limiter1\\.y|eSST4B\\.maxLimiter\\.y|eSST4B\\.rectifierCommutationVoltageDrop\\.fEX\\.[uy]|eSST4B\\.TransducerDelay\\.y");
+getErrorString();

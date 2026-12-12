@@ -1,0 +1,5 @@
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("AC7B_Z.mo"); getErrorString();
+simulate(AC7B_Z, stopTime=10, numberOfIntervals=2000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="ac7b_z");
+getErrorString();

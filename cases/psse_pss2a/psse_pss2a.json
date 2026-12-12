@@ -1,0 +1,48 @@
+{
+ "options": {
+  "name": "psse_pss2a",
+  "s_base": 100.0,
+  "f_base": 60.0
+ },
+ "bus_array": [
+  {
+   "uid": 1,
+   "name": "GENBUS",
+   "type": "pv",
+   "voltage": 24.0
+  },
+  {
+   "uid": 2,
+   "name": "INFBUS",
+   "type": "slack",
+   "voltage": 24.0
+  }
+ ],
+ "line_array": [
+  {
+   "uid": 1,
+   "name": "L1_2",
+   "bus_a": 1,
+   "bus_b": 2,
+   "r": 0.0,
+   "x": 0.45
+  }
+ ],
+ "generator_array": [
+  {
+   "uid": 1,
+   "name": "G1",
+   "bus": 1,
+   "pgen": 90.0,
+   "v_set": 1.0
+  },
+  {
+   "uid": 2,
+   "name": "G2",
+   "bus": 2,
+   "pgen": -89.985,
+   "v_set": 0.95512
+  }
+ ],
+ "demand_array": []
+}

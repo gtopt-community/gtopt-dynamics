@@ -1,0 +1,48 @@
+{
+ "options": {
+  "name": "psse_genrou_knee",
+  "s_base": 100.0,
+  "f_base": 60.0
+ },
+ "bus_array": [
+  {
+   "uid": 101,
+   "name": "b101",
+   "type": "slack",
+   "voltage": 138.0
+  },
+  {
+   "uid": 102,
+   "name": "b102",
+   "type": "pv",
+   "voltage": 138.0
+  }
+ ],
+ "line_array": [
+  {
+   "uid": 1,
+   "name": "L101_102",
+   "bus_a": 101,
+   "bus_b": 102,
+   "r": 0.0,
+   "x": 0.1
+  }
+ ],
+ "generator_array": [
+  {
+   "uid": 1,
+   "name": "G101",
+   "bus": 101,
+   "pgen": -222.0,
+   "v_set": 1.208714
+  },
+  {
+   "uid": 2,
+   "name": "G102",
+   "bus": 102,
+   "pgen": 222.0,
+   "v_set": 0.99905
+  }
+ ],
+ "demand_array": []
+}

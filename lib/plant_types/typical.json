@@ -1,0 +1,160 @@
+{
+ "format": "gtopt-stability plant types v1",
+ "description": "Typical plant types (machine + controllers) from published data. Values per unit on mbase; mbase is the generator's rated_power, else the type's mbase, else pgen / pf rounded up to 10 MVA.",
+ "plant_type_array": [
+  {
+   "name": "steam_kundur",
+   "title": "Steam unit (Kundur two-area)",
+   "description": "round rotor 6th order, static exciter SEXS, PSS STAB1, steam governor TGOV1",
+   "reference": "Kundur, Power System Stability and Control (1994), example 12.6; values of cases/kundur_k2a",
+   "pf": 0.78,
+   "devices": [
+    {
+     "role": "machine",
+     "model": "sixth",
+     "suffix": "gen",
+     "values": {
+      "mbase": 900,
+      "h": 6.5,
+      "d": 0.0,
+      "xd": 1.8,
+      "xq": 1.7,
+      "xdp": 0.3,
+      "xqp": 0.55,
+      "xdpp": 0.25,
+      "td0p": 8.0,
+      "tq0p": 0.4,
+      "td0pp": 0.03,
+      "tq0pp": 0.05,
+      "swing": "torque"
+     }
+    },
+    {
+     "role": "exciter",
+     "model": "sexs",
+     "suffix": "avr",
+     "values": {
+      "ta_tb": 0.2,
+      "tb": 10.0,
+      "k": 100.0,
+      "te": 0.1,
+      "emin": -3.0,
+      "emax": 3.0
+     }
+    },
+    {
+     "role": "pss",
+     "model": "stab1",
+     "suffix": "pss",
+     "values": {
+      "k_t": 5.0,
+      "t": 10.0,
+      "t1_t3": 10.0,
+      "t3": 0.05,
+      "t2_t4": 10.0,
+      "t4": 0.05,
+      "hlim": 0.03
+     }
+    },
+    {
+     "role": "governor",
+     "model": "tgov1",
+     "suffix": "gov",
+     "values": {
+      "r": 0.05,
+      "t1": 0.5,
+      "vmax": 1.0,
+      "vmin": 0.0,
+      "t2": 1.0,
+      "t3": 2.0,
+      "dt": 0.02
+     }
+    }
+   ]
+  },
+  {
+   "name": "hydro_salient",
+   "title": "Hydro unit (salient pole)",
+   "description": "salient-pole GENSAL, IEEE type 1 exciter IEEET1, hydro governor HYGOV",
+   "reference": "machine and exciter of cases/pf2gtopt_wscc9 (Anderson & Fouad 9-bus); HYGOV PSS/E typical data",
+   "pf": 0.95,
+   "devices": [
+    {
+     "role": "machine",
+     "model": "gensal",
+     "suffix": "gen",
+     "values": {
+      "h": 9.55,
+      "d": 0.0,
+      "xd": 0.361,
+      "xq": 0.24,
+      "xdp": 0.15,
+      "xdpp": 0.1,
+      "xl": 0.083,
+      "td0p": 8.96,
+      "td0pp": 0.075,
+      "tq0pp": 0.15,
+      "ra": 0.0
+     }
+    },
+    {
+     "role": "exciter",
+     "model": "ieeet1",
+     "suffix": "avr",
+     "values": {
+      "tr": 0.0,
+      "ka": 400.0,
+      "ta": 0.05,
+      "vrmax": 3.5,
+      "vrmin": -3.5,
+      "ke": -0.17,
+      "te": 0.95,
+      "kf": 0.04,
+      "tf": 1.0,
+      "sat_a": 0.0039,
+      "sat_b": 1.555
+     }
+    },
+    {
+     "role": "governor",
+     "model": "hygov",
+     "suffix": "gov",
+     "values": {
+      "r_perm": 0.05,
+      "r_temp": 0.3,
+      "tr": 5.0,
+      "tf": 0.05,
+      "tg": 0.5,
+      "velm": 0.2,
+      "gmax": 1.0,
+      "gmin": 0.0,
+      "tw": 1.0,
+      "at": 1.0,
+      "dturb": 0.0,
+      "qnl": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "classical",
+   "title": "Classical machine",
+   "description": "constant voltage behind transient reactance (GENCLS), no controllers",
+   "reference": "Anderson & Fouad, Power System Control and Stability (2003), ch. 2",
+   "pf": 0.85,
+   "devices": [
+    {
+     "role": "machine",
+     "model": "gencls",
+     "suffix": "gen",
+     "values": {
+      "h": 5.0,
+      "d": 0.0,
+      "xdp": 0.3,
+      "swing": "power"
+     }
+    }
+   ]
+  }
+ ]
+}

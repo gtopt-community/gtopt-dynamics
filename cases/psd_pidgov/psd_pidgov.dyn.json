@@ -1,0 +1,87 @@
+{
+ "network": "psd_pidgov.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "GENCLS 101",
+   "generator": 1,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 1e-05,
+   "infinite_inertia": true
+  }
+ ],
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "GENROU 102",
+   "generator": 2,
+   "mbase": 100.0,
+   "td0p": 8.0,
+   "td0pp": 0.03,
+   "tq0p": 0.4,
+   "tq0pp": 0.05,
+   "h": 6.175,
+   "d": 0.05,
+   "xd": 1.8,
+   "xq": 1.7,
+   "xdp": 0.3,
+   "xqp": 0.55,
+   "xdpp": 0.25,
+   "xl": 0.2,
+   "s10": 0.0,
+   "s12": 1.0
+  }
+ ],
+ "sexs_array": [
+  {
+   "uid": 1,
+   "name": "SEXS 102",
+   "generator": 2,
+   "ta_tb": 0.4,
+   "tb": 5.0,
+   "k": 20.0,
+   "te": 1.0,
+   "emin": -50.0,
+   "emax": 50.0
+  }
+ ],
+ "pidgov_array": [
+  {
+   "uid": 1,
+   "name": "PIDGOV 102",
+   "generator": 2,
+   "feedback_flag": 1,
+   "rperm": 0.05,
+   "treg": 0.01,
+   "kp": 5.0,
+   "ki": 1.0,
+   "kd": 0.1,
+   "ta": 0.5,
+   "tb": 0.99,
+   "dturb": 0.001,
+   "g0": 0.1,
+   "g1": 0.7,
+   "p1": 0.3,
+   "g2": 0.9,
+   "p2": 0.5,
+   "p3": 0.9,
+   "gmax": 1.0,
+   "gmin": 0.05,
+   "atw": 1.0,
+   "tw": 0.6,
+   "velmax": 0.04,
+   "velmin": -0.04
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "trip",
+   "time": 1.0,
+   "type": "line_trip",
+   "line": 1
+  }
+ ]
+}

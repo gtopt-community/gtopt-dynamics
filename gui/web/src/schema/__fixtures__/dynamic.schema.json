@@ -1,0 +1,5191 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "gtopt-stability.dynamic",
+ "title": "gtopt-stability dynamic (.dyn.json)",
+ "type": "object",
+ "additionalProperties": {
+  "type": [
+   "string",
+   "number",
+   "boolean"
+  ]
+ },
+ "properties": {
+  "source": {
+   "$ref": "#/$defs/source"
+  },
+  "options": {
+   "$ref": "#/$defs/options"
+  },
+  "gencls_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/gencls"
+   }
+  },
+  "genrou_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/genrou"
+   }
+  },
+  "gensal_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/gensal"
+   }
+  },
+  "sixth_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/sixth"
+   }
+  },
+  "regca_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/regca"
+   }
+  },
+  "csvgn1_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/csvgn1"
+   }
+  },
+  "sexs_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/sexs"
+   }
+  },
+  "ieeet1_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/ieeet1"
+   }
+  },
+  "esst1a_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/esst1a"
+   }
+  },
+  "esst4b_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/esst4b"
+   }
+  },
+  "tgov1_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/tgov1"
+   }
+  },
+  "hygov_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/hygov"
+   }
+  },
+  "ieeeg1_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/ieeeg1"
+   }
+  },
+  "stab1_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/stab1"
+   }
+  },
+  "ieeest_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/ieeest"
+   }
+  },
+  "pss1a_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/pss1a"
+   }
+  },
+  "pss2a_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/pss2a"
+   }
+  },
+  "zip_load_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/zip_load"
+   }
+  },
+  "exp_load_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/exp_load"
+   }
+  },
+  "cim5_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/cim5"
+   }
+  },
+  "event_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/event"
+   }
+  },
+  "frequency_meter_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/frequency_meter"
+   }
+  },
+  "frequency_relay_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/frequency_relay"
+   }
+  },
+  "voltage_relay_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/voltage_relay"
+   }
+  },
+  "generator_protection_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/generator_protection"
+   }
+  },
+  "edac_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/edac"
+   }
+  },
+  "edag_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/edag"
+   }
+  },
+  "protection_override_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/protection_override"
+   }
+  },
+  "provenance_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/provenance"
+   }
+  },
+  "unmapped_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/unmapped"
+   }
+  },
+  "network_repair_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/network_repair"
+   }
+  }
+ },
+ "$defs": {
+  "source": {
+   "type": "object",
+   "title": "source",
+   "additionalProperties": false,
+   "properties": {
+    "format": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "file": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "x-role": "other",
+   "x-key": "source",
+   "x-kind": "object"
+  },
+  "options": {
+   "type": "object",
+   "title": "options",
+   "additionalProperties": false,
+   "properties": {
+    "frequency_reference": {
+     "type": "string",
+     "description": "speed reference of the machines (default synchronous)",
+     "enum": [
+      "synchronous",
+      "coi"
+     ]
+    },
+    "unmodeled_generator": {
+     "type": "string"
+    },
+    "converter_rate_convention": {
+     "type": "string",
+     "description": "default rate_convention of the converter records (default wecc)",
+     "enum": [
+      "wecc",
+      "andes"
+     ]
+    },
+    "swing": {
+     "type": "string",
+     "description": "default swing form of the machine records (default: each model's own; power for ANDES / PSAT / PSD comparisons)",
+     "enum": [
+      "pss_e",
+      "torque",
+      "power"
+     ]
+    },
+    "relay_f_dropout_hz": {
+     "type": "number",
+     "description": "default pickup/dropout differential of the frequency stages (default 0: reset at the threshold)",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "relay_watch_operated": {
+     "type": "boolean",
+     "description": "tripping / done relay stages keep their condition root functions (default false: constant; same relay logic, fewer integrator stops)"
+    }
+   },
+   "required": [],
+   "x-role": "options",
+   "x-key": "options",
+   "x-kind": "object"
+  },
+  "gencls": {
+   "type": "object",
+   "title": "gencls",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "mbase": {
+     "type": "number",
+     "description": "machine base (default: system base)",
+     "x-unit": "MVA",
+     "minimum": 0.0
+    },
+    "cosn": {
+     "type": "number",
+     "description": "rated power factor (default 1): rated active power mbase\u00b7cosn, the base of PowerFactory turbine power",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "h": {
+     "type": "number",
+     "description": "inertia constant on mbase (0 = infinite bus at the terminal; PSS/E H = 0 is infinite_inertia)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "d": {
+     "type": "number",
+     "description": "damping on mbase",
+     "x-unit": "p.u."
+    },
+    "ra": {
+     "type": "number",
+     "description": "armature resistance",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "xdp": {
+     "type": "number",
+     "description": "d-axis transient reactance X'd",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "swing": {
+     "type": "string",
+     "description": "swing-equation form (default pss_e)",
+     "enum": [
+      "pss_e",
+      "torque",
+      "power"
+     ]
+    },
+    "infinite_inertia": {
+     "type": "boolean",
+     "description": "GENCLS: PSS/E H = 0, an EMF of infinite inertia behind ra + j xdp (gtopt h = 0 instead holds the terminal voltage)"
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "h",
+    "xdp"
+   ],
+   "x-role": "machine",
+   "x-key": "gencls_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "classical machine: constant |E'| behind X'd"
+  },
+  "genrou": {
+   "type": "object",
+   "title": "genrou",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "mbase": {
+     "type": "number",
+     "description": "machine base (default: system base)",
+     "x-unit": "MVA",
+     "minimum": 0.0
+    },
+    "cosn": {
+     "type": "number",
+     "description": "rated power factor (default 1): rated active power mbase\u00b7cosn, the base of PowerFactory turbine power",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "td0p": {
+     "type": "number",
+     "description": "d-axis transient open-circuit time constant T'do",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "td0pp": {
+     "type": "number",
+     "description": "d-axis subtransient open-circuit time constant T''do",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tq0p": {
+     "type": "number",
+     "description": "q-axis transient open-circuit time constant T'qo",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tq0pp": {
+     "type": "number",
+     "description": "q-axis subtransient open-circuit time constant T''qo",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "h": {
+     "type": "number",
+     "description": "inertia constant on mbase (0 = infinite bus at the terminal; PSS/E H = 0 is infinite_inertia)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "d": {
+     "type": "number",
+     "description": "damping on mbase",
+     "x-unit": "p.u."
+    },
+    "xd": {
+     "type": "number",
+     "description": "d-axis synchronous reactance Xd",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xq": {
+     "type": "number",
+     "description": "q-axis synchronous reactance Xq",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xdp": {
+     "type": "number",
+     "description": "d-axis transient reactance X'd",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xqp": {
+     "type": "number",
+     "description": "q-axis transient reactance X'q",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xdpp": {
+     "type": "number",
+     "description": "subtransient reactance X''d = X''q",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xl": {
+     "type": "number",
+     "description": "stator leakage reactance Xl",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "s10": {
+     "type": "number",
+     "description": "saturation factor at 1.0 p.u. flux",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "s12": {
+     "type": "number",
+     "description": "saturation factor at 1.2 p.u. flux",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "ra": {
+     "type": "number",
+     "description": "armature resistance",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "swing": {
+     "type": "string",
+     "description": "swing-equation form (default pss_e)",
+     "enum": [
+      "pss_e",
+      "torque",
+      "power"
+     ]
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "td0p",
+    "td0pp",
+    "tq0p",
+    "tq0pp",
+    "h",
+    "xd",
+    "xq",
+    "xdp",
+    "xqp",
+    "xdpp",
+    "xl"
+   ],
+   "x-role": "machine",
+   "x-key": "genrou_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "PSS/E GENROU round rotor, quadratic saturation"
+  },
+  "gensal": {
+   "type": "object",
+   "title": "gensal",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "mbase": {
+     "type": "number",
+     "description": "machine base (default: system base)",
+     "x-unit": "MVA",
+     "minimum": 0.0
+    },
+    "cosn": {
+     "type": "number",
+     "description": "rated power factor (default 1): rated active power mbase\u00b7cosn, the base of PowerFactory turbine power",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "td0p": {
+     "type": "number",
+     "description": "d-axis transient open-circuit time constant T'do",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "td0pp": {
+     "type": "number",
+     "description": "d-axis subtransient open-circuit time constant T''do",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tq0pp": {
+     "type": "number",
+     "description": "q-axis subtransient open-circuit time constant T''qo",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "h": {
+     "type": "number",
+     "description": "inertia constant on mbase (0 = infinite bus at the terminal; PSS/E H = 0 is infinite_inertia)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "d": {
+     "type": "number",
+     "description": "damping on mbase",
+     "x-unit": "p.u."
+    },
+    "xd": {
+     "type": "number",
+     "description": "d-axis synchronous reactance Xd",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xq": {
+     "type": "number",
+     "description": "q-axis synchronous reactance Xq",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xdp": {
+     "type": "number",
+     "description": "d-axis transient reactance X'd",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xdpp": {
+     "type": "number",
+     "description": "subtransient reactance X''d = X''q",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xl": {
+     "type": "number",
+     "description": "stator leakage reactance Xl",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "s10": {
+     "type": "number",
+     "description": "saturation factor at 1.0 p.u. flux",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "s12": {
+     "type": "number",
+     "description": "saturation factor at 1.2 p.u. flux",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "ra": {
+     "type": "number",
+     "description": "armature resistance",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "swing": {
+     "type": "string",
+     "description": "swing-equation form (default pss_e)",
+     "enum": [
+      "pss_e",
+      "torque",
+      "power"
+     ]
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "td0p",
+    "td0pp",
+    "tq0pp",
+    "h",
+    "xd",
+    "xq",
+    "xdp",
+    "xdpp",
+    "xl"
+   ],
+   "x-role": "machine",
+   "x-key": "gensal_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "PSS/E GENSAL salient pole, quadratic saturation"
+  },
+  "sixth": {
+   "type": "object",
+   "title": "sixth",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "mbase": {
+     "type": "number",
+     "description": "machine base (default: system base)",
+     "x-unit": "MVA",
+     "minimum": 0.0
+    },
+    "cosn": {
+     "type": "number",
+     "description": "rated power factor (default 1): rated active power mbase\u00b7cosn, the base of PowerFactory turbine power",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "h": {
+     "type": "number",
+     "description": "inertia constant on mbase (0 = infinite bus at the terminal; PSS/E H = 0 is infinite_inertia)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "d": {
+     "type": "number",
+     "description": "damping on mbase",
+     "x-unit": "p.u."
+    },
+    "xd": {
+     "type": "number",
+     "description": "d-axis synchronous reactance Xd",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xq": {
+     "type": "number",
+     "description": "q-axis synchronous reactance Xq",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xdp": {
+     "type": "number",
+     "description": "d-axis transient reactance X'd",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xqp": {
+     "type": "number",
+     "description": "q-axis transient reactance X'q",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xdpp": {
+     "type": "number",
+     "description": "subtransient reactance X''d = X''q",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "td0p": {
+     "type": "number",
+     "description": "d-axis transient open-circuit time constant T'do",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tq0p": {
+     "type": "number",
+     "description": "q-axis transient open-circuit time constant T'qo",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "td0pp": {
+     "type": "number",
+     "description": "d-axis subtransient open-circuit time constant T''do",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tq0pp": {
+     "type": "number",
+     "description": "q-axis subtransient open-circuit time constant T''qo",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "swing": {
+     "type": "string",
+     "description": "swing-equation form (default pss_e)",
+     "enum": [
+      "pss_e",
+      "torque",
+      "power"
+     ]
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "h",
+    "xd",
+    "xq",
+    "xdp",
+    "xqp",
+    "xdpp",
+    "td0p",
+    "tq0p",
+    "td0pp",
+    "tq0pp"
+   ],
+   "x-role": "machine",
+   "x-key": "sixth_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "sixth-order subtransient machine (Anderson-Fouad)"
+  },
+  "regca": {
+   "type": "object",
+   "title": "regca",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "mbase": {
+     "type": "number",
+     "description": "machine base (default: system base)",
+     "x-unit": "MVA",
+     "minimum": 0.0
+    },
+    "lvplsw": {
+     "type": "integer",
+     "description": "low-voltage power logic on (1, default) or off (0)",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "tg": {
+     "type": "number",
+     "description": "converter current lag Tg",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.02
+    },
+    "rrpwr": {
+     "type": "number",
+     "description": "active current recovery rate limit (up)",
+     "x-unit": "p.u./s",
+     "minimum": 0.0,
+     "default": 10.0
+    },
+    "brkpt": {
+     "type": "number",
+     "description": "LVPL breakpoint voltage",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.9
+    },
+    "zerox": {
+     "type": "number",
+     "description": "LVPL zero-crossing voltage",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.4
+    },
+    "lvpl1": {
+     "type": "number",
+     "description": "LVPL active current limit at the breakpoint",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 1.22
+    },
+    "volim": {
+     "type": "number",
+     "description": "voltage of the high-voltage reactive current management",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 1.2
+    },
+    "lvpnt1": {
+     "type": "number",
+     "description": "full active current above this voltage",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.8
+    },
+    "lvpnt0": {
+     "type": "number",
+     "description": "no active current below this voltage",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.4
+    },
+    "iolim": {
+     "type": "number",
+     "description": "lower limit of the reactive current output (HV management)",
+     "x-unit": "p.u.",
+     "default": -1.3
+    },
+    "tfltr": {
+     "type": "number",
+     "description": "terminal voltage filter of the LVPL",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.02
+    },
+    "khv": {
+     "type": "number",
+     "description": "high-voltage reactive current gain",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.7
+    },
+    "iqrmax": {
+     "type": "number",
+     "description": "reactive current rate limit (up)",
+     "x-unit": "p.u./s",
+     "default": 99.0
+    },
+    "iqrmin": {
+     "type": "number",
+     "description": "reactive current rate limit (down)",
+     "x-unit": "p.u./s",
+     "default": -99.0
+    },
+    "accel": {
+     "type": "number",
+     "description": "PSS/E network-solution acceleration factor (not used)",
+     "x-unit": "-"
+    },
+    "rate_convention": {
+     "type": "string",
+     "description": "what rrpwr / iqrmax / iqrmin limit: wecc = dI/dt (default, WECC spec), andes = Tg*dI/dt (ANDES)",
+     "x-unit": "-",
+     "enum": [
+      "wecc",
+      "andes"
+     ]
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "tg",
+    "rrpwr",
+    "brkpt",
+    "zerox",
+    "lvpl1",
+    "volim",
+    "lvpnt1",
+    "lvpnt0",
+    "iolim",
+    "tfltr",
+    "khv",
+    "iqrmax",
+    "iqrmin"
+   ],
+   "x-role": "converter",
+   "x-key": "regca_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "WECC REGC_A renewable generator/converter interface (controlled current source)"
+  },
+  "csvgn1": {
+   "type": "object",
+   "title": "csvgn1",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "k": {
+     "type": "number",
+     "description": "regulator gain K (reactor p.u. per p.u. voltage)",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "lead time constant T1",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t2": {
+     "type": "number",
+     "description": "lead time constant T2",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t3": {
+     "type": "number",
+     "description": "lag time constant T3",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t4": {
+     "type": "number",
+     "description": "lag time constant T4",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t5": {
+     "type": "number",
+     "description": "thyristor delay T5 (> 0)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.01
+    },
+    "rmin": {
+     "type": "number",
+     "description": "minimum reactor output RMIN",
+     "x-unit": "Mvar",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "vmax": {
+     "type": "number",
+     "description": "regulator output upper limit VMAX",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "vmin": {
+     "type": "number",
+     "description": "regulator output lower limit VMIN",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "cbase": {
+     "type": "number",
+     "description": "capacitor bank CBASE",
+     "x-unit": "Mvar",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "mbase": {
+     "type": "number",
+     "description": "reactor rating (default: system base)",
+     "x-unit": "Mvar",
+     "minimum": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "k",
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "rmin",
+    "vmax",
+    "vmin",
+    "cbase"
+   ],
+   "x-role": "facts",
+   "x-key": "csvgn1_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "PSS/E CSVGN1 static var compensator (capacitor bank and thyristor-controlled reactor)"
+  },
+  "sexs": {
+   "type": "object",
+   "title": "sexs",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "ta_tb": {
+     "type": "number",
+     "description": "lead-lag ratio TA/TB",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "tb": {
+     "type": "number",
+     "description": "lag time constant TB",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "k": {
+     "type": "number",
+     "description": "regulator gain K",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "te": {
+     "type": "number",
+     "description": "exciter time constant TE",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "emin": {
+     "type": "number",
+     "description": "minimum field voltage",
+     "x-unit": "p.u.",
+     "default": -99.0
+    },
+    "emax": {
+     "type": "number",
+     "description": "maximum field voltage",
+     "x-unit": "p.u.",
+     "default": 99.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "ta_tb",
+    "tb",
+    "k",
+    "te",
+    "emin",
+    "emax"
+   ],
+   "x-role": "exciter",
+   "x-key": "sexs_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "PSS/E SEXS simplified excitation system",
+   "x-blocks": {
+    "version": 1,
+    "reference": "PSS/E SEXS (simplified excitation system), PSS/E Model Library",
+    "inputs": [
+     {
+      "id": "vt",
+      "label": "|Vt|",
+      "unit": "p.u.",
+      "source": "machine.vt"
+     },
+     {
+      "id": "vref",
+      "label": "Vref",
+      "unit": "p.u.",
+      "source": "init"
+     },
+     {
+      "id": "vs",
+      "label": "Vs",
+      "unit": "p.u.",
+      "source": "slot.pss.vs",
+      "optional": true
+     }
+    ],
+    "outputs": [
+     {
+      "id": "efd",
+      "label": "Efd",
+      "unit": "p.u.",
+      "sink": "machine.efd"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "sum",
+      "type": "sum",
+      "signs": "+-+",
+      "inputs": [
+       "vref",
+       "vt",
+       "vs"
+      ],
+      "params": {}
+     },
+     {
+      "id": "leadlag",
+      "type": "lead_lag",
+      "params": {
+       "t1": "=ta_tb*tb",
+       "t2": "tb"
+      },
+      "state": "x1"
+     },
+     {
+      "id": "exc",
+      "type": "lag",
+      "params": {
+       "k": "k",
+       "t": "te"
+      },
+      "limits": {
+       "min": "emin",
+       "max": "emax",
+       "kind": "nonwindup"
+      },
+      "state": "efd"
+     }
+    ],
+    "edges": [
+     {
+      "from": "vref",
+      "to": "sum.in"
+     },
+     {
+      "from": "vt",
+      "to": "sum.in2"
+     },
+     {
+      "from": "vs",
+      "to": "sum.in3"
+     },
+     {
+      "from": "sum.out",
+      "to": "leadlag.in"
+     },
+     {
+      "from": "leadlag.out",
+      "to": "exc.in"
+     },
+     {
+      "from": "exc.out",
+      "to": "efd"
+     }
+    ]
+   }
+  },
+  "ieeet1": {
+   "type": "object",
+   "title": "ieeet1",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "tr": {
+     "type": "number",
+     "description": "voltage transducer time constant TR",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "ka": {
+     "type": "number",
+     "description": "regulator gain KA",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "ta": {
+     "type": "number",
+     "description": "regulator time constant TA",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "vrmax": {
+     "type": "number",
+     "description": "maximum regulator output",
+     "x-unit": "p.u.",
+     "default": 99.0
+    },
+    "vrmin": {
+     "type": "number",
+     "description": "minimum regulator output",
+     "x-unit": "p.u.",
+     "default": -99.0
+    },
+    "ke": {
+     "type": "number",
+     "description": "exciter constant KE",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "te": {
+     "type": "number",
+     "description": "exciter time constant TE",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "kf": {
+     "type": "number",
+     "description": "rate feedback gain KF",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "tf": {
+     "type": "number",
+     "description": "rate feedback time constant TF",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "switch": {
+     "type": "number"
+    },
+    "e1": {
+     "type": "number",
+     "description": "field voltage of the first saturation point",
+     "x-unit": "p.u."
+    },
+    "se1": {
+     "type": "number",
+     "description": "saturation at E1",
+     "x-unit": "-",
+     "minimum": 0.0
+    },
+    "e2": {
+     "type": "number",
+     "description": "field voltage of the second saturation point",
+     "x-unit": "p.u."
+    },
+    "se2": {
+     "type": "number",
+     "description": "saturation at E2",
+     "x-unit": "-",
+     "minimum": 0.0
+    },
+    "sat_a": {
+     "type": "number"
+    },
+    "sat_b": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "tr",
+    "ka",
+    "ta",
+    "vrmax",
+    "vrmin",
+    "ke",
+    "te",
+    "kf",
+    "tf"
+   ],
+   "x-role": "exciter",
+   "x-key": "ieeet1_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "IEEE type 1 exciter (PSS/E IEEET1)",
+   "x-blocks": {
+    "version": 1,
+    "reference": "IEEE type 1 (DC1) exciter, IEEE Committee Report 1968; PSS/E IEEET1",
+    "inputs": [
+     {
+      "id": "vt",
+      "label": "|Vt|",
+      "unit": "p.u.",
+      "source": "machine.vt"
+     },
+     {
+      "id": "vref",
+      "label": "Vref",
+      "unit": "p.u.",
+      "source": "init"
+     },
+     {
+      "id": "vs",
+      "label": "Vs",
+      "unit": "p.u.",
+      "source": "slot.pss.vs",
+      "optional": true
+     }
+    ],
+    "outputs": [
+     {
+      "id": "efd",
+      "label": "Efd",
+      "unit": "p.u.",
+      "sink": "machine.efd"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "vm",
+      "type": "lag",
+      "params": {
+       "t": "tr"
+      },
+      "state": "vm"
+     },
+     {
+      "id": "sum",
+      "type": "sum",
+      "signs": "+-+-",
+      "inputs": [
+       "vref",
+       "vm.out",
+       "vs",
+       "fb.out"
+      ],
+      "params": {}
+     },
+     {
+      "id": "vr",
+      "type": "lag",
+      "params": {
+       "k": "ka",
+       "t": "ta"
+      },
+      "limits": {
+       "min": "vrmin",
+       "max": "vrmax",
+       "kind": "nonwindup"
+      },
+      "state": "vr"
+     },
+     {
+      "id": "exc",
+      "type": "custom",
+      "label": "1/(KE + SE(Efd) + sTE)",
+      "params": {
+       "e1": "e1",
+       "e2": "e2",
+       "ke": "ke",
+       "sat_a": "sat_a",
+       "sat_b": "sat_b",
+       "se1": "se1",
+       "se2": "se2",
+       "te": "te"
+      },
+      "state": "efd"
+     },
+     {
+      "id": "fb",
+      "type": "washout",
+      "params": {
+       "k": "kf",
+       "t": "tf"
+      },
+      "state": "xf"
+     }
+    ],
+    "edges": [
+     {
+      "from": "vt",
+      "to": "vm.in"
+     },
+     {
+      "from": "vref",
+      "to": "sum.in"
+     },
+     {
+      "from": "vm.out",
+      "to": "sum.in2"
+     },
+     {
+      "from": "vs",
+      "to": "sum.in3"
+     },
+     {
+      "from": "fb.out",
+      "to": "sum.in4"
+     },
+     {
+      "from": "sum.out",
+      "to": "vr.in"
+     },
+     {
+      "from": "vr.out",
+      "to": "exc.in"
+     },
+     {
+      "from": "exc.out",
+      "to": "fb.in"
+     },
+     {
+      "from": "exc.out",
+      "to": "efd"
+     }
+    ]
+   }
+  },
+  "esst1a": {
+   "type": "object",
+   "title": "esst1a",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "uel": {
+     "type": "integer"
+    },
+    "vos": {
+     "type": "integer"
+    },
+    "tr": {
+     "type": "number",
+     "description": "voltage transducer time constant TR",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "vimax": {
+     "type": "number"
+    },
+    "vimin": {
+     "type": "number"
+    },
+    "tc": {
+     "type": "number",
+     "default": 0.0
+    },
+    "tb": {
+     "type": "number",
+     "default": 0.0
+    },
+    "tc1": {
+     "type": "number"
+    },
+    "tb1": {
+     "type": "number"
+    },
+    "ka": {
+     "type": "number",
+     "description": "regulator gain KA",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "ta": {
+     "type": "number",
+     "description": "regulator time constant TA",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "vamax": {
+     "type": "number"
+    },
+    "vamin": {
+     "type": "number"
+    },
+    "vrmax": {
+     "type": "number",
+     "description": "maximum regulator output",
+     "x-unit": "p.u.",
+     "default": 99.0
+    },
+    "vrmin": {
+     "type": "number",
+     "description": "minimum regulator output",
+     "x-unit": "p.u.",
+     "default": -99.0
+    },
+    "kc": {
+     "type": "number",
+     "default": 0.0
+    },
+    "kf": {
+     "type": "number",
+     "description": "rate feedback gain KF",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "tf": {
+     "type": "number",
+     "description": "rate feedback time constant TF",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "klr": {
+     "type": "number"
+    },
+    "ilr": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "tr",
+    "tc",
+    "tb",
+    "ka",
+    "ta",
+    "vrmax",
+    "vrmin",
+    "kc",
+    "kf",
+    "tf"
+   ],
+   "x-role": "exciter",
+   "x-key": "esst1a_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "IEEE 421.5 ST1A static exciter (PSS/E ESST1A)"
+  },
+  "esst4b": {
+   "type": "object",
+   "title": "esst4b",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "tr": {
+     "type": "number",
+     "description": "voltage transducer time constant TR",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "kpr": {
+     "type": "number",
+     "description": "voltage regulator proportional gain KPR",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "kir": {
+     "type": "number",
+     "description": "voltage regulator integral gain KIR",
+     "x-unit": "p.u./s",
+     "default": 0.0
+    },
+    "vrmax": {
+     "type": "number",
+     "description": "voltage regulator upper limit VRMAX",
+     "x-unit": "p.u.",
+     "default": 99.0
+    },
+    "vrmin": {
+     "type": "number",
+     "description": "voltage regulator lower limit VRMIN",
+     "x-unit": "p.u.",
+     "default": -99.0
+    },
+    "ta": {
+     "type": "number",
+     "description": "thyristor bridge firing time constant TA",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "kpm": {
+     "type": "number",
+     "description": "inner field-voltage loop proportional gain KPM",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "kim": {
+     "type": "number",
+     "description": "inner field-voltage loop integral gain KIM",
+     "x-unit": "p.u./s",
+     "default": 0.0
+    },
+    "vmmax": {
+     "type": "number",
+     "description": "inner loop upper limit VMMAX",
+     "x-unit": "p.u.",
+     "default": 99.0
+    },
+    "vmmin": {
+     "type": "number",
+     "description": "inner loop lower limit VMMIN",
+     "x-unit": "p.u.",
+     "default": -99.0
+    },
+    "kg": {
+     "type": "number",
+     "description": "inner loop feedback gain KG on Efd (default 0)",
+     "x-unit": "p.u."
+    },
+    "kp": {
+     "type": "number",
+     "description": "potential circuit gain KP",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "ki": {
+     "type": "number",
+     "description": "compound circuit (current) gain KI (default 0)",
+     "x-unit": "p.u."
+    },
+    "vbmax": {
+     "type": "number",
+     "description": "maximum available exciter voltage VBMAX (default 99)",
+     "x-unit": "p.u."
+    },
+    "kc": {
+     "type": "number",
+     "description": "rectifier loading factor KC (IN = KC\u00b7IFD/VE)",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xl": {
+     "type": "number",
+     "description": "reactance of the potential source XL (default 0)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "thetap": {
+     "type": "number",
+     "description": "potential circuit phase angle THETAP (default 0)",
+     "x-unit": "deg"
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "tr",
+    "kpr",
+    "kir",
+    "vrmax",
+    "vrmin",
+    "ta",
+    "kpm",
+    "kim",
+    "vmmax",
+    "vmmin",
+    "kp",
+    "kc"
+   ],
+   "x-role": "exciter",
+   "x-key": "esst4b_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "IEEE 421.5 ST4B static exciter (PSS/E ESST4B)",
+   "x-blocks": {
+    "version": 1,
+    "reference": "IEEE 421.5-2016 ST4B; PSS/E ESST4B, PSS/E Model Library (OpenIPSL PSSE.ES.ESST4B, PSS/E verified)",
+    "inputs": [
+     {
+      "id": "vt",
+      "label": "|Vt|",
+      "unit": "p.u.",
+      "source": "machine.vt"
+     },
+     {
+      "id": "vref",
+      "label": "Vref",
+      "unit": "p.u.",
+      "source": "init"
+     },
+     {
+      "id": "vs",
+      "label": "VOTHSG",
+      "unit": "p.u.",
+      "source": "slot.pss.vs",
+      "optional": true
+     },
+     {
+      "id": "vre",
+      "label": "Re Vt",
+      "unit": "p.u.",
+      "source": "machine.vt_re"
+     },
+     {
+      "id": "vim",
+      "label": "Im Vt",
+      "unit": "p.u.",
+      "source": "machine.vt_im"
+     },
+     {
+      "id": "ire",
+      "label": "Re It",
+      "unit": "p.u.",
+      "source": "machine.it_re"
+     },
+     {
+      "id": "iim",
+      "label": "Im It",
+      "unit": "p.u.",
+      "source": "machine.it_im"
+     },
+     {
+      "id": "ifd",
+      "label": "IFD",
+      "unit": "p.u.",
+      "source": "machine.ifd"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "efd",
+      "label": "Efd",
+      "unit": "p.u.",
+      "sink": "machine.efd"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "tr",
+      "type": "lag",
+      "params": {
+       "k": "=1",
+       "t": "tr"
+      },
+      "state": "vc"
+     },
+     {
+      "id": "err",
+      "type": "sum",
+      "signs": "+-+",
+      "inputs": [
+       "vref",
+       "tr.out",
+       "vs"
+      ],
+      "params": {}
+     },
+     {
+      "id": "pir",
+      "type": "pi",
+      "params": {
+       "ki": "kir",
+       "kp": "kpr"
+      },
+      "limits": {
+       "min": "vrmin",
+       "max": "vrmax",
+       "kind": "nonwindup"
+      },
+      "state": "vrp"
+     },
+     {
+      "id": "ta",
+      "type": "lag",
+      "params": {
+       "k": "=1",
+       "t": "ta"
+      },
+      "state": "va"
+     },
+     {
+      "id": "kg",
+      "type": "gain",
+      "params": {
+       "k": "kg"
+      }
+     },
+     {
+      "id": "fb",
+      "type": "sum",
+      "signs": "+-",
+      "inputs": [
+       "ta.out",
+       "kg.out"
+      ],
+      "params": {}
+     },
+     {
+      "id": "pim",
+      "type": "pi",
+      "params": {
+       "ki": "kim",
+       "kp": "kpm"
+      },
+      "limits": {
+       "min": "vmmin",
+       "max": "vmmax",
+       "kind": "nonwindup"
+      },
+      "state": "vmi"
+     },
+     {
+      "id": "g_avr",
+      "type": "gain",
+      "params": {
+       "k": "=kp*cos(thetap)"
+      }
+     },
+     {
+      "id": "g_bvi",
+      "type": "gain",
+      "params": {
+       "k": "=-kp*sin(thetap)"
+      }
+     },
+     {
+      "id": "g_crir",
+      "type": "gain",
+      "params": {
+       "k": "=-kp*sin(thetap)*xl"
+      }
+     },
+     {
+      "id": "g_ciii",
+      "type": "gain",
+      "params": {
+       "k": "=-(ki+kp*cos(thetap)*xl)"
+      }
+     },
+     {
+      "id": "g_bvr",
+      "type": "gain",
+      "params": {
+       "k": "=kp*sin(thetap)"
+      }
+     },
+     {
+      "id": "g_avi",
+      "type": "gain",
+      "params": {
+       "k": "=kp*cos(thetap)"
+      }
+     },
+     {
+      "id": "g_ciir",
+      "type": "gain",
+      "params": {
+       "k": "=ki+kp*cos(thetap)*xl"
+      }
+     },
+     {
+      "id": "g_crii",
+      "type": "gain",
+      "params": {
+       "k": "=-kp*sin(thetap)*xl"
+      }
+     },
+     {
+      "id": "ve_re",
+      "type": "sum",
+      "signs": "++++",
+      "inputs": [
+       "g_avr.out",
+       "g_bvi.out",
+       "g_crir.out",
+       "g_ciii.out"
+      ],
+      "params": {}
+     },
+     {
+      "id": "ve_im",
+      "type": "sum",
+      "signs": "++++",
+      "inputs": [
+       "g_bvr.out",
+       "g_avi.out",
+       "g_ciir.out",
+       "g_crii.out"
+      ],
+      "params": {}
+     },
+     {
+      "id": "re2",
+      "type": "mult",
+      "params": {}
+     },
+     {
+      "id": "im2",
+      "type": "mult",
+      "params": {}
+     },
+     {
+      "id": "ve2",
+      "type": "sum",
+      "signs": "++",
+      "inputs": [
+       "re2.out",
+       "im2.out"
+      ],
+      "params": {}
+     },
+     {
+      "id": "ve",
+      "type": "custom",
+      "label": "|\u00b7|",
+      "params": {}
+     },
+     {
+      "id": "kc",
+      "type": "gain",
+      "params": {
+       "k": "kc"
+      }
+     },
+     {
+      "id": "in",
+      "type": "div",
+      "params": {}
+     },
+     {
+      "id": "fex",
+      "type": "custom",
+      "label": "FEX",
+      "params": {}
+     },
+     {
+      "id": "vbx",
+      "type": "mult",
+      "params": {}
+     },
+     {
+      "id": "vb",
+      "type": "limiter",
+      "params": {},
+      "limits": {
+       "min": "=-1",
+       "max": "vbmax",
+       "kind": "output"
+      },
+      "state": "vb"
+     },
+     {
+      "id": "vbvm",
+      "type": "mult",
+      "params": {}
+     },
+     {
+      "id": "out",
+      "type": "sum",
+      "signs": "+",
+      "inputs": [
+       "vbvm.out"
+      ],
+      "params": {},
+      "state": "efd"
+     }
+    ],
+    "edges": [
+     {
+      "from": "vt",
+      "to": "tr.in"
+     },
+     {
+      "from": "vref",
+      "to": "err.in"
+     },
+     {
+      "from": "tr.out",
+      "to": "err.in2"
+     },
+     {
+      "from": "vs",
+      "to": "err.in3"
+     },
+     {
+      "from": "err.out",
+      "to": "pir.in"
+     },
+     {
+      "from": "pir.out",
+      "to": "ta.in"
+     },
+     {
+      "from": "out.out",
+      "to": "kg.in"
+     },
+     {
+      "from": "ta.out",
+      "to": "fb.in"
+     },
+     {
+      "from": "kg.out",
+      "to": "fb.in2"
+     },
+     {
+      "from": "fb.out",
+      "to": "pim.in"
+     },
+     {
+      "from": "vre",
+      "to": "g_avr.in"
+     },
+     {
+      "from": "vim",
+      "to": "g_bvi.in"
+     },
+     {
+      "from": "ire",
+      "to": "g_crir.in"
+     },
+     {
+      "from": "iim",
+      "to": "g_ciii.in"
+     },
+     {
+      "from": "vre",
+      "to": "g_bvr.in"
+     },
+     {
+      "from": "vim",
+      "to": "g_avi.in"
+     },
+     {
+      "from": "ire",
+      "to": "g_ciir.in"
+     },
+     {
+      "from": "iim",
+      "to": "g_crii.in"
+     },
+     {
+      "from": "g_avr.out",
+      "to": "ve_re.in"
+     },
+     {
+      "from": "g_bvi.out",
+      "to": "ve_re.in2"
+     },
+     {
+      "from": "g_crir.out",
+      "to": "ve_re.in3"
+     },
+     {
+      "from": "g_ciii.out",
+      "to": "ve_re.in4"
+     },
+     {
+      "from": "g_bvr.out",
+      "to": "ve_im.in"
+     },
+     {
+      "from": "g_avi.out",
+      "to": "ve_im.in2"
+     },
+     {
+      "from": "g_ciir.out",
+      "to": "ve_im.in3"
+     },
+     {
+      "from": "g_crii.out",
+      "to": "ve_im.in4"
+     },
+     {
+      "from": "ve_re.out",
+      "to": "re2.in"
+     },
+     {
+      "from": "ve_re.out",
+      "to": "re2.in2"
+     },
+     {
+      "from": "ve_im.out",
+      "to": "im2.in"
+     },
+     {
+      "from": "ve_im.out",
+      "to": "im2.in2"
+     },
+     {
+      "from": "re2.out",
+      "to": "ve2.in"
+     },
+     {
+      "from": "im2.out",
+      "to": "ve2.in2"
+     },
+     {
+      "from": "ve2.out",
+      "to": "ve.in"
+     },
+     {
+      "from": "ifd",
+      "to": "kc.in"
+     },
+     {
+      "from": "kc.out",
+      "to": "in.in"
+     },
+     {
+      "from": "ve.out",
+      "to": "in.in2"
+     },
+     {
+      "from": "in.out",
+      "to": "fex.in"
+     },
+     {
+      "from": "ve.out",
+      "to": "vbx.in"
+     },
+     {
+      "from": "fex.out",
+      "to": "vbx.in2"
+     },
+     {
+      "from": "vbx.out",
+      "to": "vb.in"
+     },
+     {
+      "from": "pim.out",
+      "to": "vbvm.in"
+     },
+     {
+      "from": "vb.out",
+      "to": "vbvm.in2"
+     },
+     {
+      "from": "vbvm.out",
+      "to": "out.in"
+     },
+     {
+      "from": "out.out",
+      "to": "efd"
+     }
+    ]
+   }
+  },
+  "tgov1": {
+   "type": "object",
+   "title": "tgov1",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "r": {
+     "type": "number",
+     "description": "permanent droop R",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.05
+    },
+    "t1": {
+     "type": "number",
+     "description": "governor time constant T1",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.5
+    },
+    "vmax": {
+     "type": "number",
+     "description": "maximum valve position",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "vmin": {
+     "type": "number",
+     "description": "minimum valve position",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "t2": {
+     "type": "number",
+     "description": "lead time constant T2",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "t3": {
+     "type": "number",
+     "description": "lag (reheat) time constant T3",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "dt": {
+     "type": "number",
+     "description": "turbine damping Dt",
+     "x-unit": "p.u."
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "r",
+    "t1",
+    "vmax",
+    "vmin",
+    "t2",
+    "t3"
+   ],
+   "x-role": "governor",
+   "x-key": "tgov1_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "PSS/E TGOV1 steam turbine-governor",
+   "x-blocks": {
+    "version": 1,
+    "reference": "PSS/E TGOV1 (steam turbine-governor), PSS/E Model Library",
+    "inputs": [
+     {
+      "id": "dw",
+      "label": "\u0394\u03c9",
+      "unit": "p.u.",
+      "source": "machine.dw"
+     },
+     {
+      "id": "pref",
+      "label": "Pref",
+      "unit": "p.u.",
+      "source": "init"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "pm",
+      "label": "Pm",
+      "unit": "p.u.",
+      "sink": "machine.pm"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "sum1",
+      "type": "sum",
+      "signs": "+-",
+      "inputs": [
+       "pref",
+       "dw"
+      ],
+      "params": {}
+     },
+     {
+      "id": "droop",
+      "type": "gain",
+      "params": {
+       "k": "=1/r"
+      }
+     },
+     {
+      "id": "valve",
+      "type": "lag",
+      "params": {
+       "t": "t1"
+      },
+      "limits": {
+       "min": "vmin",
+       "max": "vmax",
+       "kind": "nonwindup"
+      },
+      "state": "x1"
+     },
+     {
+      "id": "turbine",
+      "type": "lead_lag",
+      "params": {
+       "t1": "t2",
+       "t2": "t3"
+      },
+      "state": "x2"
+     },
+     {
+      "id": "damp",
+      "type": "gain",
+      "params": {
+       "k": "dt"
+      }
+     },
+     {
+      "id": "sum2",
+      "type": "sum",
+      "signs": "+-",
+      "inputs": [
+       "turbine.out",
+       "damp.out"
+      ],
+      "params": {},
+      "state": "pm"
+     }
+    ],
+    "edges": [
+     {
+      "from": "pref",
+      "to": "sum1.in"
+     },
+     {
+      "from": "dw",
+      "to": "sum1.in2"
+     },
+     {
+      "from": "sum1.out",
+      "to": "droop.in"
+     },
+     {
+      "from": "droop.out",
+      "to": "valve.in"
+     },
+     {
+      "from": "valve.out",
+      "to": "turbine.in"
+     },
+     {
+      "from": "turbine.out",
+      "to": "sum2.in"
+     },
+     {
+      "from": "dw",
+      "to": "damp.in"
+     },
+     {
+      "from": "damp.out",
+      "to": "sum2.in2"
+     },
+     {
+      "from": "sum2.out",
+      "to": "pm"
+     }
+    ]
+   }
+  },
+  "hygov": {
+   "type": "object",
+   "title": "hygov",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "r_perm": {
+     "type": "number",
+     "description": "permanent droop R",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.05
+    },
+    "r_temp": {
+     "type": "number",
+     "description": "temporary droop r",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.3
+    },
+    "tr": {
+     "type": "number",
+     "description": "governor time constant Tr (PI (1 + Tr s)/(r Tr s))",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 5.0
+    },
+    "tf": {
+     "type": "number",
+     "description": "filter time constant Tf",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.05
+    },
+    "tg": {
+     "type": "number",
+     "description": "gate servo time constant Tg",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.5
+    },
+    "velm": {
+     "type": "number",
+     "description": "gate velocity limit VELM",
+     "x-unit": "p.u./s",
+     "minimum": 0.0,
+     "default": 0.2
+    },
+    "gmax": {
+     "type": "number",
+     "description": "maximum gate opening",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "gmin": {
+     "type": "number",
+     "description": "minimum gate opening",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tw": {
+     "type": "number",
+     "description": "water inertia time constant Tw",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "at": {
+     "type": "number",
+     "description": "turbine gain At",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "dturb": {
+     "type": "number",
+     "description": "turbine damping Dturb (on \u0394\u03c9\u00b7g)",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "qnl": {
+     "type": "number",
+     "description": "no-load flow qNL",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "r_perm",
+    "r_temp",
+    "tr",
+    "tf",
+    "tg",
+    "velm",
+    "gmax",
+    "gmin",
+    "tw",
+    "at",
+    "dturb",
+    "qnl"
+   ],
+   "x-role": "governor",
+   "x-key": "hygov_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "PSS/E HYGOV hydro turbine governor"
+  },
+  "ieeeg1": {
+   "type": "object",
+   "title": "ieeeg1",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "ibus2": {
+     "type": "integer",
+     "description": "second machine bus (unsupported; 0)"
+    },
+    "im2": {
+     "type": "integer",
+     "description": "second machine id (unsupported; 0)"
+    },
+    "k": {
+     "type": "number",
+     "description": "governor gain K (1/droop)",
+     "x-unit": "p.u.",
+     "default": 20.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "lag T1 of K (1 + T2 s)/(1 + T1 s)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t2": {
+     "type": "number",
+     "description": "lead T2",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t3": {
+     "type": "number",
+     "description": "valve servo time constant T3",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.1
+    },
+    "uo": {
+     "type": "number",
+     "description": "valve opening rate limit UO",
+     "x-unit": "p.u./s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "uc": {
+     "type": "number",
+     "description": "valve closing rate limit UC (< 0)",
+     "x-unit": "p.u./s",
+     "default": -1.0
+    },
+    "pmax": {
+     "type": "number",
+     "description": "maximum valve position",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "pmin": {
+     "type": "number",
+     "description": "minimum valve position",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "t4": {
+     "type": "number",
+     "description": "steam chest lag T4 (0: none)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "k1": {
+     "type": "number",
+     "description": "HP shaft share after T4",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "k2": {
+     "type": "number",
+     "description": "LP shaft share after T4 (dropped)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "t5": {
+     "type": "number",
+     "description": "reheater lag T5",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "k3": {
+     "type": "number",
+     "description": "HP share after T5",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "k4": {
+     "type": "number",
+     "description": "LP share after T5 (dropped)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "t6": {
+     "type": "number",
+     "description": "crossover lag T6",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "k5": {
+     "type": "number",
+     "description": "HP share after T6",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "k6": {
+     "type": "number",
+     "description": "LP share after T6 (dropped)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "t7": {
+     "type": "number",
+     "description": "double-reheat lag T7",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "k7": {
+     "type": "number",
+     "description": "HP share after T7",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "k8": {
+     "type": "number",
+     "description": "LP share after T7 (dropped)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "k",
+    "t1",
+    "t2",
+    "t3",
+    "uo",
+    "uc",
+    "pmax",
+    "pmin",
+    "t4",
+    "k1"
+   ],
+   "x-role": "governor",
+   "x-key": "ieeeg1_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "IEEE type 1 steam turbine governor (PSS/E IEEEG1)"
+  },
+  "stab1": {
+   "type": "object",
+   "title": "stab1",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "k_t": {
+     "type": "number",
+     "default": 0.0
+    },
+    "t": {
+     "type": "number",
+     "description": "washout time constant T",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "t1_t3": {
+     "type": "number",
+     "default": 1.0
+    },
+    "t3": {
+     "type": "number",
+     "description": "first lag time constant T3",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "t2_t4": {
+     "type": "number",
+     "default": 1.0
+    },
+    "t4": {
+     "type": "number",
+     "description": "second lag time constant T4",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "hlim": {
+     "type": "number",
+     "description": "output limit",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.1
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "k_t",
+    "t",
+    "t1_t3",
+    "t3",
+    "t2_t4",
+    "t4",
+    "hlim"
+   ],
+   "x-role": "pss",
+   "x-key": "stab1_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "PSS/E STAB1 power system stabiliser (speed input)",
+   "x-blocks": {
+    "version": 1,
+    "reference": "PSS/E STAB1 (speed-sensitive stabilising model), PSS/E Model Library",
+    "inputs": [
+     {
+      "id": "dw",
+      "label": "\u0394\u03c9",
+      "unit": "p.u.",
+      "source": "machine.dw"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "vs",
+      "label": "Vs",
+      "unit": "p.u.",
+      "sink": "slot.exciter.vs"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "washout",
+      "type": "washout",
+      "params": {
+       "k": "=k_t*t",
+       "t": "t"
+      },
+      "state": "w"
+     },
+     {
+      "id": "ll1",
+      "type": "lead_lag",
+      "params": {
+       "t1": "=t1_t3*t3",
+       "t2": "t3"
+      },
+      "state": "l1"
+     },
+     {
+      "id": "ll2",
+      "type": "lead_lag",
+      "params": {
+       "t1": "=t2_t4*t4",
+       "t2": "t4"
+      },
+      "state": "l2"
+     },
+     {
+      "id": "lim",
+      "type": "limiter",
+      "params": {},
+      "limits": {
+       "min": "=-hlim",
+       "max": "hlim",
+       "kind": "output"
+      },
+      "state": "vs"
+     }
+    ],
+    "edges": [
+     {
+      "from": "dw",
+      "to": "washout.in"
+     },
+     {
+      "from": "washout.out",
+      "to": "ll1.in"
+     },
+     {
+      "from": "ll1.out",
+      "to": "ll2.in"
+     },
+     {
+      "from": "ll2.out",
+      "to": "lim.in"
+     },
+     {
+      "from": "lim.out",
+      "to": "vs"
+     }
+    ]
+   }
+  },
+  "ieeest": {
+   "type": "object",
+   "title": "ieeest",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "ics": {
+     "type": "integer",
+     "description": "input signal: 1 speed, 2 bus frequency deviation, 3 electrical power, 4 accelerating power, 5 terminal voltage (default 1)"
+    },
+    "ib": {
+     "type": "integer",
+     "description": "remote bus of the input (0 / absent: own bus; only 0 supported)"
+    },
+    "a1": {
+     "type": "number",
+     "description": "filter denominator 1 + A1 s + A2 s\u00b2: A1",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "a2": {
+     "type": "number",
+     "description": "filter: A2",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "a3": {
+     "type": "number",
+     "description": "filter denominator 1 + A3 s + A4 s\u00b2: A3",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "a4": {
+     "type": "number",
+     "description": "filter: A4",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "a5": {
+     "type": "number",
+     "description": "filter numerator 1 + A5 s + A6 s\u00b2: A5",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "a6": {
+     "type": "number",
+     "description": "filter: A6",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "lead T1 of (1 + T1 s)/(1 + T2 s)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t2": {
+     "type": "number",
+     "description": "lag T2",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t3": {
+     "type": "number",
+     "description": "lead T3 of (1 + T3 s)/(1 + T4 s)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t4": {
+     "type": "number",
+     "description": "lag T4",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t5": {
+     "type": "number",
+     "description": "washout numerator T5 of KS T5 s/(1 + T6 s)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "t6": {
+     "type": "number",
+     "description": "washout lag T6 (> 0)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "ks": {
+     "type": "number",
+     "description": "stabiliser gain KS",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "lsmax": {
+     "type": "number",
+     "description": "output upper limit",
+     "x-unit": "p.u.",
+     "default": 0.1
+    },
+    "lsmin": {
+     "type": "number",
+     "description": "output lower limit",
+     "x-unit": "p.u.",
+     "default": -0.1
+    },
+    "vcu": {
+     "type": "number",
+     "description": "output cut-off: 0 when VCT > VCU (0: not used)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "vcl": {
+     "type": "number",
+     "description": "output cut-off: 0 when VCT < VCL (0: not used)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "a1",
+    "a2",
+    "a3",
+    "a4",
+    "a5",
+    "a6",
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "ks",
+    "lsmax",
+    "lsmin"
+   ],
+   "x-role": "pss",
+   "x-key": "ieeest_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "PSS/E IEEEST power system stabilizer",
+   "x-blocks": {
+    "version": 1,
+    "reference": "PSS/E IEEEST (IEEE 421.5-1981 PSS), PSS/E Model Library",
+    "inputs": [
+     {
+      "id": "u",
+      "label": "input (ICS)",
+      "unit": "p.u.",
+      "source": "select",
+      "param": "0.02",
+      "select": "ics",
+      "choices": {
+       "1": "machine.dw",
+       "2": "bus.f",
+       "3": "machine.pe",
+       "4": "machine.pacc",
+       "5": "machine.vt"
+      }
+     },
+     {
+      "id": "vt",
+      "label": "VCT",
+      "unit": "p.u.",
+      "source": "machine.vt"
+     },
+     {
+      "id": "zero",
+      "label": "0",
+      "unit": "p.u.",
+      "source": "const"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "vs",
+      "label": "VOTHSG",
+      "unit": "p.u.",
+      "sink": "slot.exciter.vs"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "f1",
+      "type": "custom",
+      "params": {
+       "a1": "a1",
+       "a2": "a2",
+       "b1": "a5",
+       "b2": "a6"
+      },
+      "state": "f1"
+     },
+     {
+      "id": "f2",
+      "type": "custom",
+      "params": {
+       "a1": "a3",
+       "a2": "a4",
+       "b1": "=0",
+       "b2": "=0"
+      },
+      "state": "f2"
+     },
+     {
+      "id": "ll",
+      "type": "custom",
+      "params": {
+       "a1": "=t2+t4",
+       "a2": "=t2*t4",
+       "b1": "=t1+t3",
+       "b2": "=t1*t3"
+      },
+      "state": "ll"
+     },
+     {
+      "id": "wo",
+      "type": "washout",
+      "params": {
+       "k": "=ks*t5",
+       "t": "t6"
+      },
+      "state": "w"
+     },
+     {
+      "id": "lim",
+      "type": "limiter",
+      "params": {},
+      "limits": {
+       "min": "lsmin",
+       "max": "lsmax",
+       "kind": "output"
+      },
+      "state": "vss"
+     },
+     {
+      "id": "cu",
+      "type": "switch",
+      "params": {
+       "thr": "vcu"
+      }
+     },
+     {
+      "id": "cl",
+      "type": "switch",
+      "params": {
+       "thr": "vcl"
+      }
+     }
+    ],
+    "edges": [
+     {
+      "from": "u",
+      "to": "f1.in"
+     },
+     {
+      "from": "f1.out",
+      "to": "f2.in"
+     },
+     {
+      "from": "f2.out",
+      "to": "ll.in"
+     },
+     {
+      "from": "ll.out",
+      "to": "wo.in"
+     },
+     {
+      "from": "zero",
+      "to": "cu.in"
+     },
+     {
+      "from": "wo.out",
+      "to": "cu.in2"
+     },
+     {
+      "from": "vt",
+      "to": "cu.in3"
+     },
+     {
+      "from": "cu.out",
+      "to": "cl.in"
+     },
+     {
+      "from": "zero",
+      "to": "cl.in2"
+     },
+     {
+      "from": "vt",
+      "to": "cl.in3"
+     },
+     {
+      "from": "cl.out",
+      "to": "lim.in"
+     },
+     {
+      "from": "lim.out",
+      "to": "vs"
+     }
+    ]
+   }
+  },
+  "pss1a": {
+   "type": "object",
+   "title": "pss1a",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "ics": {
+     "type": "integer"
+    },
+    "ib": {
+     "type": "integer"
+    },
+    "a1": {
+     "type": "number",
+     "default": 0.0
+    },
+    "a2": {
+     "type": "number",
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "default": 0.0
+    },
+    "t2": {
+     "type": "number",
+     "default": 0.0
+    },
+    "t3": {
+     "type": "number",
+     "default": 0.0
+    },
+    "t4": {
+     "type": "number",
+     "default": 0.0
+    },
+    "t5": {
+     "type": "number",
+     "default": 1.0
+    },
+    "t6": {
+     "type": "number",
+     "default": 0.0
+    },
+    "ks": {
+     "type": "number",
+     "default": 0.0
+    },
+    "vstmax": {
+     "type": "number",
+     "default": 0.1
+    },
+    "vstmin": {
+     "type": "number",
+     "default": -0.1
+    },
+    "vcu": {
+     "type": "number"
+    },
+    "vcl": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "a1",
+    "a2",
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5",
+    "t6",
+    "ks",
+    "vstmax",
+    "vstmin"
+   ],
+   "x-role": "pss",
+   "x-key": "pss1a_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "IEEE 421.5 PSS1A single-input stabilizer"
+  },
+  "pss2a": {
+   "type": "object",
+   "title": "pss2a",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "ics1": {
+     "type": "integer",
+     "description": "input 1 signal: 1 speed, 2 bus frequency deviation, 3 electrical power, 4 accelerating power, 5 terminal voltage (default 1)"
+    },
+    "ib1": {
+     "type": "integer",
+     "description": "remote bus of input 1 (0 / absent: own bus; only 0 supported)"
+    },
+    "ics2": {
+     "type": "integer",
+     "description": "input 2 signal, codes as ics1 (default 3)"
+    },
+    "ib2": {
+     "type": "integer",
+     "description": "remote bus of input 2 (0 / absent: own bus; only 0 supported)"
+    },
+    "m": {
+     "type": "integer",
+     "description": "ramp-tracking filter denominator order M (default 5; M\u00b7N <= 8)",
+     "minimum": 0.0
+    },
+    "n": {
+     "type": "integer",
+     "description": "ramp-tracking filter order N (default 1; N <= 4)",
+     "minimum": 0.0
+    },
+    "tw1": {
+     "type": "number",
+     "description": "input 1 first washout TW1 (0: bypassed)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tw2": {
+     "type": "number",
+     "description": "input 1 second washout TW2 (0: bypassed)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t6": {
+     "type": "number",
+     "description": "input 1 lag T6 (0: bypassed)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tw3": {
+     "type": "number",
+     "description": "input 2 first washout TW3 (0: bypassed)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "tw4": {
+     "type": "number",
+     "description": "input 2 second washout TW4 (0: bypassed)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t7": {
+     "type": "number",
+     "description": "input 2 lag T7 of KS2/(1+sT7) (0: the gain KS2 alone)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "ks2": {
+     "type": "number",
+     "description": "input 2 gain KS2",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "ks3": {
+     "type": "number",
+     "description": "input 2 gain KS3 into the ramp-tracking filter",
+     "x-unit": "p.u.",
+     "default": 1.0
+    },
+    "t8": {
+     "type": "number",
+     "description": "ramp-tracking filter lead T8",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t9": {
+     "type": "number",
+     "description": "ramp-tracking filter lag T9 (> 0 when M\u00b7N > 0)",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.1
+    },
+    "ks1": {
+     "type": "number",
+     "description": "stabilizer gain KS1",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "t1": {
+     "type": "number",
+     "description": "first lead T1",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t2": {
+     "type": "number",
+     "description": "first lag T2",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t3": {
+     "type": "number",
+     "description": "second lead T3",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "t4": {
+     "type": "number",
+     "description": "second lag T4",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "vstmax": {
+     "type": "number",
+     "description": "output upper limit VSTMAX",
+     "x-unit": "p.u.",
+     "default": 0.1
+    },
+    "vstmin": {
+     "type": "number",
+     "description": "output lower limit VSTMIN",
+     "x-unit": "p.u.",
+     "default": -0.1
+    },
+    "t10": {
+     "type": "number",
+     "description": "PSS2B third lead T10 (default 0: none)",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "t11": {
+     "type": "number",
+     "description": "PSS2B third lag T11 (default 0: none)",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "vsi1max": {
+     "type": "number",
+     "description": "PSS2B input 1 upper limit VSI1MAX (default: none)",
+     "x-unit": "p.u."
+    },
+    "vsi1min": {
+     "type": "number",
+     "description": "PSS2B input 1 lower limit VSI1MIN (default: none)",
+     "x-unit": "p.u."
+    },
+    "vsi2max": {
+     "type": "number",
+     "description": "PSS2B input 2 upper limit VSI2MAX (default: none)",
+     "x-unit": "p.u."
+    },
+    "vsi2min": {
+     "type": "number",
+     "description": "PSS2B input 2 lower limit VSI2MIN (default: none)",
+     "x-unit": "p.u."
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator",
+    "tw1",
+    "tw2",
+    "t6",
+    "tw3",
+    "tw4",
+    "t7",
+    "ks2",
+    "ks3",
+    "t8",
+    "t9",
+    "ks1",
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "vstmax",
+    "vstmin"
+   ],
+   "x-role": "pss",
+   "x-key": "pss2a_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "IEEE 421.5 PSS2A dual-input stabilizer (PSS2B options)",
+   "x-blocks": {
+    "version": 1,
+    "reference": "IEEE 421.5-2005 PSS2A / PSS2B; PSS/E PSS2A, PSS2B, PSS/E Model Library",
+    "inputs": [
+     {
+      "id": "u1",
+      "label": "VSI1 (ICS1)",
+      "unit": "p.u.",
+      "source": "select",
+      "param": "0.02",
+      "select": "ics1",
+      "choices": {
+       "1": "machine.dw",
+       "2": "bus.f",
+       "3": "machine.pe",
+       "4": "machine.pacc",
+       "5": "machine.vt"
+      }
+     },
+     {
+      "id": "u2",
+      "label": "VSI2 (ICS2)",
+      "unit": "p.u.",
+      "source": "select",
+      "param": "0.02",
+      "select": "ics2",
+      "choices": {
+       "1": "machine.dw",
+       "2": "bus.f",
+       "3": "machine.pe",
+       "4": "machine.pacc",
+       "5": "machine.vt"
+      }
+     },
+     {
+      "id": "zero",
+      "label": "0",
+      "unit": "p.u.",
+      "source": "const"
+     }
+    ],
+    "outputs": [
+     {
+      "id": "vs",
+      "label": "VST",
+      "unit": "p.u.",
+      "sink": "slot.exciter.vs"
+     }
+    ],
+    "blocks": [
+     {
+      "id": "vsi1",
+      "type": "limiter",
+      "params": {},
+      "limits": {
+       "min": "vsi1min",
+       "max": "vsi1max",
+       "kind": "output"
+      },
+      "state": "vsi1"
+     },
+     {
+      "id": "wo1",
+      "type": "washout",
+      "params": {
+       "k": "=tw1",
+       "t": "=tw1"
+      },
+      "state": "w1"
+     },
+     {
+      "id": "sw1",
+      "type": "switch",
+      "params": {
+       "thr": "=1-2*(tw1>0)"
+      }
+     },
+     {
+      "id": "wo2",
+      "type": "washout",
+      "params": {
+       "k": "=tw2",
+       "t": "=tw2"
+      },
+      "state": "w2"
+     },
+     {
+      "id": "sw2",
+      "type": "switch",
+      "params": {
+       "thr": "=1-2*(tw2>0)"
+      }
+     },
+     {
+      "id": "lag6",
+      "type": "lag",
+      "params": {
+       "k": "=1",
+       "t": "t6"
+      },
+      "state": "x6"
+     },
+     {
+      "id": "vsi2",
+      "type": "limiter",
+      "params": {},
+      "limits": {
+       "min": "vsi2min",
+       "max": "vsi2max",
+       "kind": "output"
+      },
+      "state": "vsi2"
+     },
+     {
+      "id": "wo3",
+      "type": "washout",
+      "params": {
+       "k": "=tw3",
+       "t": "=tw3"
+      },
+      "state": "w3"
+     },
+     {
+      "id": "sw3",
+      "type": "switch",
+      "params": {
+       "thr": "=1-2*(tw3>0)"
+      }
+     },
+     {
+      "id": "wo4",
+      "type": "washout",
+      "params": {
+       "k": "=tw4",
+       "t": "=tw4"
+      },
+      "state": "w4"
+     },
+     {
+      "id": "sw4",
+      "type": "switch",
+      "params": {
+       "thr": "=1-2*(tw4>0)"
+      }
+     },
+     {
+      "id": "lag7",
+      "type": "lag",
+      "params": {
+       "k": "ks2",
+       "t": "t7"
+      },
+      "state": "x7"
+     },
+     {
+      "id": "ks3",
+      "type": "gain",
+      "params": {
+       "k": "ks3"
+      }
+     },
+     {
+      "id": "sum1",
+      "type": "sum",
+      "signs": "++",
+      "inputs": [
+       "lag6.out",
+       "ks3.out"
+      ],
+      "params": {}
+     },
+     {
+      "id": "rtf0",
+      "type": "custom",
+      "params": {
+       "a1": "=min(max(m*n-0,0),2)*t9",
+       "a2": "=(m*n-0>1)*t9*t9",
+       "b1": "=min(max(n-0,0),2)*t8",
+       "b2": "=(n-0>1)*t8*t8"
+      },
+      "state": "r0"
+     },
+     {
+      "id": "rtf1",
+      "type": "custom",
+      "params": {
+       "a1": "=min(max(m*n-2,0),2)*t9",
+       "a2": "=(m*n-2>1)*t9*t9",
+       "b1": "=min(max(n-2,0),2)*t8",
+       "b2": "=(n-2>1)*t8*t8"
+      },
+      "state": "r1"
+     },
+     {
+      "id": "rtf2",
+      "type": "custom",
+      "params": {
+       "a1": "=min(max(m*n-4,0),2)*t9",
+       "a2": "=(m*n-4>1)*t9*t9",
+       "b1": "=min(max(n-4,0),2)*t8",
+       "b2": "=(n-4>1)*t8*t8"
+      },
+      "state": "r2"
+     },
+     {
+      "id": "rtf3",
+      "type": "custom",
+      "params": {
+       "a1": "=min(max(m*n-6,0),2)*t9",
+       "a2": "=(m*n-6>1)*t9*t9",
+       "b1": "=min(max(n-6,0),2)*t8",
+       "b2": "=(n-6>1)*t8*t8"
+      },
+      "state": "r3"
+     },
+     {
+      "id": "sum2",
+      "type": "sum",
+      "signs": "+-",
+      "inputs": [
+       "rtf3.out",
+       "lag7.out"
+      ],
+      "params": {}
+     },
+     {
+      "id": "ks1",
+      "type": "gain",
+      "params": {
+       "k": "ks1"
+      }
+     },
+     {
+      "id": "ll1",
+      "type": "custom",
+      "params": {
+       "a1": "t2",
+       "a2": "=0",
+       "b1": "t1",
+       "b2": "=0"
+      },
+      "state": "l1"
+     },
+     {
+      "id": "ll2",
+      "type": "custom",
+      "params": {
+       "a1": "t4",
+       "a2": "=0",
+       "b1": "t3",
+       "b2": "=0"
+      },
+      "state": "l2"
+     },
+     {
+      "id": "ll3",
+      "type": "custom",
+      "params": {
+       "a1": "t11",
+       "a2": "=0",
+       "b1": "t10",
+       "b2": "=0"
+      },
+      "state": "l3"
+     },
+     {
+      "id": "vst",
+      "type": "limiter",
+      "params": {},
+      "limits": {
+       "min": "vstmin",
+       "max": "vstmax",
+       "kind": "output"
+      },
+      "state": "vst"
+     }
+    ],
+    "edges": [
+     {
+      "from": "u1",
+      "to": "vsi1.in"
+     },
+     {
+      "from": "vsi1.out",
+      "to": "wo1.in"
+     },
+     {
+      "from": "wo1.out",
+      "to": "sw1.in"
+     },
+     {
+      "from": "vsi1.out",
+      "to": "sw1.in2"
+     },
+     {
+      "from": "zero",
+      "to": "sw1.in3"
+     },
+     {
+      "from": "sw1.out",
+      "to": "wo2.in"
+     },
+     {
+      "from": "wo2.out",
+      "to": "sw2.in"
+     },
+     {
+      "from": "sw1.out",
+      "to": "sw2.in2"
+     },
+     {
+      "from": "zero",
+      "to": "sw2.in3"
+     },
+     {
+      "from": "sw2.out",
+      "to": "lag6.in"
+     },
+     {
+      "from": "u2",
+      "to": "vsi2.in"
+     },
+     {
+      "from": "vsi2.out",
+      "to": "wo3.in"
+     },
+     {
+      "from": "wo3.out",
+      "to": "sw3.in"
+     },
+     {
+      "from": "vsi2.out",
+      "to": "sw3.in2"
+     },
+     {
+      "from": "zero",
+      "to": "sw3.in3"
+     },
+     {
+      "from": "sw3.out",
+      "to": "wo4.in"
+     },
+     {
+      "from": "wo4.out",
+      "to": "sw4.in"
+     },
+     {
+      "from": "sw3.out",
+      "to": "sw4.in2"
+     },
+     {
+      "from": "zero",
+      "to": "sw4.in3"
+     },
+     {
+      "from": "sw4.out",
+      "to": "lag7.in"
+     },
+     {
+      "from": "lag7.out",
+      "to": "ks3.in"
+     },
+     {
+      "from": "lag6.out",
+      "to": "sum1.in"
+     },
+     {
+      "from": "ks3.out",
+      "to": "sum1.in2"
+     },
+     {
+      "from": "sum1.out",
+      "to": "rtf0.in"
+     },
+     {
+      "from": "rtf0.out",
+      "to": "rtf1.in"
+     },
+     {
+      "from": "rtf1.out",
+      "to": "rtf2.in"
+     },
+     {
+      "from": "rtf2.out",
+      "to": "rtf3.in"
+     },
+     {
+      "from": "rtf3.out",
+      "to": "sum2.in"
+     },
+     {
+      "from": "lag7.out",
+      "to": "sum2.in2"
+     },
+     {
+      "from": "sum2.out",
+      "to": "ks1.in"
+     },
+     {
+      "from": "ks1.out",
+      "to": "ll1.in"
+     },
+     {
+      "from": "ll1.out",
+      "to": "ll2.in"
+     },
+     {
+      "from": "ll2.out",
+      "to": "ll3.in"
+     },
+     {
+      "from": "ll3.out",
+      "to": "vst.in"
+     },
+     {
+      "from": "vst.out",
+      "to": "vs"
+     }
+    ]
+   }
+  },
+  "zip_load": {
+   "type": "object",
+   "title": "zip_load",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "demand": {
+     "type": "integer",
+     "description": "uid of the demand it models",
+     "x-reference": "demand",
+     "default": -1
+    },
+    "pz": {
+     "type": "number",
+     "description": "constant-impedance share of P",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "pi": {
+     "type": "number",
+     "description": "constant-current share of P",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "pp": {
+     "type": "number",
+     "description": "constant-power share of P",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "qz": {
+     "type": "number",
+     "description": "constant-impedance share of Q",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "qi": {
+     "type": "number",
+     "description": "constant-current share of Q",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "qp": {
+     "type": "number",
+     "description": "constant-power share of Q",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "demand"
+   ],
+   "x-role": "load",
+   "x-key": "zip_load_array",
+   "x-kind": "array",
+   "x-attach": "demand",
+   "description": "ZIP load shares of the demand's P and Q"
+  },
+  "exp_load": {
+   "type": "object",
+   "title": "exp_load",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "demand": {
+     "type": "integer",
+     "description": "uid of the demand it models",
+     "x-reference": "demand",
+     "default": -1
+    },
+    "np": {
+     "type": "number",
+     "description": "P voltage exponent (0 constant power, 1 current, 2 impedance)",
+     "x-unit": "-",
+     "default": 0.0
+    },
+    "nq": {
+     "type": "number",
+     "description": "Q voltage exponent",
+     "x-unit": "-",
+     "default": 0.0
+    },
+    "kpf": {
+     "type": "number",
+     "description": "P frequency sensitivity (default 0)",
+     "x-unit": "-"
+    },
+    "kqf": {
+     "type": "number",
+     "description": "Q frequency sensitivity (default 0)",
+     "x-unit": "-"
+    },
+    "frequency_form": {
+     "type": "string",
+     "description": "F = 1 + k*df (linear, default) or (1 + df)^k (power)",
+     "enum": [
+      "linear",
+      "power"
+     ]
+    },
+    "tf": {
+     "type": "number",
+     "description": "bus frequency washout (default 0.02)",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "vlow": {
+     "type": "number",
+     "description": "constant impedance below it (default 0.7)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "demand",
+    "np",
+    "nq"
+   ],
+   "x-role": "load",
+   "x-key": "exp_load_array",
+   "x-kind": "array",
+   "x-attach": "demand",
+   "description": "exponential, frequency-dependent load of a demand"
+  },
+  "cim5": {
+   "type": "object",
+   "title": "cim5",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "demand": {
+     "type": "integer",
+     "description": "uid of the demand it models",
+     "x-reference": "demand",
+     "default": -1
+    },
+    "it": {
+     "type": "integer",
+     "description": "1 double cage, 2 deep bar (treated as 1)",
+     "x-unit": "-"
+    },
+    "ra": {
+     "type": "number",
+     "description": "stator resistance on mbase",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "xa": {
+     "type": "number",
+     "description": "stator leakage reactance",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.1
+    },
+    "xm": {
+     "type": "number",
+     "description": "magnetising reactance",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 3.0
+    },
+    "r1": {
+     "type": "number",
+     "description": "first cage resistance",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.01
+    },
+    "x1": {
+     "type": "number",
+     "description": "first cage reactance",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.1
+    },
+    "r2": {
+     "type": "number",
+     "description": "second cage resistance (0: single cage)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "x2": {
+     "type": "number",
+     "description": "second cage reactance",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "e1": {
+     "type": "number",
+     "description": "saturation point 1 (not modelled)",
+     "x-unit": "p.u."
+    },
+    "se1": {
+     "type": "number",
+     "description": "saturation at e1 (not modelled)",
+     "x-unit": "-",
+     "minimum": 0.0
+    },
+    "e2": {
+     "type": "number",
+     "description": "saturation point 2 (not modelled)",
+     "x-unit": "p.u."
+    },
+    "se2": {
+     "type": "number",
+     "description": "saturation at e2 (not modelled)",
+     "x-unit": "-",
+     "minimum": 0.0
+    },
+    "mbase": {
+     "type": "number",
+     "description": "motor base (0 / absent: pmult x MW)",
+     "x-unit": "MVA",
+     "minimum": 0.0
+    },
+    "pmult": {
+     "type": "number",
+     "description": "MVA per MW of the load when mbase is 0 (default 1)",
+     "x-unit": "MVA/MW",
+     "minimum": 0.0
+    },
+    "h": {
+     "type": "number",
+     "description": "inertia on mbase",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 1.0
+    },
+    "vi": {
+     "type": "number",
+     "description": "undervoltage trip voltage (not modelled)",
+     "x-unit": "p.u."
+    },
+    "ti": {
+     "type": "number",
+     "description": "undervoltage trip time (not modelled)",
+     "x-unit": "cycles"
+    },
+    "tb": {
+     "type": "number",
+     "description": "breaker delay (not modelled)",
+     "x-unit": "cycles"
+    },
+    "d": {
+     "type": "number",
+     "description": "load torque speed exponent (default 0)",
+     "x-unit": "-"
+    },
+    "tnom": {
+     "type": "number",
+     "description": "nominal load torque (not modelled)",
+     "x-unit": "p.u."
+    },
+    "c1": {
+     "type": "number",
+     "description": "load torque polynomial, constant term (default 1)",
+     "x-unit": "-"
+    },
+    "c2": {
+     "type": "number",
+     "description": "load torque polynomial, linear term (default 0)",
+     "x-unit": "-"
+    },
+    "c3": {
+     "type": "number",
+     "description": "load torque polynomial, quadratic term (default 0)",
+     "x-unit": "-"
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "demand",
+    "ra",
+    "xa",
+    "xm",
+    "r1",
+    "x1",
+    "h"
+   ],
+   "x-role": "load",
+   "x-key": "cim5_array",
+   "x-kind": "array",
+   "x-attach": "demand",
+   "description": "PSS/E CIM5 induction motor taking a demand's P"
+  },
+  "event": {
+   "type": "object",
+   "title": "event",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "time": {
+     "type": "number",
+     "description": "instant of the event",
+     "x-unit": "s",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "type": {
+     "type": "string",
+     "description": "kind of disturbance",
+     "enum": [
+      "bus_fault",
+      "clear_fault",
+      "line_trip",
+      "line_close",
+      "load_step",
+      "generator_trip",
+      "generation_reduce",
+      "load_shed",
+      "load_reconnect",
+      "reference_change"
+     ],
+     "default": ""
+    },
+    "bus": {
+     "type": "integer",
+     "description": "uid of the bus",
+     "x-reference": "bus"
+    },
+    "line": {
+     "type": "integer",
+     "description": "uid of the branch",
+     "x-reference": "line"
+    },
+    "g": {
+     "type": "number",
+     "description": "fault / step conductance (bolted fault: 1e6)",
+     "x-unit": "p.u."
+    },
+    "b": {
+     "type": "number",
+     "description": "fault / step susceptance",
+     "x-unit": "p.u."
+    },
+    "r": {
+     "type": "number",
+     "description": "fault resistance (instead of g, b)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "x": {
+     "type": "number",
+     "description": "fault reactance (instead of g, b)",
+     "x-unit": "p.u."
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator"
+    },
+    "demand": {
+     "type": "integer",
+     "description": "uid of the demand it models",
+     "x-reference": "demand"
+    },
+    "fraction": {
+     "type": "number",
+     "description": "share: load_shed of the initial load, generation_reduce of Pm",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "ref": {
+     "type": "string",
+     "description": "reference_change: the exciter's voltage reference (vref) or the governor's reference (pref)",
+     "enum": [
+      "vref",
+      "pref"
+     ]
+    },
+    "value": {
+     "type": "number",
+     "description": "reference_change: the new reference (absolute) or its change (delta)",
+     "x-unit": "p.u."
+    },
+    "mode": {
+     "type": "string",
+     "description": "reference_change: value is the new reference (absolute, default) or a step on it (delta)",
+     "enum": [
+      "absolute",
+      "delta"
+     ]
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "time",
+    "type"
+   ],
+   "x-role": "event",
+   "x-key": "event_array",
+   "x-kind": "array",
+   "description": "scheduled disturbance (fault, clearing, trip)"
+  },
+  "frequency_meter": {
+   "type": "object",
+   "title": "frequency_meter",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "bus": {
+     "type": "integer",
+     "description": "uid of the bus",
+     "x-reference": "bus",
+     "default": -1
+    },
+    "tf": {
+     "type": "number",
+     "description": "washout filter of the bus angle derivative",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "t_rocof": {
+     "type": "number",
+     "description": "RoCoF measurement window",
+     "x-unit": "s",
+     "minimum": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "bus"
+   ],
+   "x-role": "protection",
+   "x-key": "frequency_meter_array",
+   "x-kind": "array",
+   "description": "bus frequency and RoCoF measurement"
+  },
+  "frequency_relay": {
+   "type": "object",
+   "title": "frequency_relay",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "bus": {
+     "type": "integer",
+     "description": "uid of the bus",
+     "x-reference": "bus"
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator"
+    },
+    "f_hz": {
+     "type": "number",
+     "description": "frequency threshold",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "f_dropout_hz": {
+     "type": "number",
+     "description": "dropout differential: a picked-up stage resets when the frequency is back past f_hz by this much (default options.relay_f_dropout_hz)",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "mode": {
+     "type": "string",
+     "description": "operate below (under) or above (over) the threshold",
+     "enum": [
+      "under",
+      "over"
+     ]
+    },
+    "rocof_hz_s": {
+     "type": "number",
+     "description": "RoCoF threshold (negative: falling frequency); with f_hz both must hold",
+     "x-unit": "Hz/s"
+    },
+    "delay": {
+     "type": "number",
+     "description": "intentional delay after pickup",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "breaker_time": {
+     "type": "number",
+     "description": "breaker operating time after the trip",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "shed_demand": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "demands shed when the stage operates",
+     "x-reference": "demand"
+    },
+    "shed_fraction": {
+     "type": "number",
+     "description": "share of each demand's initial load shed",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "trip_generator": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "generators tripped when the stage operates",
+     "x-reference": "generator"
+    },
+    "open_line": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "lines opened when the stage operates",
+     "x-reference": "line"
+    }
+   },
+   "required": [
+    "uid",
+    "name"
+   ],
+   "x-role": "protection",
+   "x-key": "frequency_relay_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "under/over-frequency and RoCoF relay stage"
+  },
+  "voltage_relay": {
+   "type": "object",
+   "title": "voltage_relay",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "bus": {
+     "type": "integer",
+     "description": "uid of the bus",
+     "x-reference": "bus",
+     "default": -1
+    },
+    "v_pu": {
+     "type": "number",
+     "description": "voltage pickup",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "mode": {
+     "type": "string",
+     "description": "operate below (under) or above (over) the threshold",
+     "enum": [
+      "under",
+      "over"
+     ]
+    },
+    "curve": {
+     "type": "string",
+     "description": "definite or inverse time t = tms k/(M^alpha - 1)",
+     "enum": [
+      "definite",
+      "inverse"
+     ]
+    },
+    "tms": {
+     "type": "number",
+     "description": "inverse time: time multiplier",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "k": {
+     "type": "number",
+     "description": "inverse time: constant",
+     "x-unit": "-",
+     "minimum": 0.0
+    },
+    "alpha": {
+     "type": "number",
+     "description": "inverse time: exponent",
+     "x-unit": "-",
+     "minimum": 0.0
+    },
+    "delay": {
+     "type": "number",
+     "description": "intentional delay after pickup",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "breaker_time": {
+     "type": "number",
+     "description": "breaker operating time after the trip",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "shed_demand": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "demands shed when the stage operates",
+     "x-reference": "demand"
+    },
+    "shed_fraction": {
+     "type": "number",
+     "description": "share of each demand's initial load shed",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "trip_generator": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "generators tripped when the stage operates",
+     "x-reference": "generator"
+    },
+    "open_line": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "lines opened when the stage operates",
+     "x-reference": "line"
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "bus",
+    "v_pu"
+   ],
+   "x-role": "protection",
+   "x-key": "voltage_relay_array",
+   "x-kind": "array",
+   "description": "under/over-voltage relay stage (definite or inverse time)"
+  },
+  "generator_protection": {
+   "type": "object",
+   "title": "generator_protection",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "generator": {
+     "type": "integer",
+     "description": "uid of the generator (machine) it belongs to",
+     "x-reference": "generator",
+     "default": -1
+    },
+    "over_speed_hz": {
+     "type": "number",
+     "description": "over-speed trip",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "under_speed_hz": {
+     "type": "number",
+     "description": "under-speed trip",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "pole_slip_deg": {
+     "type": "number",
+     "description": "loss of synchronism: load angle |delta - theta| above it",
+     "x-unit": "deg",
+     "minimum": 0.0,
+     "maximum": 180.0
+    },
+    "efd_max": {
+     "type": "number",
+     "description": "field voltage upper trip",
+     "x-unit": "p.u."
+    },
+    "efd_min": {
+     "type": "number",
+     "description": "field voltage lower trip",
+     "x-unit": "p.u."
+    },
+    "delay": {
+     "type": "number",
+     "description": "intentional delay after pickup",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "breaker_time": {
+     "type": "number",
+     "description": "breaker operating time after the trip",
+     "x-unit": "s",
+     "minimum": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "generator"
+   ],
+   "x-role": "protection",
+   "x-key": "generator_protection_array",
+   "x-kind": "array",
+   "x-attach": "generator",
+   "description": "generator over/under-speed, pole slip and Efd trips"
+  },
+  "edac": {
+   "type": "object",
+   "title": "edac",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "scheme": {
+     "type": "string",
+     "description": "scheme name (log prefix)"
+    },
+    "stage": {
+     "type": "integer",
+     "description": "stage number",
+     "x-unit": "-",
+     "minimum": 1.0,
+     "default": 1
+    },
+    "demand": {
+     "type": "integer",
+     "description": "uid of the demand it models",
+     "x-reference": "demand"
+    },
+    "bus": {
+     "type": "integer",
+     "description": "uid of the bus",
+     "x-reference": "bus"
+    },
+    "meter_bus": {
+     "type": "integer",
+     "description": "bus where the frequency is measured (default: the load's bus)",
+     "x-reference": "bus"
+    },
+    "f_hz": {
+     "type": "number",
+     "description": "frequency threshold",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "f_dropout_hz": {
+     "type": "number",
+     "description": "dropout differential: a picked-up stage resets when the frequency is back past f_hz by this much (default options.relay_f_dropout_hz)",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "rocof_hz_s": {
+     "type": "number",
+     "description": "RoCoF threshold (negative: falling frequency); with f_hz both must hold",
+     "x-unit": "Hz/s"
+    },
+    "delay": {
+     "type": "number",
+     "description": "intentional delay after pickup",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "breaker_time": {
+     "type": "number",
+     "description": "breaker operating time after the trip",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "shed_fraction": {
+     "type": "number",
+     "description": "share of the initial load shed by this stage",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0,
+     "default": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "stage",
+    "shed_fraction"
+   ],
+   "x-role": "protection",
+   "x-key": "edac_array",
+   "x-kind": "array",
+   "x-attach": "demand",
+   "description": "EDAC table row: under-frequency load shedding stage"
+  },
+  "edag": {
+   "type": "object",
+   "title": "edag",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "mode": {
+     "type": "string",
+     "description": "EDAG disconnects (trip), ERAG reduces Pm (reduce)",
+     "enum": [
+      "trip",
+      "reduce"
+     ]
+    },
+    "trigger": {
+     "type": "string",
+     "description": "what triggers the scheme",
+     "enum": [
+      "frequency",
+      "line_flow",
+      "line_open"
+     ],
+     "default": ""
+    },
+    "bus": {
+     "type": "integer",
+     "description": "uid of the bus",
+     "x-reference": "bus"
+    },
+    "f_hz": {
+     "type": "number",
+     "description": "frequency threshold",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "f_dropout_hz": {
+     "type": "number",
+     "description": "dropout differential: a picked-up stage resets when the frequency is back past f_hz by this much (default options.relay_f_dropout_hz)",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    },
+    "f_mode": {
+     "type": "string",
+     "description": "frequency trigger direction",
+     "enum": [
+      "over",
+      "under"
+     ]
+    },
+    "rocof_hz_s": {
+     "type": "number",
+     "description": "RoCoF threshold (negative: falling frequency); with f_hz both must hold",
+     "x-unit": "Hz/s"
+    },
+    "line": {
+     "type": "integer",
+     "description": "uid of the branch",
+     "x-reference": "line"
+    },
+    "p_mw": {
+     "type": "number",
+     "description": "line_flow trigger: |P| at bus_a above it",
+     "x-unit": "MW",
+     "minimum": 0.0
+    },
+    "delay": {
+     "type": "number",
+     "description": "intentional delay after pickup",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "breaker_time": {
+     "type": "number",
+     "description": "breaker operating time after the trip",
+     "x-unit": "s",
+     "minimum": 0.0
+    },
+    "generators": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "generators tripped or reduced",
+     "x-reference": "generator"
+    },
+    "fraction": {
+     "type": "number",
+     "description": "reduce: share of Pm removed",
+     "x-unit": "-",
+     "minimum": 0.0,
+     "maximum": 1.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "trigger"
+   ],
+   "x-role": "protection",
+   "x-key": "edag_array",
+   "x-kind": "array",
+   "description": "EDAG/ERAG: automatic generation disconnection or reduction"
+  },
+  "protection_override": {
+   "type": "object",
+   "title": "protection_override",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "array": {
+     "type": "string",
+     "default": ""
+    },
+    "record": {
+     "type": "integer",
+     "default": -1
+    },
+    "field": {
+     "type": "string",
+     "default": ""
+    },
+    "value": {
+     "type": "number",
+     "default": 0.0
+    },
+    "reason": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "uid",
+    "array",
+    "record",
+    "field",
+    "value"
+   ],
+   "x-role": "other",
+   "x-key": "protection_override_array",
+   "x-kind": "array"
+  },
+  "provenance": {
+   "type": "object",
+   "title": "provenance",
+   "additionalProperties": false,
+   "properties": {
+    "array": {
+     "type": "string",
+     "default": ""
+    },
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "block": {
+     "type": "string"
+    },
+    "frame": {
+     "type": "string"
+    },
+    "notes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "fallback_params": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "fallback_source": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "array",
+    "uid"
+   ],
+   "x-role": "other",
+   "x-key": "provenance_array",
+   "x-kind": "array"
+  },
+  "unmapped": {
+   "type": "object",
+   "title": "unmapped",
+   "additionalProperties": false,
+   "properties": {
+    "block": {
+     "type": "string",
+     "default": ""
+    },
+    "frame": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string",
+     "default": ""
+    },
+    "count": {
+     "type": "integer"
+    },
+    "units": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "block",
+    "reason"
+   ],
+   "x-role": "other",
+   "x-key": "unmapped_array",
+   "x-kind": "array"
+  },
+  "network_repair": {
+   "type": "object",
+   "title": "network_repair",
+   "additionalProperties": false,
+   "properties": {
+    "element": {
+     "type": "string",
+     "default": ""
+    },
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0
+    },
+    "name": {
+     "type": "string",
+     "description": "element name"
+    },
+    "kind": {
+     "type": "string",
+     "default": ""
+    },
+    "detail": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "element",
+    "kind"
+   ],
+   "x-role": "other",
+   "x-key": "network_repair_array",
+   "x-kind": "array"
+  }
+ }
+}

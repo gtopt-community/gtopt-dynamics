@@ -1,0 +1,88 @@
+{
+ "network": "openipsl_esac7b.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "gENCLS",
+   "generator": 2,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.2,
+   "infinite_inertia": true
+  }
+ ],
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "gENROU",
+   "generator": 1,
+   "mbase": 100.0,
+   "td0p": 6.9,
+   "td0pp": 0.06,
+   "tq0p": 1.5,
+   "tq0pp": 0.3,
+   "h": 7.79,
+   "d": 0.0,
+   "xd": 1.18,
+   "xq": 1.27,
+   "xdp": 0.15,
+   "xqp": 0.407,
+   "xdpp": 0.083,
+   "xl": 0.064,
+   "s10": 0.155,
+   "s12": 0.58
+  }
+ ],
+ "esac7b_array": [
+  {
+   "uid": 1,
+   "name": "aC7B",
+   "generator": 1,
+   "tr": 0.0,
+   "kpr": 9.0,
+   "kir": 1.5,
+   "kdr": 2.2,
+   "tdr": 0.0167,
+   "vrmax": 5.5,
+   "vrmin": -5.5,
+   "kpa": 1.0,
+   "kia": 0.005,
+   "vamax": 5.5,
+   "vamin": -5.5,
+   "kp": 1.0,
+   "kl": 99.0,
+   "te": 0.8,
+   "kc": 0.0,
+   "kd": 0.0,
+   "ke": 1.0,
+   "kf1": 0.0,
+   "kf2": 0.0,
+   "kf3": 0.0,
+   "tf3": 1.0,
+   "vemin": 0.0,
+   "vfemax": 5.5,
+   "e1": 2.75,
+   "se1": 0.08,
+   "e2": 3.8,
+   "se2": 0.3
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "pwFault",
+   "time": 2.0,
+   "type": "bus_fault",
+   "bus": 4,
+   "x": 1e-06
+  },
+  {
+   "uid": 2,
+   "name": "pwFault_clear",
+   "time": 2.15,
+   "type": "clear_fault",
+   "bus": 4
+  }
+ ]
+}

@@ -1,0 +1,109 @@
+{
+  "version": 2,
+  "source": {
+    "format": "PowerFactory DGS",
+    "version": "7.0",
+    "file": "nine_bus_avr_pss.dgs"
+  },
+  "planning": "nine_bus_avr_pss.json",
+  "network": "nine_bus_avr_pss.net.json",
+  "options": {
+    "unmodeled_generator": "constant_power"
+  },
+  "genrou_array": [
+    {
+      "uid": 1,
+      "name": "G2",
+      "generator": 2,
+      "td0p": 5.999998112,
+      "td0pp": 0.0574994,
+      "tq0p": 0.534997735,
+      "tq0pp": 0.094498768,
+      "h": 3.9215685,
+      "d": 0.0,
+      "xd": 1.719936,
+      "xq": 1.65984,
+      "xdp": 0.230016,
+      "xqp": 0.378048,
+      "xdpp": 0.2,
+      "xl": 0.100032,
+      "mbase": 192.0,
+      "ra": 0.005
+    },
+    {
+      "uid": 2,
+      "name": "G3",
+      "generator": 3,
+      "td0p": 5.889997587,
+      "td0pp": 0.057499658,
+      "tq0p": 0.599995756,
+      "tq0pp": 0.08,
+      "h": 2.766544,
+      "d": 0.0,
+      "xd": 1.68,
+      "xq": 1.609984,
+      "xdp": 0.232064,
+      "xqp": 0.32,
+      "xdpp": 0.2,
+      "xl": 0.094976,
+      "mbase": 128.0,
+      "ra": 0.0
+    }
+  ],
+  "gensal_array": [
+    {
+      "uid": 1,
+      "name": "G1",
+      "generator": 1,
+      "td0p": 8.960000789,
+      "td0pp": 0.074999232,
+      "tq0pp": 0.149997399,
+      "h": 9.551515,
+      "d": 0.0,
+      "xd": 0.36135,
+      "xq": 0.239827,
+      "xdp": 0.15048,
+      "xdpp": 0.1,
+      "xl": 0.08316,
+      "mbase": 247.5,
+      "ra": 0.0
+    }
+  ],
+  "ieeet1_array": [
+    {
+      "uid": 1,
+      "name": "Mag-A",
+      "generator": 2,
+      "tr": 0.0,
+      "ka": 400.0,
+      "ta": 0.05,
+      "vrmax": 3.5,
+      "vrmin": -3.5,
+      "ke": -0.17,
+      "te": 0.95,
+      "kf": 0.04,
+      "tf": 1.0,
+      "sat_a": 0.0039,
+      "sat_b": 1.555
+    }
+  ],
+  "provenance_array": [
+    {
+      "array": "ieeet1_array",
+      "uid": 1,
+      "block": "avr_IEEET1S",
+      "frame": "SYM Frame_no droop"
+    }
+  ],
+  "unmapped_array": [
+    {
+      "block": "pss_PSS 2",
+      "frame": "SYM Frame_no droop",
+      "reason": "custom / non-standard DSL model",
+      "count": 1,
+      "units": [
+        "G2"
+      ]
+    }
+  ]
+}

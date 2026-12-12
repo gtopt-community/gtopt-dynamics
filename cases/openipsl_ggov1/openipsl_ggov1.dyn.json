@@ -1,0 +1,95 @@
+{
+ "network": "openipsl_ggov1.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "gENCLS",
+   "generator": 2,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.2,
+   "infinite_inertia": true
+  }
+ ],
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "gENROU",
+   "generator": 1,
+   "mbase": 100.0,
+   "td0p": 5.0,
+   "td0pp": 0.05,
+   "tq0p": 0.7,
+   "tq0pp": 0.1,
+   "h": 4.0,
+   "d": 0.0,
+   "xd": 1.41,
+   "xq": 1.35,
+   "xdp": 0.3,
+   "xqp": 0.6,
+   "xdpp": 0.2,
+   "xl": 0.12,
+   "s10": 0.1,
+   "s12": 0.5
+  }
+ ],
+ "ggov1_array": [
+  {
+   "uid": 1,
+   "name": "gGOV1",
+   "generator": 1,
+   "rselect": 1,
+   "flag": 0,
+   "r": 0.0,
+   "tpelec": 1.0,
+   "maxerr": 0.05,
+   "minerr": -0.05,
+   "kpgov": 10.0,
+   "kigov": 2.0,
+   "kdgov": 0.0,
+   "tdgov": 1.0,
+   "vmax": 1.0,
+   "vmin": 0.15,
+   "tact": 0.5,
+   "kturb": 1.5,
+   "wfnl": 0.2,
+   "tb": 0.1,
+   "tc": 0.0,
+   "teng": 0.0,
+   "tfload": 3.0,
+   "kpload": 2.0,
+   "kiload": 0.67,
+   "ldref": 1.0,
+   "dm": 0.0,
+   "ropen": 0.1,
+   "rclose": -0.1,
+   "kimw": 0.0,
+   "aset": 0.1,
+   "ka": 10.0,
+   "ta": 0.1,
+   "trate": 0.0,
+   "db": 0.0,
+   "tsa": 4.0,
+   "tsb": 5.0,
+   "delt": 0.0001
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "pwFault",
+   "time": 2.0,
+   "type": "bus_fault",
+   "bus": 4,
+   "x": 1e-06
+  },
+  {
+   "uid": 2,
+   "name": "pwFault_clear",
+   "time": 2.15,
+   "type": "clear_fault",
+   "bus": 4
+  }
+ ]
+}

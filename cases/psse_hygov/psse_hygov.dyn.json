@@ -1,0 +1,78 @@
+{
+ "network": "psse_hygov.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "GENCLS 101",
+   "generator": 1,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 1e-05,
+   "infinite_inertia": true
+  }
+ ],
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "GENROU 102",
+   "generator": 2,
+   "mbase": 100.0,
+   "td0p": 8.0,
+   "td0pp": 0.03,
+   "tq0p": 0.4,
+   "tq0pp": 0.05,
+   "h": 6.175,
+   "d": 0.05,
+   "xd": 1.8,
+   "xq": 1.7,
+   "xdp": 0.3,
+   "xqp": 0.55,
+   "xdpp": 0.25,
+   "xl": 0.2,
+   "s10": 0.0,
+   "s12": 1.0
+  }
+ ],
+ "sexs_array": [
+  {
+   "uid": 1,
+   "name": "SEXS 102",
+   "generator": 2,
+   "ta_tb": 0.4,
+   "tb": 5.0,
+   "k": 20.0,
+   "te": 1.0,
+   "emin": -50.0,
+   "emax": 50.0
+  }
+ ],
+ "hygov_array": [
+  {
+   "uid": 1,
+   "name": "HYGOV 102",
+   "generator": 2,
+   "r_perm": 0.05,
+   "r_temp": 0.075,
+   "tr": 12.0,
+   "tf": 0.5,
+   "tg": 20.5,
+   "velm": 0.1,
+   "gmax": 1.0,
+   "gmin": 0.0,
+   "tw": 15.0,
+   "at": 1.5,
+   "dturb": 0.0,
+   "qnl": 0.08
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "trip",
+   "time": 1.0,
+   "type": "line_trip",
+   "line": 1
+  }
+ ]
+}

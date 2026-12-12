@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gtopt-stability-checks"
+version = "0.1.0"
+description = "Tier-2 input and output checks of gtopt-dynamics (on gtopt_shared.checks)"
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+# gtopt_shared / gtopt_check_fingerprint come from the locked gtopt
+# checkout (setup_env.sh installs its scripts/ editable), never PyPI.
+dependencies = ["pyarrow>=17", "numpy>=1.26"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "pylint>=3.2", "mypy>=1.11"]
+
+[project.scripts]
+gtopt_stability_check_input = "gtopt_stability_checks.check_input:main"
+gtopt_stability_check_output = "gtopt_stability_checks.check_output:main"
+
+[tool.setuptools.packages.find]
+include = ["gtopt_stability_checks*"]
+
+[tool.setuptools.package-data]
+gtopt_stability_checks = ["data/*.json", "py.typed"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pylint.main]
+jobs = 0
+[tool.pylint.format]
+max-line-length = 88
+[tool.pylint."messages control"]
+disable = ["too-few-public-methods"]
+[tool.pylint.design]
+max-args = 8
+max-positional-arguments = 8
+max-locals = 20
+max-attributes = 12
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["gtopt_stability_checks"]
+
+[tool.coverage.report]
+fail_under = 90

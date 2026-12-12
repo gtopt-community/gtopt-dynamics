@@ -1,0 +1,59 @@
+{
+  "options": {
+    "annual_discount_rate": 0.0,
+    "output_format": "csv",
+    "output_directory": "op",
+    "model_options": {
+      "use_single_bus": false,
+      "use_kirchhoff": true,
+      "scale_objective": 1,
+      "demand_fail_cost": 1000,
+      "line_impedance_units": "ohm_kv",
+      "ac_check": "report",
+      "ac_check_blocks": "all",
+      "ac_check_emit_operating_points": true
+    }
+  },
+  "simulation": {
+    "block_array": [
+      {"uid": 1, "duration": 1},
+      {"uid": 2, "duration": 2}
+    ],
+    "stage_array": [{"uid": 1, "first_block": 0, "count_block": 2}],
+    "scenario_array": [{"uid": 1, "probability_factor": 1}]
+  },
+  "system": {
+    "name": "coh3",
+    "bus_array": [
+      {"uid": 1, "name": "b1", "voltage": 220, "reference_theta": 0},
+      {"uid": 2, "name": "b2", "voltage": 220, "vmin_pu": 0.9},
+      {"uid": 3, "name": "b3", "voltage": 220}
+    ],
+    "generator_array": [
+      {"uid": 1, "name": "g1", "bus": 1, "gcost": 10, "pmax": 500,
+       "vset": 1.02},
+      {"uid": 2, "name": "g2", "bus": 3, "gcost": 20, "vset": 1.0,
+       "pmin": 30, "pmax": 30, "qmin": -20, "qmax": 60},
+      {"uid": 3, "name": "g3", "bus": 3, "gcost": 21, "vset": 1.0,
+       "pmin": 20, "pmax": 20, "qmin": -10, "qmax": 20}
+    ],
+    "demand_array": [
+      {"uid": 1, "name": "d2", "bus": 2, "lmax": [[150, 100]],
+       "qload": [[60, 40]]}
+    ],
+    "capacitor_array": [
+      {"uid": 7, "name": "c7", "bus": 2, "capacity": 20}
+    ],
+    "line_array": [
+      {"uid": 1, "name": "l12", "bus_a": 1, "bus_b": 2, "voltage": 220,
+       "resistance": 5, "reactance": 40, "shunt_q": 20,
+       "tmax_ab": 300, "tmax_ba": 300},
+      {"uid": 2, "name": "l23", "bus_a": 2, "bus_b": 3, "voltage": 220,
+       "resistance": 5, "reactance": 40, "tmax_ab": 300, "tmax_ba": 300},
+      {"uid": 3, "name": "l13", "bus_a": 1, "bus_b": 3, "voltage": 220,
+       "resistance": 8, "reactance": 60, "tmax_ab": 300, "tmax_ba": 300},
+      {"uid": 4, "name": "hvdc13", "bus_a": 1, "bus_b": 3,
+       "tmax_ab": 20, "tmax_ba": 20}
+    ]
+  }
+}

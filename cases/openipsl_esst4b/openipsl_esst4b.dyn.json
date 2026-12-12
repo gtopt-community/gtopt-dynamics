@@ -1,0 +1,78 @@
+{
+ "network": "openipsl_esst4b.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "gENCLS",
+   "generator": 2,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.2,
+   "infinite_inertia": true
+  }
+ ],
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "gENROU",
+   "generator": 1,
+   "mbase": 100.0,
+   "td0p": 5.0,
+   "td0pp": 0.05,
+   "tq0p": 0.7,
+   "tq0pp": 0.1,
+   "h": 4.0,
+   "d": 0.0,
+   "xd": 1.41,
+   "xq": 1.35,
+   "xdp": 0.3,
+   "xqp": 0.6,
+   "xdpp": 0.2,
+   "xl": 0.12,
+   "s10": 0.1,
+   "s12": 0.5
+  }
+ ],
+ "esst4b_array": [
+  {
+   "uid": 1,
+   "name": "eSST4B",
+   "generator": 1,
+   "tr": 0.3,
+   "kpr": 2.97,
+   "kir": 2.97,
+   "vrmax": 1.0,
+   "vrmin": -0.87,
+   "ta": 0.01,
+   "kpm": 1.0,
+   "kim": 0.2,
+   "vmmax": 1.0,
+   "vmmin": -0.87,
+   "kg": 0.1,
+   "kp": 6.73,
+   "ki": 0.1,
+   "vbmax": 8.41,
+   "kc": 0.1,
+   "xl": 0.0,
+   "thetap": 0.0
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "pwFault",
+   "time": 2.0,
+   "type": "bus_fault",
+   "bus": 4,
+   "x": 1e-06
+  },
+  {
+   "uid": 2,
+   "name": "pwFault_clear",
+   "time": 2.15,
+   "type": "clear_fault",
+   "bus": 4
+  }
+ ]
+}

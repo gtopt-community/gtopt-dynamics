@@ -1,0 +1,5 @@
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("GGOV1_Z.mo"); getErrorString();
+simulate(GGOV1_Z, stopTime=10, numberOfIntervals=2000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="ggov1_z", variableFilter="time|GEN1\\.v|GEN1\\.angle|gENROU\\.delta|gENROU\\.w|gENROU\\.PMECH|gENROU\\.P|gGOV1\\.V\\.y|gGOV1\\.gGOV1_Turb\\.VSTROKE|gGOV1\\.gGOV1_Temp\\.FSRT|gGOV1\\.gGOV1_Power\\.FSRN|gGOV1\\.gGOV1_Accel\\.FSRA|gGOV1\\.gGOV1_Turb\\.TEXM");
+getErrorString();

@@ -1,0 +1,188 @@
+{
+ "version": 2,
+ "source": {
+  "format": "PSS/E dyr",
+  "version": "",
+  "file": "ieee14_genrou.dyr"
+ },
+ "network": "ieee14_motor.json",
+ "options": {
+  "unmodeled_generator": "constant_power"
+ },
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "GENROU 1 '1'",
+   "generator": 1,
+   "td0p": 6.5,
+   "td0pp": 0.06,
+   "tq0p": 0.2,
+   "tq0pp": 0.05,
+   "h": 4.0,
+   "d": 0.0,
+   "xd": 1.8,
+   "xq": 1.75,
+   "xdp": 0.6,
+   "xqp": 0.8,
+   "xdpp": 0.23,
+   "xl": 0.15,
+   "s10": 0.09,
+   "s12": 0.38,
+   "mbase": 100.0,
+   "swing": "power"
+  },
+  {
+   "uid": 2,
+   "name": "GENROU 2 '1'",
+   "generator": 2,
+   "td0p": 6.5,
+   "td0pp": 0.06,
+   "tq0p": 0.2,
+   "tq0pp": 0.05,
+   "h": 6.5,
+   "d": 0.0,
+   "xd": 1.8,
+   "xq": 1.75,
+   "xdp": 0.6,
+   "xqp": 0.8,
+   "xdpp": 0.28,
+   "xl": 0.15,
+   "s10": 0.09,
+   "s12": 0.38,
+   "mbase": 100.0,
+   "swing": "power"
+  },
+  {
+   "uid": 3,
+   "name": "GENROU 3 '1'",
+   "generator": 3,
+   "td0p": 6.5,
+   "td0pp": 0.06,
+   "tq0p": 0.2,
+   "tq0pp": 0.05,
+   "h": 5.0,
+   "d": 0.0,
+   "xd": 1.8,
+   "xq": 1.75,
+   "xdp": 0.6,
+   "xqp": 0.8,
+   "xdpp": 0.34,
+   "xl": 0.15,
+   "s10": 0.09,
+   "s12": 0.38,
+   "mbase": 100.0,
+   "swing": "power"
+  },
+  {
+   "uid": 4,
+   "name": "GENROU 6 '1'",
+   "generator": 4,
+   "td0p": 6.5,
+   "td0pp": 0.06,
+   "tq0p": 0.2,
+   "tq0pp": 0.05,
+   "h": 5.0,
+   "d": 0.0,
+   "xd": 1.8,
+   "xq": 1.75,
+   "xdp": 0.6,
+   "xqp": 0.8,
+   "xdpp": 0.28,
+   "xl": 0.15,
+   "s10": 0.09,
+   "s12": 0.38,
+   "mbase": 100.0,
+   "swing": "power"
+  },
+  {
+   "uid": 5,
+   "name": "GENROU 8 '1'",
+   "generator": 5,
+   "td0p": 6.5,
+   "td0pp": 0.06,
+   "tq0p": 0.2,
+   "tq0pp": 0.05,
+   "h": 5.0,
+   "d": 0.0,
+   "xd": 1.8,
+   "xq": 1.75,
+   "xdp": 0.6,
+   "xqp": 0.8,
+   "xdpp": 0.34,
+   "xl": 0.15,
+   "s10": 0.09,
+   "s12": 0.38,
+   "mbase": 100.0,
+   "swing": "power"
+  }
+ ],
+ "provenance_array": [
+  {
+   "array": "genrou_array",
+   "uid": 1,
+   "block": "GENROU",
+   "frame": "1 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 2,
+   "block": "GENROU",
+   "frame": "2 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 3,
+   "block": "GENROU",
+   "frame": "3 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 4,
+   "block": "GENROU",
+   "frame": "6 '1'"
+  },
+  {
+   "array": "genrou_array",
+   "uid": 5,
+   "block": "GENROU",
+   "frame": "8 '1'"
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "fault_b4",
+   "time": 1.0,
+   "type": "bus_fault",
+   "bus": 4,
+   "x": 0.1
+  },
+  {
+   "uid": 2,
+   "name": "clear_b4",
+   "time": 1.1,
+   "type": "clear_fault",
+   "bus": 4
+  }
+ ],
+ "cim5_array": [
+  {
+   "uid": 1,
+   "name": "CIM5 4 'M4'",
+   "demand": 12,
+   "it": 1,
+   "ra": 0.01,
+   "xa": 0.1,
+   "xm": 3.0,
+   "r1": 0.01,
+   "x1": 0.15,
+   "r2": 0.05,
+   "x2": 0.06,
+   "mbase": 30.0,
+   "h": 0.5,
+   "c1": 0.5,
+   "c2": 0.25,
+   "c3": 0.25
+  }
+ ]
+}

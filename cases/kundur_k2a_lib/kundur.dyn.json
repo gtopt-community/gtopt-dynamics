@@ -1,0 +1,39 @@
+{
+ "network": "network.json",
+ "files": [
+  "../../lib/plant_types/typical.json",
+  "events_fault_b1.json"
+ ],
+ "plant_array": [
+  {
+   "uid": 1,
+   "name": "G1",
+   "generator": 1,
+   "plant_type": "steam_kundur"
+  },
+  {
+   "uid": 2,
+   "name": "G2",
+   "generator": 2,
+   "plant_type": "steam_kundur"
+  },
+  {
+   "uid": 3,
+   "name": "G3",
+   "generator": 3,
+   "plant_type": "steam_kundur",
+   "overrides": {
+    "machine.h": 6.175
+   }
+  },
+  {
+   "uid": 4,
+   "name": "G4",
+   "generator": 4,
+   "plant_type": "steam_kundur",
+   "overrides": {
+    "machine.h": 6.175
+   }
+  }
+ ]
+}

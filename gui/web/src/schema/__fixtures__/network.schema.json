@@ -1,0 +1,295 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "gtopt-stability.network",
+ "title": "gtopt-stability network (.json)",
+ "type": "object",
+ "additionalProperties": {
+  "type": [
+   "string",
+   "number",
+   "boolean"
+  ]
+ },
+ "properties": {
+  "options": {
+   "$ref": "#/$defs/options"
+  },
+  "bus_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/bus"
+   }
+  },
+  "line_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/line"
+   }
+  },
+  "generator_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/generator"
+   }
+  },
+  "demand_array": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/demand"
+   }
+  }
+ },
+ "$defs": {
+  "options": {
+   "type": "object",
+   "title": "options",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "case name"
+    },
+    "s_base": {
+     "type": "number",
+     "description": "system base (default 100)",
+     "x-unit": "MVA",
+     "minimum": 0.0
+    },
+    "f_base": {
+     "type": "number",
+     "description": "nominal frequency (default 50)",
+     "x-unit": "Hz",
+     "minimum": 0.0
+    }
+   },
+   "required": [],
+   "x-role": "options",
+   "x-key": "options",
+   "x-kind": "object"
+  },
+  "bus": {
+   "type": "object",
+   "title": "bus",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "type": {
+     "type": "string",
+     "description": "load-flow type (unset: pv with a v_set generator)",
+     "enum": [
+      "slack",
+      "pv",
+      "pq"
+     ]
+    },
+    "voltage": {
+     "type": "number",
+     "description": "nominal voltage",
+     "x-unit": "kV",
+     "minimum": 0.0
+    },
+    "g_shunt": {
+     "type": "number",
+     "description": "shunt conductance at 1 p.u.",
+     "x-unit": "MW"
+    },
+    "b_shunt": {
+     "type": "number",
+     "description": "shunt susceptance at 1 p.u. (capacitive > 0)",
+     "x-unit": "MVAr"
+    }
+   },
+   "required": [
+    "uid",
+    "name"
+   ],
+   "x-role": "bus",
+   "x-key": "bus_array",
+   "x-kind": "array",
+   "description": "AC bus"
+  },
+  "line": {
+   "type": "object",
+   "title": "line",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "active": {
+     "type": "boolean",
+     "description": "in service at t = 0 (default true)"
+    },
+    "bus_a": {
+     "type": "integer",
+     "description": "from bus (tap side)",
+     "x-reference": "bus",
+     "default": -1
+    },
+    "bus_b": {
+     "type": "integer",
+     "description": "to bus",
+     "x-reference": "bus",
+     "default": -1
+    },
+    "r": {
+     "type": "number",
+     "description": "series resistance",
+     "x-unit": "p.u.",
+     "minimum": 0.0,
+     "default": 0.0
+    },
+    "x": {
+     "type": "number",
+     "description": "series reactance",
+     "x-unit": "p.u.",
+     "default": 0.0
+    },
+    "b": {
+     "type": "number",
+     "description": "total charging susceptance",
+     "x-unit": "p.u."
+    },
+    "tap": {
+     "type": "number",
+     "description": "off-nominal ratio at bus_a (default 1)",
+     "x-unit": "-",
+     "minimum": 0.0
+    },
+    "shift": {
+     "type": "number",
+     "description": "phase shift at bus_a",
+     "x-unit": "deg"
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "bus_a",
+    "bus_b",
+    "r",
+    "x"
+   ],
+   "x-role": "branch",
+   "x-key": "line_array",
+   "x-kind": "array",
+   "description": "pi line or transformer (tap at bus_a)"
+  },
+  "generator": {
+   "type": "object",
+   "title": "generator",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "bus": {
+     "type": "integer",
+     "description": "uid of the bus",
+     "x-reference": "bus",
+     "default": -1
+    },
+    "pgen": {
+     "type": "number",
+     "description": "scheduled active power (slack: initial guess)",
+     "x-unit": "MW",
+     "default": 0.0
+    },
+    "qgen": {
+     "type": "number",
+     "description": "reactive power of a PQ generator",
+     "x-unit": "MVAr"
+    },
+    "v_set": {
+     "type": "number",
+     "description": "voltage set-point (PV / slack)",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "bus",
+    "pgen"
+   ],
+   "x-role": "generator",
+   "x-key": "generator_array",
+   "x-kind": "array",
+   "description": "load-flow injection of a machine"
+  },
+  "demand": {
+   "type": "object",
+   "title": "demand",
+   "additionalProperties": false,
+   "properties": {
+    "uid": {
+     "type": "integer",
+     "description": "unique id of the element in its array",
+     "minimum": 0.0,
+     "default": -1
+    },
+    "name": {
+     "type": "string",
+     "description": "element name",
+     "default": ""
+    },
+    "bus": {
+     "type": "integer",
+     "description": "uid of the bus",
+     "x-reference": "bus",
+     "default": -1
+    },
+    "p": {
+     "type": "number",
+     "description": "active power consumed",
+     "x-unit": "MW",
+     "default": 0.0
+    },
+    "q": {
+     "type": "number",
+     "description": "reactive power consumed",
+     "x-unit": "MVAr",
+     "default": 0.0
+    }
+   },
+   "required": [
+    "uid",
+    "name",
+    "bus",
+    "p",
+    "q"
+   ],
+   "x-role": "demand",
+   "x-key": "demand_array",
+   "x-kind": "array",
+   "description": "load-flow demand"
+  }
+ }
+}

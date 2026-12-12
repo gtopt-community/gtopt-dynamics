@@ -1,0 +1,14 @@
+// OpenIPSL's eight REECA1 SMIB unit tests (REGCA1 + REECA1, fault at
+// bus FAULT 2.00-2.15 s) with the load at constant impedance
+// (REECA1_Z.mo), each into REECA1<test>_res.csv (tolerance 1e-9, 1 ms).
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("REECA1_Z.mo"); getErrorString();
+simulate(REECA1_Z.REECA1CurrentLimitP_Z, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="REECA1CurrentLimitP", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECA1_Z.REECA1CurrentLimitQ_Z, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="REECA1CurrentLimitQ", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECA1_Z.REECA1CurrentLimitCircle_Z, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="REECA1CurrentLimitCircle", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECA1_Z.REECA1VoltageDipInjection_Z, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="REECA1VoltageDipInjection", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECA1_Z.REECA1VoltageDipTiqHold_Z, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="REECA1VoltageDipTiqHold", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECA1_Z.REECA1VoltageControl_Z, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="REECA1VoltageControl", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECA1_Z.REECA1VoltageControlP_Z, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="REECA1VoltageControlP", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECA1_Z.REECA1VoltageQControl_Z, stopTime=6, numberOfIntervals=6000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="REECA1VoltageQControl", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|LOAD\\.v|wind\\.RenewableController\\..*|wind\\.RenewableGenerator\\..*"); getErrorString();

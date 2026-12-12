@@ -1,0 +1,308 @@
+{
+  "version": 2,
+  "source": {
+    "format": "PowerFactory DGS",
+    "version": "5.0",
+    "file": "IEEE_39.dgs"
+  },
+  "planning": "IEEE_39.json",
+  "network": "IEEE_39.net.json",
+  "options": {
+    "unmodeled_generator": "constant_power"
+  },
+  "gencls_array": [
+    {
+      "uid": 1,
+      "name": "G 01",
+      "generator": 1,
+      "h": 500.0,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.006
+    },
+    {
+      "uid": 2,
+      "name": "G 02",
+      "generator": 2,
+      "h": 30.3,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.0697
+    },
+    {
+      "uid": 3,
+      "name": "G 03",
+      "generator": 3,
+      "h": 35.8,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.0531
+    },
+    {
+      "uid": 4,
+      "name": "G 04",
+      "generator": 4,
+      "h": 28.6,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.0436
+    },
+    {
+      "uid": 5,
+      "name": "G 05",
+      "generator": 5,
+      "h": 26.0,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.132
+    },
+    {
+      "uid": 6,
+      "name": "G 06",
+      "generator": 6,
+      "h": 34.8,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.05
+    },
+    {
+      "uid": 7,
+      "name": "G 07",
+      "generator": 7,
+      "h": 26.4,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.049
+    },
+    {
+      "uid": 8,
+      "name": "G 08",
+      "generator": 8,
+      "h": 24.3,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.057
+    },
+    {
+      "uid": 9,
+      "name": "G 09",
+      "generator": 9,
+      "h": 34.5,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.057
+    },
+    {
+      "uid": 10,
+      "name": "G 10",
+      "generator": 10,
+      "h": 42.0,
+      "d": 0.0,
+      "mbase": 100.0,
+      "ra": 0.0,
+      "xdp": 0.031
+    }
+  ],
+  "provenance_array": [
+    {
+      "array": "gencls_array",
+      "uid": 1,
+      "block": "TypSym",
+      "frame": "Type Gen 01",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 2,
+      "block": "TypSym",
+      "frame": "Type Gen 02",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 3,
+      "block": "TypSym",
+      "frame": "Type Gen 03",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 4,
+      "block": "TypSym",
+      "frame": "Type Gen 04",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 5,
+      "block": "TypSym",
+      "frame": "Type Gen 05",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 6,
+      "block": "TypSym",
+      "frame": "Type Gen 06",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 7,
+      "block": "TypSym",
+      "frame": "Type Gen 07",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 8,
+      "block": "TypSym",
+      "frame": "Type Gen 08",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 9,
+      "block": "TypSym",
+      "frame": "Type Gen 09",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 10,
+      "block": "TypSym",
+      "frame": "Type Gen 10",
+      "fallback_params": [
+        "d",
+        "h",
+        "mbase",
+        "xdp"
+      ],
+      "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    }
+  ],
+  "unmapped_array": [
+    {
+      "block": "avr_IEEET1",
+      "frame": "",
+      "reason": "no parameters exported (ElmDsl params missing)",
+      "count": 9,
+      "units": [
+        "Power Plant 02",
+        "Power Plant 03",
+        "Power Plant 04",
+        "Power Plant 05",
+        "Power Plant 06",
+        "Power Plant 07",
+        "Power Plant 08",
+        "Power Plant 09",
+        "Power Plant 10"
+      ]
+    },
+    {
+      "block": "pss_CONV",
+      "frame": "",
+      "reason": "out of service",
+      "count": 9,
+      "units": [
+        "Power Plant 02",
+        "Power Plant 03",
+        "Power Plant 04",
+        "Power Plant 05",
+        "Power Plant 06",
+        "Power Plant 07",
+        "Power Plant 08",
+        "Power Plant 09",
+        "Power Plant 10"
+      ]
+    },
+    {
+      "block": "gov_IEEEG1",
+      "frame": "",
+      "reason": "no parameters exported (ElmDsl params missing)",
+      "count": 8,
+      "units": [
+        "Power Plant 02",
+        "Power Plant 03",
+        "Power Plant 04",
+        "Power Plant 05",
+        "Power Plant 06",
+        "Power Plant 07",
+        "Power Plant 08",
+        "Power Plant 09"
+      ]
+    },
+    {
+      "block": "gov_IEEEG3",
+      "frame": "",
+      "reason": "custom / non-standard DSL model",
+      "count": 1,
+      "units": [
+        "Power Plant 10"
+      ]
+    }
+  ]
+}

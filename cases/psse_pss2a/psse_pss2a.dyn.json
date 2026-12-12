@@ -1,0 +1,91 @@
+{
+ "network": "psse_pss2a.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "GENCLS 2",
+   "generator": 2,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 1e-05,
+   "infinite_inertia": true
+  }
+ ],
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "GENROU 1",
+   "generator": 1,
+   "mbase": 100.0,
+   "td0p": 7.0,
+   "td0pp": 999,
+   "tq0p": 0.4,
+   "tq0pp": 999,
+   "h": 4.0,
+   "d": 0.0,
+   "xd": 2.2,
+   "xq": 2.2,
+   "xdp": 0.3,
+   "xqp": 0.3,
+   "xdpp": 0.3,
+   "xl": 0.2,
+   "s10": 0.0,
+   "s12": 0.0
+  }
+ ],
+ "sexs_array": [
+  {
+   "uid": 1,
+   "name": "SEXS 1",
+   "generator": 1,
+   "ta_tb": 1.0,
+   "tb": 1.0,
+   "k": 120.0,
+   "te": 0.4,
+   "emin": -10.0,
+   "emax": 10.0
+  }
+ ],
+ "pss2a_array": [
+  {
+   "uid": 1,
+   "name": "PSS 1",
+   "generator": 1,
+   "ics1": 1,
+   "ib1": 0,
+   "ics2": 3,
+   "ib2": 0,
+   "m": 5,
+   "n": 1,
+   "tw1": 1.5,
+   "tw2": 1.5,
+   "t6": 0.0,
+   "tw3": 1.5,
+   "tw4": 0.0,
+   "t7": 1.5,
+   "ks2": 0.1875,
+   "ks3": 1.0,
+   "t8": 0.5,
+   "t9": 0.1,
+   "ks1": 2.0,
+   "t1": 0.59451,
+   "t2": 0.0447,
+   "t3": 0.59451,
+   "t4": 0.0447,
+   "vstmax": 0.1,
+   "vstmin": -0.1
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "vref_step",
+   "time": 1.0,
+   "type": "reference_change",
+   "generator": 1,
+   "ref": "vref",
+   "value": 1.04691
+  }
+ ]
+}

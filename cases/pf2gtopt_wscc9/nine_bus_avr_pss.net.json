@@ -1,0 +1,184 @@
+{
+  "options": {
+    "name": "nine_bus_avr_pss",
+    "s_base": 100.0,
+    "f_base": 60.0
+  },
+  "bus_array": [
+    {
+      "uid": 1,
+      "name": "Bus 1",
+      "type": "slack",
+      "voltage": 16.5
+    },
+    {
+      "uid": 2,
+      "name": "Bus 2",
+      "voltage": 18.0
+    },
+    {
+      "uid": 3,
+      "name": "Bus 3",
+      "voltage": 13.8
+    },
+    {
+      "uid": 4,
+      "name": "Bus 4",
+      "voltage": 230.0
+    },
+    {
+      "uid": 5,
+      "name": "Bus 5",
+      "voltage": 230.0
+    },
+    {
+      "uid": 6,
+      "name": "Bus 6",
+      "voltage": 230.0
+    },
+    {
+      "uid": 7,
+      "name": "Bus 7",
+      "voltage": 230.0
+    },
+    {
+      "uid": 8,
+      "name": "Bus 8",
+      "voltage": 230.0
+    },
+    {
+      "uid": 9,
+      "name": "Bus 9",
+      "voltage": 230.0
+    }
+  ],
+  "line_array": [
+    {
+      "uid": 1,
+      "name": "Line 4-5",
+      "bus_a": 5,
+      "bus_b": 4,
+      "r": 0.01,
+      "x": 0.085,
+      "b": 0.1759983
+    },
+    {
+      "uid": 2,
+      "name": "Line 4-6",
+      "bus_a": 6,
+      "bus_b": 4,
+      "r": 0.017,
+      "x": 0.092,
+      "b": 0.15800701
+    },
+    {
+      "uid": 3,
+      "name": "Line 5-7",
+      "bus_a": 5,
+      "bus_b": 7,
+      "r": 0.032,
+      "x": 0.161,
+      "b": 0.30600005
+    },
+    {
+      "uid": 4,
+      "name": "Line 6-9",
+      "bus_a": 9,
+      "bus_b": 6,
+      "r": 0.039,
+      "x": 0.17,
+      "b": 0.35800075
+    },
+    {
+      "uid": 5,
+      "name": "Line 7-8",
+      "bus_a": 7,
+      "bus_b": 8,
+      "r": 0.0085,
+      "x": 0.07200000000000001,
+      "b": 0.14899814
+    },
+    {
+      "uid": 6,
+      "name": "Line 8-9",
+      "bus_a": 8,
+      "bus_b": 9,
+      "r": 0.011899999999999999,
+      "x": 0.1008,
+      "b": 0.20899732000000001
+    },
+    {
+      "uid": 7,
+      "name": "T1",
+      "bus_a": 4,
+      "bus_b": 1,
+      "r": 0.0,
+      "x": 0.057600000000000005,
+      "shift": 150.0
+    },
+    {
+      "uid": 8,
+      "name": "T2",
+      "bus_a": 7,
+      "bus_b": 2,
+      "r": 0.0,
+      "x": 0.0625,
+      "shift": 150.0
+    },
+    {
+      "uid": 9,
+      "name": "T3",
+      "bus_a": 9,
+      "bus_b": 3,
+      "r": 0.0,
+      "x": 0.05859999999999999,
+      "shift": 150.0
+    }
+  ],
+  "generator_array": [
+    {
+      "uid": 1,
+      "name": "G1",
+      "bus": 1,
+      "pgen": 71.6,
+      "v_set": 1.04
+    },
+    {
+      "uid": 2,
+      "name": "G2",
+      "bus": 2,
+      "pgen": 163.0,
+      "v_set": 1.025
+    },
+    {
+      "uid": 3,
+      "name": "G3",
+      "bus": 3,
+      "pgen": 85.0,
+      "v_set": 1.025
+    }
+  ],
+  "demand_array": [
+    {
+      "uid": 1,
+      "name": "Load A",
+      "bus": 5,
+      "p": 125.0,
+      "q": 50.0
+    },
+    {
+      "uid": 2,
+      "name": "Load B",
+      "bus": 6,
+      "p": 90.0,
+      "q": 30.0
+    },
+    {
+      "uid": 3,
+      "name": "Load C",
+      "bus": 8,
+      "p": 100.0,
+      "q": 35.0
+    }
+  ]
+}

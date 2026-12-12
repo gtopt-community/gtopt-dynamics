@@ -1,0 +1,44 @@
+{
+ "network": "psse_csvgn1.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "GENCLS 1",
+   "generator": 1,
+   "mbase": 666.6,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.24,
+   "infinite_inertia": true
+  }
+ ],
+ "csvgn1_array": [
+  {
+   "uid": 1,
+   "name": "CSVGN1 3",
+   "generator": 2,
+   "k": 20.0,
+   "t1": 0.0,
+   "t2": 1.0,
+   "t3": 0.154833,
+   "t4": 1.0,
+   "t5": 0.005167,
+   "rmin": 0.0,
+   "vmax": 1.0,
+   "vmin": 0.0,
+   "cbase": 60.0,
+   "mbase": 500.0
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "load21 455 -> 400 MW",
+   "time": 0.005,
+   "type": "load_step",
+   "bus": 2,
+   "g": -0.501461,
+   "b": 0.0
+  }
+ ]
+}

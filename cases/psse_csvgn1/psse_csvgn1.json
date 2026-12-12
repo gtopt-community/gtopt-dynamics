@@ -1,0 +1,88 @@
+{
+ "options": {
+  "name": "psse_csvgn1",
+  "s_base": 100.0,
+  "f_base": 50.0
+ },
+ "bus_array": [
+  {
+   "uid": 1,
+   "name": "b1",
+   "type": "slack",
+   "voltage": 20.0
+  },
+  {
+   "uid": 2,
+   "name": "b2",
+   "type": "pq",
+   "voltage": 275.0
+  },
+  {
+   "uid": 3,
+   "name": "b3",
+   "type": "pv",
+   "voltage": 275.0
+  }
+ ],
+ "line_array": [
+  {
+   "uid": 1,
+   "name": "T12",
+   "bus_a": 1,
+   "bus_b": 2,
+   "r": 0.0,
+   "x": 0.0255,
+   "tap": 0.9524
+  },
+  {
+   "uid": 2,
+   "name": "L23_1",
+   "bus_a": 2,
+   "bus_b": 3,
+   "r": 0.023,
+   "x": 0.15,
+   "b": 0.56
+  },
+  {
+   "uid": 3,
+   "name": "L23_2",
+   "bus_a": 2,
+   "bus_b": 3,
+   "r": 0.023,
+   "x": 0.15,
+   "b": 0.56
+  }
+ ],
+ "generator_array": [
+  {
+   "uid": 1,
+   "name": "G1",
+   "bus": 1,
+   "pgen": 600.0,
+   "v_set": 1.0
+  },
+  {
+   "uid": 2,
+   "name": "SVC3",
+   "bus": 3,
+   "pgen": 0.0,
+   "v_set": 1.015
+  }
+ ],
+ "demand_array": [
+  {
+   "uid": 1,
+   "name": "load21",
+   "bus": 2,
+   "p": 455.0,
+   "q": 1.0
+  },
+  {
+   "uid": 2,
+   "name": "load31",
+   "bus": 3,
+   "p": 140.0,
+   "q": 95.0
+  }
+ ]
+}

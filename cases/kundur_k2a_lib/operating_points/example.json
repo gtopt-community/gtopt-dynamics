@@ -1,0 +1,136 @@
+{
+ "source": "synthetic example in the format of gtopt --emit-operating-points (docs/gtopt-integration.md \u00a74.5), fingerprints gtopt-network-v1 (gtopt_check_fingerprint); not gtopt output",
+ "operating_points": [
+  {
+   "fingerprint": {
+    "network": "dd491146d182a3c4257428a8b6904d880de441105d149e26d58ab9827d986dde",
+    "planning_files": [
+     "network.json"
+    ]
+   },
+   "scenario": 1,
+   "stage": 1,
+   "block": 1,
+   "generator": [
+    {
+     "uid": 1,
+     "status": 1,
+     "p": 700.0,
+     "vset": 1.03
+    },
+    {
+     "uid": 2,
+     "status": 1,
+     "p": 700.0,
+     "vset": 1.01
+    },
+    {
+     "uid": 3,
+     "status": 1,
+     "p": 719.09,
+     "vset": 1.03
+    },
+    {
+     "uid": 4,
+     "status": 1,
+     "p": 700.0,
+     "vset": 1.01
+    }
+   ],
+   "demand": [
+    {
+     "uid": 1,
+     "p": 967.0,
+     "q": 100.0
+    },
+    {
+     "uid": 2,
+     "p": 1767.0,
+     "q": 100.0
+    }
+   ]
+  },
+  {
+   "fingerprint": {
+    "network": "dd491146d182a3c4257428a8b6904d880de441105d149e26d58ab9827d986dde",
+    "planning_files": [
+     "network.json"
+    ]
+   },
+   "scenario": 1,
+   "stage": 1,
+   "block": 2,
+   "generator": [
+    {
+     "uid": 1,
+     "status": 1,
+     "p": 630.0,
+     "vset": 1.03
+    },
+    {
+     "uid": 2,
+     "status": 1,
+     "p": 630.0,
+     "vset": 1.01
+    },
+    {
+     "uid": 3,
+     "status": 1,
+     "p": 647.18,
+     "vset": 1.03
+    },
+    {
+     "uid": 4,
+     "status": 1,
+     "p": 630.0,
+     "vset": 1.01
+    }
+   ],
+   "demand": [
+    {
+     "uid": 1,
+     "p": 870.3,
+     "q": 90.0
+    },
+    {
+     "uid": 2,
+     "p": 1590.3,
+     "q": 90.0
+    }
+   ]
+  },
+  {
+   "fingerprint": {
+    "network": "8293429e3e487eefc8f86ada8bd0c26ca60a4650e45da3fae099ab284259c076",
+    "planning_files": [
+     "network.json"
+    ]
+   },
+   "scenario": 2,
+   "stage": 1,
+   "block": 1,
+   "generator": [
+    {
+     "uid": 1,
+     "status": 1,
+     "p": 700.0
+    },
+    {
+     "uid": 2,
+     "status": 1,
+     "p": 700.0
+    },
+    {
+     "uid": 3,
+     "status": 1,
+     "p": 719.09
+    },
+    {
+     "uid": 4,
+     "status": 1,
+     "p": 700.0
+    }
+   ]
+  }
+ ]
+}

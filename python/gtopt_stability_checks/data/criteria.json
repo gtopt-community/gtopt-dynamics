@@ -1,0 +1,72 @@
+{
+  "description": "Acceptance criteria of a simulated contingency, by profile. null: the criterion is not checked. Every value carries its unit in the key.",
+  "version": 1,
+  "profiles": {
+    "generic": {
+      "description": "Neutral default: only physical checks (finite values, synchronism, settling); no grid-code thresholds.",
+      "criteria": {
+        "angle_separation_max_deg": {
+          "value": 180.0,
+          "severity": "CRITICAL",
+          "source": "loss of synchronism: rotor angle spread beyond 180 deg (Kundur 1994, Ch. 13, transient stability)"
+        },
+        "settle_dw_max_pu": {
+          "value": 0.001,
+          "window_s": 1.0,
+          "severity": "WARNING",
+          "source": "engineering default: peak-to-peak speed deviation over the last window_s of the run (a droop steady state off nominal frequency is settled)"
+        },
+        "f_min_hz": null,
+        "rocof_max_hz_s": null,
+        "v_min_after_clear_pu": null,
+        "v_below_080_max_s": null,
+        "v_settle_band": null
+      }
+    },
+    "cen": {
+      "description": "Chile SEN, NTSyCS 2026 (single contingency, normal state).",
+      "criteria": {
+        "angle_separation_max_deg": {
+          "value": 180.0,
+          "severity": "CRITICAL",
+          "source": "loss of synchronism: rotor angle spread beyond 180 deg (Kundur 1994, Ch. 13, transient stability) (physical check, not an NTSyCS threshold)"
+        },
+        "settle_dw_max_pu": {
+          "value": 0.001,
+          "window_s": 1.0,
+          "severity": "WARNING",
+          "source": "engineering default: peak-to-peak speed deviation over the last window_s of the run (a droop steady state off nominal frequency is settled); not an NTSyCS value"
+        },
+        "f_min_hz": {
+          "value": 48.3,
+          "severity": "CRITICAL",
+          "source": "CNE (2026). Norma Tecnica de Seguridad y Calidad de Servicio (NTSyCS), Res. Ex. 45, 2026-01-28, https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf, Art. 5-35 (minimum frequency 48.30 Hz in the >= 200 kV system; the 200 ms allowance below 200 kV is not applied)"
+        },
+        "rocof_max_hz_s": {
+          "value": 2.0,
+          "window_s": 0.5,
+          "severity": "WARNING",
+          "source": "CNE (2026). Norma Tecnica de Seguridad y Calidad de Servicio (NTSyCS), Res. Ex. 45, 2026-01-28, https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf, Art. 3-11 c) (units withstand up to 2 Hz/s measured over 500 ms)"
+        },
+        "v_min_after_clear_pu": {
+          "value": 0.7,
+          "after_clear_s": 0.05,
+          "severity": "CRITICAL",
+          "source": "CNE (2026). Norma Tecnica de Seguridad y Calidad de Servicio (NTSyCS), Res. Ex. 45, 2026-01-28, https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf, Art. 5-34 (not below 0.70 p.u. 50 ms after clearing)"
+        },
+        "v_below_080_max_s": {
+          "value": 1.0,
+          "threshold_pu": 0.8,
+          "severity": "CRITICAL",
+          "source": "CNE (2026). Norma Tecnica de Seguridad y Calidad de Servicio (NTSyCS), Res. Ex. 45, 2026-01-28, https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf, Art. 5-34 (not below 0.80 p.u. for more than 1 s)"
+        },
+        "v_settle_band": {
+          "value": 0.1,
+          "within_s": 20.0,
+          "severity": "WARNING",
+          "source": "CNE (2026). Norma Tecnica de Seguridad y Calidad de Servicio (NTSyCS), Res. Ex. 45, 2026-01-28, https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf, Art. 5-34 (all bus voltages within +-10 % of their final value within 20 s of the contingency)"
+        }
+      }
+    }
+  }
+}

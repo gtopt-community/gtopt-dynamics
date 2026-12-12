@@ -1,0 +1,11 @@
+// OpenIPSL PVPlant (REGCA1 + REECB1 + REPCA1) and its variants
+// (REPCA1_Z.mo), each into <test>_res.csv (tolerance 1e-9, 1 ms).
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("REPCA1_Z.mo"); getErrorString();
+simulate(OpenIPSL.Tests.Renewable.PSSE.PVPlant, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="PVPlant", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|pV\\.PlantController\\..*|pV\\.RenewableController\\..*|pV\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REPCA1_Z.PVPlantQ, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="PVPlantQ", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|pV\\.PlantController\\..*|pV\\.RenewableController\\..*|pV\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REPCA1_Z.PVPlantQP, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="PVPlantQP", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|pV\\.PlantController\\..*|pV\\.RenewableController\\..*|pV\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REPCA1_Z.PVPlantV, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="PVPlantV", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|pV\\.PlantController\\..*|pV\\.RenewableController\\..*|pV\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REPCA1_Z.PVPlantVD, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="PVPlantVD", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|pV\\.PlantController\\..*|pV\\.RenewableController\\..*|pV\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REPCA1_Z.PVPlantVref1, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="PVPlantVref1", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|pV\\.PlantController\\..*|pV\\.RenewableController\\..*|pV\\.RenewableGenerator\\..*"); getErrorString();

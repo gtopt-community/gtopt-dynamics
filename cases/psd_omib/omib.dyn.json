@@ -1,0 +1,30 @@
+{
+  "gencls_array": [
+    {
+      "uid": 1,
+      "name": "G101.gencls",
+      "generator": 101,
+      "h": 0.0,
+      "xdp": 1e-05
+    },
+    {
+      "uid": 2,
+      "name": "G102.gencls",
+      "generator": 102,
+      "mbase": 100,
+      "h": 3.148,
+      "d": 2.0,
+      "xdp": 0.2995,
+      "swing": "power"
+    }
+  ],
+  "event_array": [
+    {
+      "uid": 1,
+      "name": "trip_L1",
+      "time": 1.0,
+      "type": "line_trip",
+      "line": 1
+    }
+  ]
+}

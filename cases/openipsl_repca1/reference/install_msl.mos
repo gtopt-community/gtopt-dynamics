@@ -1,0 +1,2 @@
+updatePackageIndex(); getErrorString();
+installPackage(Modelica, "4.0.0", exactMatch=false); getErrorString();
