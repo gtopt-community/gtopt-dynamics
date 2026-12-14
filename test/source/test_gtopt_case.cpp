@@ -415,9 +415,12 @@ namespace
 {
 
 /// b1 = b2 by a closed coupler (X = 0), b2 - b3 a 220 kV line, a DC link
-/// b1 - b3 (no reactance), g1 at b1, d1 at b3.
+/// b1 - b3 (no reactance), g1 at b1, d1 at b3.  The run's AC check
+/// stamps ties (`ac_check_tie_mode = floor`; gtopt >= 1.4.0 merges by
+/// default), so the case keeps the tie as a DAE branch.
 constexpr std::string_view k_zi_planning = R"({
-  "options": {"model_options": {"tiny_reactance_mode": "tie"}},
+  "options": {"model_options": {"tiny_reactance_mode": "tie",
+                                 "ac_check_tie_mode": "floor"}},
   "simulation": {
     "block_array": [{"uid": 1, "duration": 1}],
     "stage_array": [{"uid": 1, "first_block": 0, "count_block": 1}],
