@@ -40,7 +40,7 @@ t = 1 s, cleared after 83 ms by opening line 5–7.  Rotor angles of G2
 and G3 relative to G1, from `gtopt_dyn` with the variable-order BDF
 (lines) and the fixed-step trapezoidal integrator (markers).  The BDF
 trajectory matches an independent Kron-reduction + RK4 reference to
-6·10⁻⁵ rad ([validation](docs/validacion-dae.md)).  Case:
+6·10⁻⁵ rad ([validation](docs/dae-validation.md)).  Case:
 [`cases/ieee9_classical`](cases/ieee9_classical/); figure script:
 [`docs/figures/plot_ieee9_swing.py`](docs/figures/plot_ieee9_swing.py).*
 
@@ -55,7 +55,7 @@ trajectory matches an independent Kron-reduction + RK4 reference to
 - **One sparse core** — every system factors with gtopt's own sparse LU
   (the reference); KLU, Eigen and SuperLU run only as explicitly named
   runtime plugins, never as a silent fallback
-  ([validation](docs/validacion-dae.md) §5).
+  ([validation](docs/dae-validation.md) §5).
 - **Model library in data, not in code** — synchronous machines
   (GENCLS, GENROU, GENSAL, sixth-order), exciters (SEXS, IEEET1,
   ESAC7B, ESST4B), turbine–governors (TGOV1, TGOV5, IEEEG1, HYGOV,
@@ -75,11 +75,11 @@ trajectory matches an independent Kron-reduction + RK4 reference to
   of the Coordinador Eléctrico Nacional de Chile (case `cen_cta_tgov5`:
   TGOV5 of TER Andina U1, study NTSyCS doc. 126760): maximum angle
   errors of 6e-5–1e-3 rad against PSS®E, PowerFactory-grade agreement on
-  Kundur ([validation](docs/validacion-dae.md),
-  [input validation](docs/validacion-entradas.md)).
+  Kundur ([validation](docs/dae-validation.md),
+  [input validation](docs/input-validation.md)).
 - **Reproducible and auditable** — case files merged by uid, network
   fingerprints, a pinned `gtopt.lock` commit for the gtopt dependency,
-  and deterministic reruns ([validation](docs/validacion-dae.md) §6).
+  and deterministic reruns ([validation](docs/dae-validation.md) §6).
 - **Protections and defense schemes** — dynamic topology switching,
   frequency measurement, relays, UFLS stages ([protections](docs/protections.md)).
 
@@ -105,9 +105,12 @@ DIR --block s,t,b`).
 
 ## Documentation
 
+All documentation is in English.  Documents first written in Spanish
+keep the Spanish version next to the English one as `<name>.es.md`.
+
 - [`docs/solvers-dae.md`](docs/solvers-dae.md) — DAE formulation, the
   gtopt sparse LU, solver A (BDF + trapezoid) and solver B (Chebyshev).
-- [`docs/validacion-dae.md`](docs/validacion-dae.md) — validation tables,
+- [`docs/dae-validation.md`](docs/dae-validation.md) — validation tables,
   accuracy, convergence, cost, how to reproduce.
 - [`docs/stability-env.md`](docs/stability-env.md) — the embeddable
   engine (StabilityEnv) and the oracle design: signed margins, gradients.
@@ -117,11 +120,11 @@ DIR --block s,t,b`).
   graphs (ModelKind + BlockDiagramDae).
 - [`docs/dyn-json.md`](docs/dyn-json.md) — the `*.dyn.json` side-car
   schema, model by model.
-- [`docs/codigo-abierto-dae.md`](docs/codigo-abierto-dae.md) — what the
+- [`docs/open-source-dae.md`](docs/open-source-dae.md) — what the
   open-source RMS simulators do and what was adopted.
-- [`docs/estado-del-arte.md`](docs/estado-del-arte.md) — state of the
+- [`docs/state-of-the-art.md`](docs/state-of-the-art.md) — state of the
   art, the SEN data landscape, the phased plan F0–F7.
-- [`docs/validacion-entradas.md`](docs/validacion-entradas.md) —
+- [`docs/input-validation.md`](docs/input-validation.md) —
   input validation (CLI, C++, Python checkers).
 
 ## Ecosystem

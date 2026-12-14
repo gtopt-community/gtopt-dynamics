@@ -1,380 +1,382 @@
-# Tiempos de corrida del simulador RMS: gtopt-dynamics frente a ANDES, PowerSimulationsDynamics.jl, Dynaωo y la literatura
+English | [Español](tds-timing.es.md)
 
-Pregunta: ¿gtopt-dynamics es rápido o lento? Para responderla se
-corrieron los mismos casos y eventos con las herramientas abiertas de
-referencia en la misma máquina, en el mismo núcleo, y se juntaron los
-tiempos publicados. Los tiempos son de simulación propiamente tal (el
-lazo de integración). La carga de archivos, la inicialización y la
-escritura de resultados se reportan aparte.
+# RMS simulator run times: gtopt-dynamics versus ANDES, PowerSimulationsDynamics.jl, Dynaωo and the literature
 
-## 1. Veredicto
+Question: is gtopt-dynamics fast or slow? To answer it, the same cases
+and events were run with the reference open tools on the same machine,
+on the same core, and the published timings were collected. The times
+are of the simulation proper (the integration loop). File loading,
+initialization and result writing are reported separately.
 
-**Rápido.** En la misma máquina, el mismo núcleo y con los mismos
-modelos, la fase de simulación de gtopt-dynamics es:
+## 1. Verdict
 
-- **30–215× más rápida que ANDES 2.0** con el mismo integrador
-  (trapecio de ½ ciclo, los mismos 1 200 pasos), y 28–315× con
-  integradores adaptativos (BDF frente a `qndf` + numba). La ventaja
-  baja con el tamaño (ANDES amortiza su costo fijo de Python por paso)
-  pero sigue en ≈ 30× con 243 barras.
-- **13–162× más rápida que PowerSimulationsDynamics.jl 0.16** con el
-  trapecio de ½ ciclo, y 3–42× con integradores adaptativos (BDF frente
-  a Rodas5P) en la falla, siempre en sesión caliente (sin JIT). En la
-  corrida plana Rodas5P da 8 pasos en 10 s frente a 109 de gtopt (el
-  `h_max` por defecto de gtopt es 0.1 s) y en Kundur queda empatado.
-  IDA de PSD no pasa el despeje de una falla franca en ningún caso,
-  y PSD no logra armar WECC 240 (su flujo de carga, §3.1).
-- **El SEN completo (3 932 barras, 8 481 incógnitas)**: falla de 10 s
-  en 0.77 s (BDF, rtol 1e-4) o 2.1 s (trapecio de ½ ciclo) en un
-  núcleo, 5–13× más rápido que el tiempo real. Normalizado,
-  20–54 ms por segundo simulado por cada 1 000 barras: el mismo orden
-  que las mejores cifras mono-núcleo publicadas (TSAT 89, PETSc/IIT
-  107, ePHASORSIM 33–74) y mejor que PSS/E (421) y RAMSES mono-núcleo
-  (458). Ojo: el SEN de este informe sólo tiene máquinas, sin
-  reguladores.
+**Fast.** On the same machine, the same core and with the same models,
+the simulation phase of gtopt-dynamics is:
 
-**Dónde es lento**: (1) la salida proyectada (valor por defecto) se
-lleva 51–66 % del tiempo BDF y ≈ 15–28 % del trapecio; (2) el
-trapecio hace 3.7–4.6 iteraciones de Newton por paso en la falla;
-(3) Chebyshev es 4–7× más lento que BDF en los casos grandes; (4) la
-evaluación del residuo de la red y las cargas (26–39 % del tiempo)
-rearma las admitancias de rama en cada llamada. La LU builtin no es el
-cuello de botella (15–25 %).
+- **30–215× faster than ANDES 2.0** with the same integrator
+  (½-cycle trapezoidal, the same 1 200 steps), and 28–315× with
+  adaptive integrators (BDF versus `qndf` + numba). The advantage
+  shrinks with size (ANDES amortizes its fixed Python cost per step)
+  but stays at ≈ 30× with 243 buses.
+- **13–162× faster than PowerSimulationsDynamics.jl 0.16** with the
+  ½-cycle trapezoidal rule, and 3–42× with adaptive integrators (BDF
+  versus Rodas5P) on the fault, always in a warm session (no JIT). On
+  the flat run Rodas5P takes 8 steps in 10 s versus 109 for gtopt (the
+  default `h_max` of gtopt is 0.1 s) and on Kundur it is a tie.
+  PSD's IDA does not get past the clearing of a bolted fault in any
+  case, and PSD cannot build WECC 240 (its load flow, §3.1).
+- **The full SEN (3 932 buses, 8 481 unknowns)**: 10 s fault
+  in 0.77 s (BDF, rtol 1e-4) or 2.1 s (½-cycle trapezoidal) on one
+  core, 5–13× faster than real time. Normalized,
+  20–54 ms per simulated second per 1 000 buses: the same order
+  as the best published single-core figures (TSAT 89, PETSc/IIT
+  107, ePHASORSIM 33–74) and better than PSS/E (421) and single-core
+  RAMSES (458). Caveat: the SEN in this report has only machines, no
+  controllers.
 
-**Las 3 palancas** (§8): salida proyectada barata (−51–66 % en BDF,
-medido), residuo de red con admitancias en caché (−15–25 %, estimado),
-Newton del trapecio con test de tasa y sin descartar el iterado
-(−35–40 % del trapecio en falla, estimado).
+**Where it is slow**: (1) the projected output (default) takes 51–66 %
+of the BDF time and ≈ 15–28 % of the trapezoidal time; (2) the
+trapezoidal rule does 3.7–4.6 Newton iterations per step on the fault;
+(3) Chebyshev is 4–7× slower than BDF on the large cases; (4) the
+evaluation of the network and load residual (26–39 % of the time)
+rebuilds the branch admittances on every call. The builtin LU is not
+the bottleneck (15–25 %).
 
-**Exactitud**: gtopt-dynamics BDF y trapecio quedan en 0.25–4.7 mrad
-del ángulo relativo frente a una referencia estricta, Chebyshev bajo
-0.05 mrad. Entre herramientas, con la misma forma de la ecuación de
-oscilación (`options.swing: power`, la de ANDES y PSD), WECC 179 coincide
-con ANDES en 0.3–0.4 mrad y con PSD en 1.2–1.5 mrad; WECC 240 difiere de
-ANDES en 12–13 mrad (5.7 de desfase inicial; el resto, probablemente
-SEXS / TGOV1, queda abierto).  Kundur e IEEE 14 conservan diferencias de
-modelo de 20–60 mrad con una de las dos herramientas (§6).
+**The 3 levers** (§8): cheap projected output (−51–66 % in BDF,
+measured), network residual with cached admittances (−15–25 %,
+estimated), trapezoidal Newton with a rate test and without discarding
+the iterate (−35–40 % of the trapezoidal time on the fault, estimated).
 
-## 2. Método
+**Accuracy**: gtopt-dynamics BDF and trapezoidal stay within
+0.25–4.7 mrad of the relative angle against a strict reference,
+Chebyshev below 0.05 mrad. Across tools, with the same form of the swing
+equation (`options.swing: power`, the one of ANDES and PSD), WECC 179
+matches ANDES within 0.3–0.4 mrad and PSD within 1.2–1.5 mrad; WECC 240
+differs from ANDES by 12–13 mrad (5.7 of initial offset; the rest,
+probably SEXS / TGOV1, remains open).  Kundur and IEEE 14 keep model
+differences of 20–60 mrad with one of the two tools (§6).
 
-### 2.1 Máquina y carga
+## 2. Method
 
-- Host de referencia: 2 × Intel Xeon Gold 6230 a 2.10 GHz (2 × 20 núcleos,
-  sin SMT, 4 nodos NUMA), L2 1 MiB por núcleo, L3 2 × 27.5 MiB, 247 GiB;
+### 2.1 Machine and load
+
+- Reference host: 2 × Intel Xeon Gold 6230 at 2.10 GHz (2 × 20 cores,
+  no SMT, 4 NUMA nodes), L2 1 MiB per core, L3 2 × 27.5 MiB, 247 GiB;
   Ubuntu 26.04, kernel 7.0.0-44.
-- La máquina es compartida y estaba cargada: carga media de 1 minuto
-  entre 18 y 68 durante las corridas (40 núcleos).
-  Por eso cada proceso se fija a **un solo núcleo** (`taskset -c 37`,
-  N = 1 para todas las herramientas, y un hilo de BLAS / numba / Julia),
-  con `nice -n 10`, y se repite. Se reportan la mediana y el mínimo. El
-  mínimo es el mejor estimador del costo sin interferencia; la mediana
-  muestra el ruido (en esta máquina, ±20–50 %).
-- Todas las herramientas corrieron en secuencia en el mismo núcleo y en
-  la misma tanda (`tools/tds_bench/run_all.sh`).
-- Retemporización de gtopt (2026-12-07, `run_gtopt_final.sh`, 9
-  repeticiones, mismo núcleo 37, carga media de 1 minuto 12–29): sólo
-  gtopt-dynamics se volvió a medir; las cifras de ANDES, PSD y Dynaωo
-  son de la tanda original. Las razones de §3.1 mezclan por eso dos
-  sesiones de la misma máquina.
+- The machine is shared and was loaded: 1-minute load average
+  between 18 and 68 during the runs (40 cores).
+  Therefore each process is pinned to **a single core** (`taskset -c 37`,
+  N = 1 for all tools, and one BLAS / numba / Julia thread),
+  with `nice -n 10`, and repeated. The median and the minimum are
+  reported. The minimum is the best estimator of the interference-free
+  cost; the median shows the noise (on this machine, ±20–50 %).
+- All tools ran in sequence on the same core and in the same batch
+  (`tools/tds_bench/run_all.sh`).
+- gtopt re-timing (2026-12-07, `run_gtopt_final.sh`, 9
+  repetitions, same core 37, 1-minute load average 12–29): only
+  gtopt-dynamics was measured again; the ANDES, PSD and Dynaωo figures
+  are from the original batch. The ratios of §3.1 therefore mix two
+  sessions on the same machine.
 
-### 2.2 Versiones y opciones
+### 2.2 Versions and options
 
-| Herramienta | Versión | Build / entorno | Opciones |
+| Tool | Version | Build / environment | Options |
 |---|---|---|---|
-| gtopt-dynamics | `0f22649` (rama `feat/review-refactor`) + temporizadores de fase en µs en `gtopt_dyn` | g++ 15.2, `Release` `-O3 -DNDEBUG -g`, gtopt `d13ef0b` (`gtopt.lock`); LU builtin de gtopt (la única usada) | BDF: rtol 1e-4, atol 1e-6, h_max 0.1 s (valores por defecto). Trapecio: paso fijo ½ ciclo (8.33 ms a 60 Hz, 10 ms a 50 Hz), tolerancia de Newton 1e-3. Chebyshev: `--cheb-linear schur`, N inicial 8, ventana inicial 20 ms, rtol 1e-4. Salida cada 10 ms, con y sin proyección consistente (`--consistent-output 1/0`) |
-| ANDES | 2.0.0 (CPython 3.12.13, NumPy 2.5.5, SciPy 1.18.1, kvxopt 1.3.3.4, numba 0.68.1) | venv con uv | trapecio de paso fijo ½ ciclo (`fixt=1`, `shrinkt=1`, `honest=0`, KLU), con y sin `Runtime.numba=1`; `qndf` (orden variable, `reltol=1e-4`, `abstol=1e-6`); `PV.pv2pq=1` en las mediciones de este informe (límites de Q); el arnés toma ahora `ANDES_PV2PQ` (por defecto 0, como la carga de flujo de gtopt-dynamics sin `--lf-q-limits 1`), porque un límite de Q que solo ANDES aplica parece una diferencia de inicialización (unidad 3731 de WECC 240, `cases/psid_wecc240/README.md`); carga PQ → impedancia constante (por defecto) |
-| PowerSimulationsDynamics.jl (PSD) | 0.16.2 (PowerSystems 5.12.5, PowerNetworkMatrices 0.20.0, OrdinaryDiffEq 6.111.0, Sundials 6.3.0), Julia 1.11.9 | entorno privado, `-t 1` | `ResidualModel` + IDA (rtol 1e-4, atol 1e-6); `MassMatrixModel` + `Trapezoid` de paso fijo ½ ciclo; `MassMatrixModel` + `Rodas5P` (rtol 1e-4, atol 1e-6); `saveat = 0.01`; cargas a impedancia constante; la primera repetición de cada proceso (compilación JIT) se descarta |
-| Dynaωo | 1.8.0 (binario Linux oficial) | `dynawo.sh jobs` | ejemplos DynaSwing incluidos (IDA orden 2 de Dynaωo); 10 s |
+| gtopt-dynamics | `0f22649` (branch `feat/review-refactor`) + phase timers in µs in `gtopt_dyn` | g++ 15.2, `Release` `-O3 -DNDEBUG -g`, gtopt `d13ef0b` (`gtopt.lock`); gtopt builtin LU (the only one used) | BDF: rtol 1e-4, atol 1e-6, h_max 0.1 s (defaults). Trapezoidal: fixed ½-cycle step (8.33 ms at 60 Hz, 10 ms at 50 Hz), Newton tolerance 1e-3. Chebyshev: `--cheb-linear schur`, initial N 8, initial window 20 ms, rtol 1e-4. Output every 10 ms, with and without consistent projection (`--consistent-output 1/0`) |
+| ANDES | 2.0.0 (CPython 3.12.13, NumPy 2.5.5, SciPy 1.18.1, kvxopt 1.3.3.4, numba 0.68.1) | venv with uv | fixed-step ½-cycle trapezoidal (`fixt=1`, `shrinkt=1`, `honest=0`, KLU), with and without `Runtime.numba=1`; `qndf` (variable order, `reltol=1e-4`, `abstol=1e-6`); `PV.pv2pq=1` in the measurements of this report (Q limits); the harness now takes `ANDES_PV2PQ` (default 0, like the gtopt-dynamics load flow without `--lf-q-limits 1`), because a Q limit that only ANDES applies looks like an initialization difference (unit 3731 of WECC 240, `cases/psid_wecc240/README.md`); PQ load → constant impedance (default) |
+| PowerSimulationsDynamics.jl (PSD) | 0.16.2 (PowerSystems 5.12.5, PowerNetworkMatrices 0.20.0, OrdinaryDiffEq 6.111.0, Sundials 6.3.0), Julia 1.11.9 | private environment, `-t 1` | `ResidualModel` + IDA (rtol 1e-4, atol 1e-6); `MassMatrixModel` + fixed-step ½-cycle `Trapezoid`; `MassMatrixModel` + `Rodas5P` (rtol 1e-4, atol 1e-6); `saveat = 0.01`; constant-impedance loads; the first repetition of each process (JIT compilation) is discarded |
+| Dynaωo | 1.8.0 (official Linux binary) | `dynawo.sh jobs` | bundled DynaSwing examples (Dynaωo's order-2 IDA); 10 s |
 
-### 2.3 Fases medidas
+### 2.3 Measured phases
 
-1. **Carga**: lectura y armado del caso.
-2. **Inicialización**: flujo de carga y condiciones iniciales dinámicas.
-3. **Simulación**: el lazo de integración (cifra principal).
-4. **Escritura** de resultados.
+1. **Load**: reading and building the case.
+2. **Initialization**: load flow and dynamic initial conditions.
+3. **Simulation**: the integration loop (headline figure).
+4. **Writing** of results.
 
-- gtopt-dynamics: temporizadores `steady_clock` alrededor de
+- gtopt-dynamics: `steady_clock` timers around
   `load_network_case`+`load_dynamic_system` (1), `Simulation::build`
-  (2), `Simulation::run` (3, su `wall_seconds`: incluye el setup del
-  integrador y el muestreo de la trayectoria en memoria cada 10 ms) y
-  la escritura CSV (4, no usada en las corridas de tiempo).
+  (2), `Simulation::run` (3, its `wall_seconds`: includes the integrator
+  setup and the in-memory sampling of the trajectory every 10 ms) and
+  the CSV writing (4, not used in the timing runs).
 - ANDES: (1) `andes.load` + `setup`; (2) `PFlow.run` + `TDS.init`;
-  (3) `TDS.run` (guarda cada paso en memoria; sin archivos, sin
-  gráficos); el `import andes` (1.3–3.2 s) queda fuera.
-- PSD: (1) `System(raw, dyr)`; (2) `Simulation(...)` (flujo de carga e
-  inicialización); (3) `execute!` en sesión caliente (repeticiones 2 a
-  6, la 1 incluye JIT).
-- Dynaωo: no separa fases con resolución útil (su log tiene marcas de
-  1 s). Se mide el lanzador completo con `stopTime = 0` (armado +
-  inicialización) y con 10 s; la simulación es la diferencia. Incluye
-  la escritura de curvas.
+  (3) `TDS.run` (stores every step in memory; no files, no
+  plots); the `import andes` (1.3–3.2 s) is left out.
+- PSD: (1) `System(raw, dyr)`; (2) `Simulation(...)` (load flow and
+  initialization); (3) `execute!` in a warm session (repetitions 2 to
+  6, the 1st includes JIT).
+- Dynaωo: does not separate phases with useful resolution (its log has
+  1 s marks). The full launcher is measured with `stopTime = 0` (build +
+  initialization) and with 10 s; the simulation is the difference. It
+  includes the writing of curves.
 
-### 2.4 Casos y armonización de modelos
+### 2.4 Cases and model harmonization
 
-Para comparar velocidad a igual modelo, los casos PSS/E (raw + dyr de
-ANDES y de PSD) se armonizaron con lo que el simulador de
-gtopt-dynamics implementa hoy (GENROU, GENSAL, GENCLS, SEXS, IEEET1,
-TGOV1, STAB1): `tools/tds_bench/harmonize.py` escribe un `.dyr` con sólo
-esos registros y `make_cases.py` el `*.dyn.json` equivalente. IEEEG1,
-HYGOV, IEEEST y las excitatrices que el esquema aún no simula se
-eliminan en las tres herramientas (Efd y Pm constantes).
+To compare speed with equal models, the PSS/E cases (raw + dyr of
+ANDES and of PSD) were harmonized with what the gtopt-dynamics
+simulator implements today (GENROU, GENSAL, GENCLS, SEXS, IEEET1,
+TGOV1, STAB1): `tools/tds_bench/harmonize.py` writes a `.dyr` with only
+those records and `make_cases.py` the equivalent `*.dyn.json`. IEEEG1,
+HYGOV, IEEEST and the exciters that the schema does not simulate yet are
+removed in all three tools (constant Efd and Pm).
 
-| Caso | Barras | Modelos dinámicos (todas las herramientas) | Barra en falla | Incógnitas gtopt / ANDES (x + y) / PSD |
+| Case | Buses | Dynamic models (all tools) | Faulted bus | Unknowns gtopt / ANDES (x + y) / PSD |
 |---|---|---|---|---|
-| Kundur dos áreas | 10 | 4 GENROU + 4 TGOV1 | 7 | 56 / 148 / 52 |
+| Kundur two-area | 10 | 4 GENROU + 4 TGOV1 | 7 | 56 / 148 / 52 |
 | IEEE 14 | 14 | 5 GENROU + 3 TGOV1 | 9 | 67 / 170 / 64 |
 | WECC 179 | 179 | 29 GENROU | 47 | 532 / 1 025 / 532 |
 | WECC 240 | 243 | 103 GENROU + 103 SEXS + 31 TGOV1 + 37 GENCLS | 4005 | 1 477 / 4 381 / — |
 | SEN (CENp8) | 3 932 | 22 GENROU + 97 GENSAL | 2240 (Alto Jahuel 220 kV) | 8 481 / — / — |
 
-Notas de armonización:
+Harmonization notes:
 
-- WECC 179: las 13 inyecciones `inj*_BL` son cargas negativas del raw;
-  ANDES y PSD las pasan a impedancia constante en el tiempo, y
-  gtopt-dynamics igual (`unmodeled_generator = constant_impedance`).
-- WECC 240: los 37 generadores renovables (REGCA1/REECB1/REPCA1 en el
-  dyr) se reemplazan por GENCLS (H = 3 s en su MBASE, D = 0,
-  X'd = ZSORCE) en las tres herramientas. El raw de ANDES/PSD es la
-  variante `PSS32_fixed_shunts` de PSD; el caso de gtopt sale de otra
-  variante del mismo caso y el ángulo relativo inicial difiere en
+- WECC 179: the 13 `inj*_BL` injections are negative loads in the raw;
+  ANDES and PSD turn them into constant impedance in time, and so does
+  gtopt-dynamics (`unmodeled_generator = constant_impedance`).
+- WECC 240: the 37 renewable generators (REGCA1/REECB1/REPCA1 in the
+  dyr) are replaced by GENCLS (H = 3 s on its MBASE, D = 0,
+  X'd = ZSORCE) in all three tools. The ANDES/PSD raw is PSD's
+  `PSS32_fixed_shunts` variant; the gtopt case comes from another
+  variant of the same case and the initial relative angle differs by
   5 mrad.
-- SEN (CENp8): caso nacional exportado de PowerFactory (DGS 7.0) por
-  `pf2gtopt`; sólo máquinas (22 GENROU + 97 GENSAL), sin controles, y
-  las unidades sin máquina a impedancia constante (con potencia
-  constante la falla diverge). Sólo lo corre gtopt-dynamics: ANDES y
-  PSD no leen DGS.
-- Falla: trifásica franca, r = 0, x = 1e-4 p.u., aplicada a t = 1.0 s y
-  despejada a t = 1.1 s, sin abrir líneas. En WECC 179 la barra 107
-  (500 kV) se descartó porque ANDES no converge al aplicar la falla; se
-  usa la 47 (230 kV, 16 ramas).
+- SEN (CENp8): national case exported from PowerFactory (DGS 7.0) by
+  `pf2gtopt`; machines only (22 GENROU + 97 GENSAL), no controls, and
+  the units without a machine at constant impedance (with constant
+  power the fault diverges). Only gtopt-dynamics runs it: ANDES and
+  PSD do not read DGS.
+- Fault: three-phase bolted, r = 0, x = 1e-4 p.u., applied at t = 1.0 s
+  and cleared at t = 1.1 s, without opening lines. In WECC 179 bus 107
+  (500 kV) was discarded because ANDES does not converge when applying
+  the fault; bus 47 (230 kV, 16 branches) is used.
 
-## 3. Resultados
+## 3. Results
 
-### 3.1 Resumen: tiempo de simulación, falla de 10 s, un núcleo
+### 3.1 Summary: simulation time, 10 s fault, one core
 
-Mínimo de 9 (gtopt) o 5 (ANDES, PSD, sesión caliente) repeticiones, en
-ms de pared de la fase de simulación. gtopt con la salida proyectada
-(valor por defecto); entre paréntesis sin proyección.
+Minimum of 9 (gtopt) or 5 (ANDES, PSD, warm session) repetitions, in
+wall-clock ms of the simulation phase. gtopt with the projected output
+(default); in parentheses without projection.
 
-| Caso | gtopt BDF | gtopt trapecio ½ ciclo | ANDES trapecio ½ ciclo + numba | ANDES qndf + numba | PSD trapecio ½ ciclo | PSD Rodas5P | PSD IDA |
+| Case | gtopt BDF | gtopt ½-cycle trapezoidal | ANDES ½-cycle trapezoidal + numba | ANDES qndf + numba | PSD ½-cycle trapezoidal | PSD Rodas5P | PSD IDA |
 |---|---|---|---|---|---|---|---|
-| Kundur (10 barras) | 6.8 ms (2.4 ms) | 18.7 ms | 4 013 ms | 2 145 ms | 234 ms | 26.9 ms | falla |
-| IEEE 14 | 9.0 ms (3.1 ms) | 23.5 ms | 3 673 ms | 2 415 ms | 360 ms | 28.0 ms | falla |
-| WECC 179 | 49.5 ms (17.7 ms) | 127 ms | 6 091 ms | 1 758 ms | 20 593 ms | 2 056 ms | falla |
-| WECC 240 (243 barras) | 238 ms (116 ms) | 495 ms | 14 735 ms | 6 701 ms | no corre (†) | no corre (†) | no corre (†) |
-| SEN (3 932 barras) | 769 ms (376 ms) | 2 133 ms | — | — | — | — | — |
+| Kundur (10 buses) | 6.8 ms (2.4 ms) | 18.7 ms | 4 013 ms | 2 145 ms | 234 ms | 26.9 ms | fails |
+| IEEE 14 | 9.0 ms (3.1 ms) | 23.5 ms | 3 673 ms | 2 415 ms | 360 ms | 28.0 ms | fails |
+| WECC 179 | 49.5 ms (17.7 ms) | 127 ms | 6 091 ms | 1 758 ms | 20 593 ms | 2 056 ms | fails |
+| WECC 240 (243 buses) | 238 ms (116 ms) | 495 ms | 14 735 ms | 6 701 ms | does not run (†) | does not run (†) | does not run (†) |
+| SEN (3 932 buses) | 769 ms (376 ms) | 2 133 ms | — | — | — | — | — |
 
-(†) PSD 0.16.2 no logra armar WECC 240 con PowerSystems 5.12.5 /
-PowerFlows 0.16.4: primero `KeyError` por 6 unidades fuera de servicio
-sin registro dinámico (se sacaron de una copia del raw sólo para PSD,
-`psd_drop_unmodeled.py`), luego una aserción en el reparto de la
-potencia activa de la barra de referencia y, al ensancharle los
-límites, un error en el reparto de la potencia reactiva de una barra
-PV (`Remove power can't be larger than the total active power`). Se
-dejó ahí: arreglar el flujo de carga de PSD queda fuera del alcance.
+(†) PSD 0.16.2 cannot build WECC 240 with PowerSystems 5.12.5 /
+PowerFlows 0.16.4: first a `KeyError` for 6 out-of-service units
+without a dynamic record (they were removed from a copy of the raw for
+PSD only, `psd_drop_unmodeled.py`), then an assertion in the
+allocation of the active power of the reference bus and, after widening
+its limits, an error in the allocation of the reactive power of a PV
+bus (`Remove power can't be larger than the total active power`). It
+was left there: fixing PSD's load flow is out of scope.
 
-Razones (tiempo de la otra herramienta / tiempo de gtopt, mismo caso):
+Ratios (time of the other tool / gtopt time, same case):
 
-| Comparación | Kundur | IEEE 14 | WECC 179 | WECC 240 |
+| Comparison | Kundur | IEEE 14 | WECC 179 | WECC 240 |
 |---|---|---|---|---|
-| ANDES trapecio + numba / gtopt trapecio (mismos 1 200 pasos) | 215× | 156× | 48× | 30× |
+| ANDES trapezoidal + numba / gtopt trapezoidal (same 1 200 steps) | 215× | 156× | 48× | 30× |
 | ANDES qndf + numba / gtopt BDF | 315× | 268× | 36× | 28× |
-| PSD trapecio / gtopt trapecio (mismos 1 200 pasos) | 13× | 15× | 162× | — |
+| PSD trapezoidal / gtopt trapezoidal (same 1 200 steps) | 13× | 15× | 162× | — |
 | PSD Rodas5P / gtopt BDF | 4.0× | 3.1× | 42× | — |
 
-En la corrida plana (sin evento) PSD con Rodas5P o IDA da 8–11 pasos en
-10 s y gtopt BDF 109 (su `h_max` por defecto es 0.1 s). En Kundur plano
-PSD Rodas5P queda prácticamente igual a gtopt BDF (3.3 ms frente a
-2.8 ms; 1.0 ms sin proyección); en WECC 179 plano, 183 ms frente a
-20.6 ms (6.9 ms sin proyección).
+On the flat run (no event) PSD with Rodas5P or IDA takes 8–11 steps in
+10 s and gtopt BDF 109 (its default `h_max` is 0.1 s). On flat Kundur
+PSD Rodas5P is practically equal to gtopt BDF (3.3 ms versus
+2.8 ms; 1.0 ms without projection); on flat WECC 179, 183 ms versus
+20.6 ms (6.9 ms without projection).
 
-Dynaωo 1.8.0 sólo se corrió en sus propios ejemplos (sus modelos
-Modelica no leen el `.dyr` armonizado), así que no entra en las razones.
-Simulación = mínimo(lanzador con 10 s) − mínimo(lanzador con
-`stopTime = 0`), 6 repeticiones:
+Dynaωo 1.8.0 was only run on its own examples (its Modelica models do
+not read the harmonized `.dyr`), so it does not enter the ratios.
+Simulation = minimum(launcher with 10 s) − minimum(launcher with
+`stopTime = 0`), 6 repetitions:
 
-| Ejemplo Dynaωo | Variables | Pasos | Armado + init (mín) | Simulación 10 s (diferencia de mínimos) |
+| Dynaωo example | Variables | Steps | Build + init (min) | 10 s simulation (difference of minimums) |
 |---|---|---|---|---|
-| WSCC 9, falla | 233 | 193 | 499 ms | < 50 ms (bajo el ruido) |
-| IEEE 14, falla | 443 | 711 | 390 ms | ≈ 510 ms |
-| IEEE 57, falla | 1 003 | 656 | 420 ms | ≈ 1 250 ms |
-| Kundur, cambio de consigna | n/d | n/d | 399 ms | < 50 ms (bajo el ruido) |
+| WSCC 9, fault | 233 | 193 | 499 ms | < 50 ms (below the noise) |
+| IEEE 14, fault | 443 | 711 | 390 ms | ≈ 510 ms |
+| IEEE 57, fault | 1 003 | 656 | 420 ms | ≈ 1 250 ms |
+| Kundur, setpoint change | n/a | n/a | 399 ms | < 50 ms (below the noise) |
 
-Las medianas de Dynaωo son muy ruidosas (la primera corrida del
-IEEE 14 compila el modelo: 5–7 s).
+The Dynaωo medians are very noisy (the first run of IEEE 14 compiles
+the model: 5–7 s).
 
-### 3.2 Tablas por caso
+### 3.2 Per-case tables
 
-Columnas: incógnitas del DAE (gtopt: x + y; ANDES: x + y; PSD: estados
-del modelo de masa o residuo); pasos aceptados; iteraciones de Newton
-(gtopt) o evaluaciones de f (PSD); factorizaciones LU; tiempo de
-simulación (mediana y mínimo); µs por paso y ms por segundo simulado,
-ambos calculados con el mínimo; inicialización y carga (medianas). Las
-filas de ANDES no tienen Newton ni LU porque ANDES no las expone por
-corrida. "init" de ANDES y PSD incluye el flujo de carga; con numba,
-la inicialización de ANDES incluye la compilación JIT de numba
+Columns: DAE unknowns (gtopt: x + y; ANDES: x + y; PSD: states
+of the mass-matrix or residual model); accepted steps; Newton iterations
+(gtopt) or f evaluations (PSD); LU factorizations; simulation time
+(median and minimum); µs per step and ms per simulated second,
+both computed with the minimum; initialization and load (medians). The
+ANDES rows have no Newton or LU because ANDES does not expose them per
+run. "init" of ANDES and PSD includes the load flow; with numba,
+the ANDES initialization includes the numba JIT compilation
 (≈ 1 s).
 
 
-#### Kundur dos áreas, falla trifásica franca 1.0–1.1 s, 10 s
+#### Kundur two-area, three-phase bolted fault 1.0–1.1 s, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 56 | 156 | 391 | 49 | 7.6 | 6.8 | 43.7 | 0.7 | 0.7 | 2.0 |
-| gtopt BDF (sin proyección) | 56 | 156 | 391 | 49 | 2.7 | 2.4 | 15.4 | 0.2 | 0.7 | 2.0 |
+| gtopt BDF (no projection) | 56 | 156 | 391 | 49 | 2.7 | 2.4 | 15.4 | 0.2 | 0.7 | 2.0 |
 | gtopt Chebyshev | 56 | 33 | 229 | 173 | 27.5 | 25.1 | 761 | 2.5 | 0.7 | 2.0 |
-| gtopt Chebyshev (sin proyección) | 56 | 33 | 229 | 173 | 22.3 | 20.1 | 608 | 2.0 | 0.7 | 1.9 |
-| gtopt trapecio | 56 | 1200 | 4 574 | 92 | 21.1 | 18.7 | 15.6 | 1.9 | 0.7 | 1.9 |
-| gtopt trapecio (sin proyección) | 56 | 1200 | 4 574 | 92 | 16.4 | 15.3 | 12.7 | 1.5 | 0.7 | 1.9 |
+| gtopt Chebyshev (no projection) | 56 | 33 | 229 | 173 | 22.3 | 20.1 | 608 | 2.0 | 0.7 | 1.9 |
+| gtopt trapezoidal | 56 | 1200 | 4 574 | 92 | 21.1 | 18.7 | 15.6 | 1.9 | 0.7 | 1.9 |
+| gtopt trapezoidal (no projection) | 56 | 1200 | 4 574 | 92 | 16.4 | 15.3 | 12.7 | 1.5 | 0.7 | 1.9 |
 | ANDES qndf + numba | 148 | 480 | — | — | 2 273 | 2 145 | 4 469 | 215 | 1 048 | 1 531 |
-| ANDES trapecio | 148 | 1205 | — | — | 4 379 | 4 281 | 3 552 | 428 | 26.8 | 3 415 |
-| ANDES trapecio + numba | 148 | 1205 | — | — | 4 102 | 4 013 | 3 331 | 401 | 1 146 | 1 719 |
-| PSD IDA | 52 | falla | | | | | | | | |
+| ANDES trapezoidal | 148 | 1205 | — | — | 4 379 | 4 281 | 3 552 | 428 | 26.8 | 3 415 |
+| ANDES trapezoidal + numba | 148 | 1205 | — | — | 4 102 | 4 013 | 3 331 | 401 | 1 146 | 1 719 |
+| PSD IDA | 52 | fails | | | | | | | | |
 | PSD Rodas5P | 52 | 85 | 770 | 96 | 28.2 | 26.9 | 316 | 2.7 | 15.2 | 25.0 |
-| PSD trapecio | 52 | 1200 | 2 477 | 1 200 | 241 | 234 | 195 | 23.4 | 14.7 | 29.4 |
+| PSD trapezoidal | 52 | 1200 | 2 477 | 1 200 | 241 | 234 | 195 | 23.4 | 14.7 | 29.4 |
 
-#### Kundur dos áreas, corrida plana, 10 s
+#### Kundur two-area, flat run, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 56 | 109 | 109 | 11 | 3.1 | 2.8 | 26.1 | 0.3 | 0.7 | 2.0 |
-| gtopt BDF (sin proyección) | 56 | 109 | 109 | 11 | 1.1 | 1.0 | 9.2 | 0.1 | 0.7 | 1.9 |
+| gtopt BDF (no projection) | 56 | 109 | 109 | 11 | 1.1 | 1.0 | 9.2 | 0.1 | 0.7 | 1.9 |
 | gtopt Chebyshev | 56 | 24 | 24 | 17 | 4.6 | 4.2 | 176 | 0.4 | 0.7 | 1.9 |
-| gtopt Chebyshev (sin proyección) | 56 | 24 | 24 | 17 | 2.5 | 2.3 | 95.4 | 0.2 | 0.7 | 1.9 |
-| gtopt trapecio | 56 | 1200 | 1 200 | 3 | 7.1 | 6.5 | 5.4 | 0.6 | 0.7 | 1.8 |
-| gtopt trapecio (sin proyección) | 56 | 1200 | 1 200 | 3 | 5.2 | 4.6 | 3.8 | 0.5 | 0.7 | 1.9 |
+| gtopt Chebyshev (no projection) | 56 | 24 | 24 | 17 | 2.5 | 2.3 | 95.4 | 0.2 | 0.7 | 1.9 |
+| gtopt trapezoidal | 56 | 1200 | 1 200 | 3 | 7.1 | 6.5 | 5.4 | 0.6 | 0.7 | 1.8 |
+| gtopt trapezoidal (no projection) | 56 | 1200 | 1 200 | 3 | 5.2 | 4.6 | 3.8 | 0.5 | 0.7 | 1.9 |
 | ANDES qndf + numba | 148 | 301 | — | — | 852 | 831 | 2 761 | 83.1 | 1 569 | 2 143 |
-| ANDES trapecio | 148 | 1200 | — | — | 4 133 | 4 083 | 3 402 | 408 | 24.6 | 1 758 |
-| ANDES trapecio + numba | 148 | 1200 | — | — | 3 539 | 3 504 | 2 920 | 350 | 912 | 1 387 |
+| ANDES trapezoidal | 148 | 1200 | — | — | 4 133 | 4 083 | 3 402 | 408 | 24.6 | 1 758 |
+| ANDES trapezoidal + numba | 148 | 1200 | — | — | 3 539 | 3 504 | 2 920 | 350 | 912 | 1 387 |
 | PSD IDA | 52 | 11 | 11 | 9 | 5.5 | 5.2 | 476 | 0.5 | 16.5 | 21.1 |
 | PSD Rodas5P | 52 | 8 | 66 | 8 | 3.4 | 3.3 | 414 | 0.3 | 14.6 | 21.6 |
-| PSD trapecio | 52 | 1200 | 2 401 | 1 200 | 238 | 232 | 193 | 23.2 | 14.4 | 20.7 |
+| PSD trapezoidal | 52 | 1200 | 2 401 | 1 200 | 238 | 232 | 193 | 23.2 | 14.4 | 20.7 |
 
-#### IEEE 14, falla trifásica franca 1.0–1.1 s, 10 s
+#### IEEE 14, three-phase bolted fault 1.0–1.1 s, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 67 | 203 | 421 | 75 | 9.5 | 9.0 | 44.3 | 0.9 | 0.8 | 2.0 |
-| gtopt BDF (sin proyección) | 67 | 203 | 421 | 75 | 3.5 | 3.1 | 15.1 | 0.3 | 0.9 | 1.9 |
+| gtopt BDF (no projection) | 67 | 203 | 421 | 75 | 3.5 | 3.1 | 15.1 | 0.3 | 0.9 | 1.9 |
 | gtopt Chebyshev | 67 | 54 | 254 | 144 | 22.1 | 18.7 | 346 | 1.9 | 0.9 | 1.9 |
-| gtopt Chebyshev (sin proyección) | 67 | 54 | 254 | 144 | 15.5 | 13.7 | 254 | 1.4 | 0.8 | 1.9 |
-| gtopt trapecio | 67 | 1205 | 4 300 | 44 | 25.3 | 23.5 | 19.5 | 2.3 | 0.9 | 1.9 |
-| gtopt trapecio (sin proyección) | 67 | 1205 | 4 300 | 44 | 18.9 | 17.0 | 14.1 | 1.7 | 0.9 | 1.9 |
+| gtopt Chebyshev (no projection) | 67 | 54 | 254 | 144 | 15.5 | 13.7 | 254 | 1.4 | 0.8 | 1.9 |
+| gtopt trapezoidal | 67 | 1205 | 4 300 | 44 | 25.3 | 23.5 | 19.5 | 2.3 | 0.9 | 1.9 |
+| gtopt trapezoidal (no projection) | 67 | 1205 | 4 300 | 44 | 18.9 | 17.0 | 14.1 | 1.7 | 0.9 | 1.9 |
 | ANDES qndf + numba | 170 | 511 | — | — | 2 439 | 2 415 | 4 725 | 241 | 721 | 1 012 |
-| ANDES trapecio | 170 | 1205 | — | — | 4 763 | 4 653 | 3 861 | 465 | 35.7 | 2 076 |
-| ANDES trapecio + numba | 170 | 1205 | — | — | 3 763 | 3 673 | 3 048 | 367 | 1 078 | 2 073 |
-| PSD IDA | 64 | falla | | | | | | | | |
+| ANDES trapezoidal | 170 | 1205 | — | — | 4 763 | 4 653 | 3 861 | 465 | 35.7 | 2 076 |
+| ANDES trapezoidal + numba | 170 | 1205 | — | — | 3 763 | 3 673 | 3 048 | 367 | 1 078 | 2 073 |
+| PSD IDA | 64 | fails | | | | | | | | |
 | PSD Rodas5P | 64 | 61 | 594 | 74 | 30.5 | 28.0 | 459 | 2.8 | 34.6 | 20.5 |
-| PSD trapecio | 64 | 1200 | 2 565 | 1 200 | 369 | 360 | 300 | 36.0 | 34.3 | 68.3 |
+| PSD trapezoidal | 64 | 1200 | 2 565 | 1 200 | 369 | 360 | 300 | 36.0 | 34.3 | 68.3 |
 
-#### IEEE 14, corrida plana, 10 s
+#### IEEE 14, flat run, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 67 | 109 | 109 | 11 | 3.9 | 3.8 | 34.8 | 0.4 | 0.8 | 2.0 |
-| gtopt BDF (sin proyección) | 67 | 109 | 109 | 11 | 1.3 | 1.3 | 11.5 | 0.1 | 0.8 | 1.9 |
+| gtopt BDF (no projection) | 67 | 109 | 109 | 11 | 1.3 | 1.3 | 11.5 | 0.1 | 0.8 | 1.9 |
 | gtopt Chebyshev | 67 | 24 | 24 | 17 | 5.7 | 5.2 | 216 | 0.5 | 0.8 | 1.9 |
-| gtopt Chebyshev (sin proyección) | 67 | 24 | 24 | 17 | 3.1 | 2.8 | 115 | 0.3 | 0.8 | 1.9 |
-| gtopt trapecio | 67 | 1200 | 1 200 | 3 | 9.0 | 8.6 | 7.1 | 0.9 | 0.9 | 1.9 |
-| gtopt trapecio (sin proyección) | 67 | 1200 | 1 200 | 3 | 6.2 | 5.8 | 4.8 | 0.6 | 0.9 | 1.9 |
+| gtopt Chebyshev (no projection) | 67 | 24 | 24 | 17 | 3.1 | 2.8 | 115 | 0.3 | 0.8 | 1.9 |
+| gtopt trapezoidal | 67 | 1200 | 1 200 | 3 | 9.0 | 8.6 | 7.1 | 0.9 | 0.9 | 1.9 |
+| gtopt trapezoidal (no projection) | 67 | 1200 | 1 200 | 3 | 6.2 | 5.8 | 4.8 | 0.6 | 0.9 | 1.9 |
 | ANDES qndf + numba | 170 | 301 | — | — | 746 | 696 | 2 312 | 69.6 | 1 169 | 2 274 |
-| ANDES trapecio | 170 | 1200 | — | — | 4 683 | 4 675 | 3 896 | 468 | 34.3 | 1 920 |
-| ANDES trapecio + numba | 170 | 1200 | — | — | 3 733 | 3 655 | 3 045 | 365 | 1 218 | 1 555 |
+| ANDES trapezoidal | 170 | 1200 | — | — | 4 683 | 4 675 | 3 896 | 468 | 34.3 | 1 920 |
+| ANDES trapezoidal + numba | 170 | 1200 | — | — | 3 733 | 3 655 | 3 045 | 365 | 1 218 | 1 555 |
 | PSD IDA | 64 | 11 | 11 | 9 | 5.2 | 4.8 | 435 | 0.5 | 58.0 | 1 500 |
 | PSD Rodas5P | 64 | 9 | 74 | 9 | 4.9 | 4.8 | 535 | 0.5 | 35.4 | 45.2 |
-| PSD trapecio | 64 | 1200 | 2 401 | 1 200 | 375 | 358 | 299 | 35.8 | 35.3 | 36.3 |
+| PSD trapezoidal | 64 | 1200 | 2 401 | 1 200 | 375 | 358 | 299 | 35.8 | 35.3 | 36.3 |
 
-#### WECC 179, falla trifásica franca 1.0–1.1 s, 10 s
+#### WECC 179, three-phase bolted fault 1.0–1.1 s, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 532 | 203 | 433 | 36 | 52.8 | 49.5 | 244 | 4.9 | 2.8 | 2.8 |
-| gtopt BDF (sin proyección) | 532 | 203 | 433 | 36 | 19.4 | 17.7 | 87.1 | 1.8 | 2.9 | 2.7 |
+| gtopt BDF (no projection) | 532 | 203 | 433 | 36 | 19.4 | 17.7 | 87.1 | 1.8 | 2.9 | 2.7 |
 | gtopt Chebyshev | 532 | 32 | 243 | 144 | 192 | 177 | 5 523 | 17.7 | 2.8 | 2.8 |
-| gtopt Chebyshev (sin proyección) | 532 | 32 | 243 | 144 | 158 | 143 | 4 475 | 14.3 | 2.8 | 2.8 |
-| gtopt trapecio | 532 | 1200 | 4 415 | 27 | 148 | 127 | 106 | 12.7 | 2.9 | 2.8 |
-| gtopt trapecio (sin proyección) | 532 | 1200 | 4 415 | 27 | 112 | 99.0 | 82.5 | 9.9 | 2.9 | 2.8 |
+| gtopt Chebyshev (no projection) | 532 | 32 | 243 | 144 | 158 | 143 | 4 475 | 14.3 | 2.8 | 2.8 |
+| gtopt trapezoidal | 532 | 1200 | 4 415 | 27 | 148 | 127 | 106 | 12.7 | 2.9 | 2.8 |
+| gtopt trapezoidal (no projection) | 532 | 1200 | 4 415 | 27 | 112 | 99.0 | 82.5 | 9.9 | 2.9 | 2.8 |
 | ANDES qndf + numba | 1025 | 343 | — | — | 1 773 | 1 758 | 5 127 | 176 | 707 | 1 030 |
-| ANDES trapecio | 1025 | 1205 | — | — | 7 427 | 7 235 | 6 004 | 723 | 44.7 | 1 743 |
-| ANDES trapecio + numba | 1025 | 1205 | — | — | 6 155 | 6 091 | 5 055 | 609 | 1 171 | 1 750 |
-| PSD IDA | 532 | falla | | | | | | | | |
+| ANDES trapezoidal | 1025 | 1205 | — | — | 7 427 | 7 235 | 6 004 | 723 | 44.7 | 1 743 |
+| ANDES trapezoidal + numba | 1025 | 1205 | — | — | 6 155 | 6 091 | 5 055 | 609 | 1 171 | 1 750 |
+| PSD IDA | 532 | fails | | | | | | | | |
 | PSD Rodas5P | 532 | 102 | 938 | 117 | 2 075 | 2 056 | 20 157 | 206 | 77.8 | 68.5 |
-| PSD trapecio | 532 | 1200 | 2 440 | 1 200 | 20 884 | 20 593 | 17 161 | 2 059 | 86.1 | 74.7 |
+| PSD trapezoidal | 532 | 1200 | 2 440 | 1 200 | 20 884 | 20 593 | 17 161 | 2 059 | 86.1 | 74.7 |
 
-#### WECC 179, corrida plana, 10 s
+#### WECC 179, flat run, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 532 | 109 | 109 | 11 | 21.5 | 20.6 | 189 | 2.1 | 2.9 | 2.8 |
-| gtopt BDF (sin proyección) | 532 | 109 | 109 | 11 | 7.4 | 6.9 | 63.3 | 0.7 | 2.8 | 2.8 |
+| gtopt BDF (no projection) | 532 | 109 | 109 | 11 | 7.4 | 6.9 | 63.3 | 0.7 | 2.8 | 2.8 |
 | gtopt Chebyshev | 532 | 24 | 24 | 17 | 33.8 | 29.4 | 1 227 | 2.9 | 2.9 | 2.7 |
-| gtopt Chebyshev (sin proyección) | 532 | 24 | 24 | 17 | 19.0 | 18.4 | 768 | 1.8 | 2.8 | 2.8 |
-| gtopt trapecio | 532 | 1200 | 1 200 | 3 | 50.6 | 43.2 | 36.0 | 4.3 | 2.9 | 2.7 |
-| gtopt trapecio (sin proyección) | 532 | 1200 | 1 200 | 3 | 33.7 | 31.1 | 25.9 | 3.1 | 2.9 | 2.7 |
+| gtopt Chebyshev (no projection) | 532 | 24 | 24 | 17 | 19.0 | 18.4 | 768 | 1.8 | 2.8 | 2.8 |
+| gtopt trapezoidal | 532 | 1200 | 1 200 | 3 | 50.6 | 43.2 | 36.0 | 4.3 | 2.9 | 2.7 |
+| gtopt trapezoidal (no projection) | 532 | 1200 | 1 200 | 3 | 33.7 | 31.1 | 25.9 | 3.1 | 2.9 | 2.7 |
 | ANDES qndf + numba | 1025 | 301 | — | — | 854 | 830 | 2 758 | 83.0 | 690 | 1 035 |
-| ANDES trapecio | 1025 | 1200 | — | — | 5 226 | 5 166 | 4 305 | 517 | 43.0 | 1 814 |
-| ANDES trapecio + numba | 1025 | 1200 | — | — | 4 086 | 4 038 | 3 365 | 404 | 1 113 | 1 671 |
+| ANDES trapezoidal | 1025 | 1200 | — | — | 5 226 | 5 166 | 4 305 | 517 | 43.0 | 1 814 |
+| ANDES trapezoidal + numba | 1025 | 1200 | — | — | 4 086 | 4 038 | 3 365 | 404 | 1 113 | 1 671 |
 | PSD IDA | 532 | 11 | 11 | 9 | 506 | 503 | 45 732 | 50.3 | 401 | 71.0 |
 | PSD Rodas5P | 532 | 9 | 74 | 9 | 217 | 183 | 20 282 | 18.3 | 94.6 | 72.3 |
-| PSD trapecio | 532 | 1200 | 2 401 | 1 200 | 21 669 | 21 117 | 17 597 | 2 112 | 90.5 | 86.3 |
+| PSD trapezoidal | 532 | 1200 | 2 401 | 1 200 | 21 669 | 21 117 | 17 597 | 2 112 | 90.5 | 86.3 |
 
-#### WECC 240, falla trifásica franca 1.0–1.1 s, 10 s
+#### WECC 240, three-phase bolted fault 1.0–1.1 s, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 1477 | 437 | 936 | 71 | 279 | 238 | 544 | 23.8 | 28.6 | 3.6 |
-| gtopt BDF (sin proyección) | 1477 | 437 | 936 | 71 | 133 | 116 | 264 | 11.6 | 28.8 | 3.7 |
+| gtopt BDF (no projection) | 1477 | 437 | 936 | 71 | 133 | 116 | 264 | 11.6 | 28.8 | 3.7 |
 | gtopt Chebyshev | 1477 | 47 | 272 | 216 | 1 136 | 1 083 | 23 039 | 108 | 28.6 | 3.5 |
-| gtopt Chebyshev (sin proyección) | 1477 | 47 | 272 | 216 | 1 020 | 934 | 19 874 | 93.4 | 28.7 | 3.7 |
-| gtopt trapecio | 1477 | 1206 | 4 409 | 45 | 548 | 495 | 411 | 49.5 | 28.4 | 3.6 |
-| gtopt trapecio (sin proyección) | 1477 | 1206 | 4 409 | 45 | 446 | 380 | 315 | 38.0 | 29.3 | 3.7 |
+| gtopt Chebyshev (no projection) | 1477 | 47 | 272 | 216 | 1 020 | 934 | 19 874 | 93.4 | 28.7 | 3.7 |
+| gtopt trapezoidal | 1477 | 1206 | 4 409 | 45 | 548 | 495 | 411 | 49.5 | 28.4 | 3.6 |
+| gtopt trapezoidal (no projection) | 1477 | 1206 | 4 409 | 45 | 446 | 380 | 315 | 38.0 | 29.3 | 3.7 |
 | ANDES qndf + numba | 4381 | 460 | — | — | 6 883 | 6 701 | 14 567 | 670 | 1 147 | 1 473 |
-| ANDES trapecio | 4381 | 1205 | — | — | 16 363 | 15 963 | 13 248 | 1 596 | 166 | 1 781 |
-| ANDES trapecio + numba | 4381 | 1205 | — | — | 15 831 | 14 735 | 12 228 | 1 474 | 1 645 | 2 621 |
+| ANDES trapezoidal | 4381 | 1205 | — | — | 16 363 | 15 963 | 13 248 | 1 596 | 166 | 1 781 |
+| ANDES trapezoidal + numba | 4381 | 1205 | — | — | 15 831 | 14 735 | 12 228 | 1 474 | 1 645 | 2 621 |
 
-#### WECC 240, corrida plana, 10 s
+#### WECC 240, flat run, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 1477 | 109 | 109 | 11 | 82.6 | 71.1 | 653 | 7.1 | 28.5 | 3.5 |
-| gtopt BDF (sin proyección) | 1477 | 109 | 109 | 11 | 25.1 | 21.1 | 194 | 2.1 | 29.3 | 3.6 |
+| gtopt BDF (no projection) | 1477 | 109 | 109 | 11 | 25.1 | 21.1 | 194 | 2.1 | 29.3 | 3.6 |
 | gtopt Chebyshev | 1477 | 24 | 24 | 17 | 127 | 104 | 4 338 | 10.4 | 28.9 | 3.5 |
-| gtopt Chebyshev (sin proyección) | 1477 | 24 | 24 | 17 | 58.6 | 51.9 | 2 161 | 5.2 | 29.9 | 3.6 |
-| gtopt trapecio | 1477 | 1200 | 1 200 | 3 | 197 | 176 | 147 | 17.6 | 28.7 | 3.7 |
-| gtopt trapecio (sin proyección) | 1477 | 1200 | 1 200 | 3 | 147 | 124 | 103 | 12.4 | 30.8 | 3.6 |
+| gtopt Chebyshev (no projection) | 1477 | 24 | 24 | 17 | 58.6 | 51.9 | 2 161 | 5.2 | 29.9 | 3.6 |
+| gtopt trapezoidal | 1477 | 1200 | 1 200 | 3 | 197 | 176 | 147 | 17.6 | 28.7 | 3.7 |
+| gtopt trapezoidal (no projection) | 1477 | 1200 | 1 200 | 3 | 147 | 124 | 103 | 12.4 | 30.8 | 3.6 |
 | ANDES qndf + numba | 4381 | 301 | — | — | 1 911 | 1 815 | 6 028 | 181 | 834 | 1 091 |
-| ANDES trapecio | 4381 | 1200 | — | — | 10 301 | 10 154 | 8 461 | 1 015 | 168 | 1 829 |
-| ANDES trapecio + numba | 4381 | 1200 | — | — | 8 711 | 8 568 | 7 140 | 857 | 1 437 | 1 967 |
+| ANDES trapezoidal | 4381 | 1200 | — | — | 10 301 | 10 154 | 8 461 | 1 015 | 168 | 1 829 |
+| ANDES trapezoidal + numba | 4381 | 1200 | — | — | 8 711 | 8 568 | 7 140 | 857 | 1 437 | 1 967 |
 
-#### SEN (CENp8), falla trifásica franca 1.0–1.1 s, 10 s
+#### SEN (CENp8), three-phase bolted fault 1.0–1.1 s, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 8481 | 298 | 764 | 78 | 839 | 769 | 2 580 | 76.9 | 160 | 12.3 |
-| gtopt BDF (sin proyección) | 8481 | 298 | 764 | 78 | 432 | 376 | 1 261 | 37.6 | 165 | 11.8 |
+| gtopt BDF (no projection) | 8481 | 298 | 764 | 78 | 432 | 376 | 1 261 | 37.6 | 165 | 11.8 |
 | gtopt Chebyshev | 8481 | 38 | 447 | 442 | 7 006 | 6 812 | 179 254 | 681 | 163 | 12.5 |
-| gtopt Chebyshev (sin proyección) | 8481 | 38 | 447 | 442 | 6 570 | 6 176 | 162 514 | 618 | 162 | 12.0 |
-| gtopt trapecio | 8481 | 1000 | 4 640 | 378 | 2 279 | 2 133 | 2 133 | 213 | 157 | 12.7 |
-| gtopt trapecio (sin proyección) | 8481 | 1000 | 4 640 | 378 | 1 900 | 1 818 | 1 818 | 182 | 170 | 12.5 |
+| gtopt Chebyshev (no projection) | 8481 | 38 | 447 | 442 | 6 570 | 6 176 | 162 514 | 618 | 162 | 12.0 |
+| gtopt trapezoidal | 8481 | 1000 | 4 640 | 378 | 2 279 | 2 133 | 2 133 | 213 | 157 | 12.7 |
+| gtopt trapezoidal (no projection) | 8481 | 1000 | 4 640 | 378 | 1 900 | 1 818 | 1 818 | 182 | 170 | 12.5 |
 
-#### SEN (CENp8), corrida plana, 10 s
+#### SEN (CENp8), flat run, 10 s
 
-| Herramienta / integrador | incógnitas | pasos | Newton / f-evals | LU | simulación ms (mediana) | mín ms | µs/paso | ms por s simulado | init ms | carga ms |
+| Tool / integrator | unknowns | steps | Newton / f-evals | LU | simulation ms (median) | min ms | µs/step | ms per simulated s | init ms | load ms |
 |---|---|---|---|---|---|---|---|---|---|---|
 | gtopt BDF | 8481 | 109 | 109 | 11 | 270 | 246 | 2 260 | 24.6 | 161 | 12.3 |
-| gtopt BDF (sin proyección) | 8481 | 109 | 109 | 11 | 103 | 98.8 | 906 | 9.9 | 157 | 12.5 |
+| gtopt BDF (no projection) | 8481 | 109 | 109 | 11 | 103 | 98.8 | 906 | 9.9 | 157 | 12.5 |
 | gtopt Chebyshev | 8481 | 24 | 24 | 17 | 404 | 369 | 15 354 | 36.9 | 157 | 12.3 |
-| gtopt Chebyshev (sin proyección) | 8481 | 24 | 24 | 17 | 245 | 224 | 9 353 | 22.4 | 163 | 12.4 |
-| gtopt trapecio | 8481 | 1000 | 1 000 | 3 | 572 | 530 | 530 | 53.0 | 166 | 12.4 |
-| gtopt trapecio (sin proyección) | 8481 | 1000 | 1 000 | 3 | 429 | 382 | 382 | 38.2 | 163 | 12.4 |
+| gtopt Chebyshev (no projection) | 8481 | 24 | 24 | 17 | 245 | 224 | 9 353 | 22.4 | 163 | 12.4 |
+| gtopt trapezoidal | 8481 | 1000 | 1 000 | 3 | 572 | 530 | 530 | 53.0 | 166 | 12.4 |
+| gtopt trapezoidal (no projection) | 8481 | 1000 | 1 000 | 3 | 429 | 382 | 382 | 38.2 | 163 | 12.4 |
 
-## 4. Las otras fases: carga, inicialización, escritura, proyección
 
-### 4.1 Carga e inicialización
+## 4. The other phases: load, initialization, writing, projection
 
-Medianas, en ms:
+### 4.1 Load and initialization
 
-| Caso | gtopt carga | gtopt init | ANDES carga | ANDES init (sin numba) | PSD carga | PSD init |
+Medians, in ms:
+
+| Case | gtopt load | gtopt init | ANDES load | ANDES init (no numba) | PSD load | PSD init |
 |---|---|---|---|---|---|---|
 | Kundur | 2.0 | 0.7 | 3 415 | 26.8 | 29.4 | 14.7 |
 | IEEE 14 | 2.0 | 0.8 | 2 076 | 35.7 | 68.3 | 34.3 |
@@ -382,479 +384,483 @@ Medianas, en ms:
 | WECC 240 | 3.6 | 28.6 | 1 781 | 166 | — | — |
 | SEN | 12.3 | 160 | — | — | — | — |
 
-La carga de ANDES incluye el `setup` (generación de código simbólico
-en caché), y con numba la init suma ≈ 1 s de compilación JIT. La carga
-de PSD es con la sesión caliente. En gtopt-dynamics la init del SEN
-(160 ms: flujo de carga + condiciones iniciales de 119 máquinas) es
-≈ 20 % de la simulación BDF de la falla. De esos 160 ms, ≈ 115 ms se
-iban en intentar la tolerancia objetivo 1e-12 del flujo de carga
-(`--lf-tol`, dfff6f3), que el SEN no alcanza: cada arranque se probaba
-a 1e-12 con el tope completo de Newton antes de aceptar el respaldo
-1e-10 (`--lf-fallback-mode exhaust`, la columna de la tabla).
+The ANDES load includes the `setup` (cached symbolic code
+generation), and with numba the init adds ≈ 1 s of JIT compilation. The
+PSD load is with the warm session. In gtopt-dynamics the SEN init
+(160 ms: load flow + initial conditions of 119 machines) is
+≈ 20 % of the BDF simulation of the fault. Of those 160 ms, ≈ 115 ms
+went into attempting the 1e-12 target tolerance of the load flow
+(`--lf-tol`, dfff6f3), which the SEN does not reach: each start was
+tried at 1e-12 with the full Newton cap before accepting the 1e-10
+fallback (`--lf-fallback-mode exhaust`, the column of the table).
 
-Con el modo `stall` (por defecto desde fd82906: por arranque, primero
-el respaldo y luego el objetivo mientras el desbalance siga bajando,
-ventana de 4 iteraciones) y `acpf::Workspace` (gtopt 399c68e), mínimo
-de 5 corridas, mismo núcleo, `Release`:
+With the `stall` mode (default since fd82906: per start, first
+the fallback and then the target while the mismatch keeps decreasing,
+4-iteration window) and `acpf::Workspace` (gtopt 399c68e), minimum
+of 5 runs, same core, `Release`:
 
-| Caso | init `stall` | init `exhaust` | sólo 1e-10 (`--lf-tol 1e-10`) | Newton (flujo) |
+| Case | init `stall` | init `exhaust` | 1e-10 only (`--lf-tol 1e-10`) | Newton (flow) |
 |---|---|---|---|---|
-| IEEE 39 (alcanza 1e-12) | 1.1 ms | 1.0 ms | — | 6 |
+| IEEE 39 (reaches 1e-12) | 1.1 ms | 1.0 ms | — | 6 |
 | WECC 240 | 8.0 ms | 28.3 ms | 5.3 ms | 6 |
 | SEN | 78.0 ms | 151 ms | 52 ms | 8 |
 
-El punto de operación es idéntico en ambos modos (mismo arranque,
-mismo desbalance: 2.25e-12 p.u. en WECC 240, 1.55e-11 p.u. en el SEN).
-En un `StabilityEnv` (`rebind` por punto, perf test "StabilityEnv:
-rebind vs rebuild per point") `initialize()` cuesta 0.13 ms (IEEE 39),
-1.9 ms (WECC 240) y 8.8 ms (SEN) por punto, frente a 0.46 / 4.9 /
-40.7 ms al reconstruir.
+The operating point is identical in both modes (same start,
+same mismatch: 2.25e-12 p.u. in WECC 240, 1.55e-11 p.u. in the SEN).
+In a `StabilityEnv` (`rebind` per point, perf test "StabilityEnv:
+rebind vs rebuild per point") `initialize()` costs 0.13 ms (IEEE 39),
+1.9 ms (WECC 240) and 8.8 ms (SEN) per point, versus 0.46 / 4.9 /
+40.7 ms when rebuilding.
 
-### 4.2 Escritura
+### 4.2 Writing
 
-gtopt-dynamics escribe la trayectoria completa en CSV: en el SEN
-(8 481 columnas × 1 001 filas) toma 4–5 s, más que la simulación BDF.
-En las corridas de tiempo no se escribe nada (`--out` vacío). ANDES y
-PSD tampoco escriben (ANDES guarda la serie en memoria; PSD con
-`saveat = 0.01`).
+gtopt-dynamics writes the full trajectory to CSV: on the SEN
+(8 481 columns × 1 001 rows) it takes 4–5 s, more than the BDF
+simulation. In the timing runs nothing is written (`--out` empty).
+ANDES and PSD do not write either (ANDES keeps the series in memory;
+PSD with `saveat = 0.01`).
 
-### 4.3 Proyección consistente de la salida
+### 4.3 Consistent output projection
 
-`--consistent-output 1` (valor por defecto) proyecta cada muestra de
-salida interpolada sobre las restricciones algebraicas, evaluando el
-residuo algebraico completo por muestra. Medición pareada (las corridas
-con y sin proyección se intercalan), mínimos en ms:
+`--consistent-output 1` (default) projects each interpolated output
+sample onto the algebraic constraints, evaluating the full algebraic
+residual per sample. Paired measurement (the runs with and without
+projection are interleaved), minimums in ms:
 
-| Caso, evento | BDF con | BDF sin | Ahorro | Trapecio con | Trapecio sin | Ahorro |
+| Case, event | BDF with | BDF without | Savings | Trapezoidal with | Trapezoidal without | Savings |
 |---|---|---|---|---|---|---|
-| Kundur, falla | 6.8 | 2.4 | 65 % | 18.7 | 15.3 | 18 % |
-| IEEE 14, falla | 9.0 | 3.1 | 66 % | 23.5 | 17.0 | 28 % |
-| WECC 179, falla | 49.5 | 17.7 | 64 % | 127 | 99.0 | 22 % |
-| WECC 240, falla | 238 | 116 | 51 % | 495 | 380 | 23 % |
-| SEN, falla | 769 | 376 | 51 % | 2 133 | 1 818 | 15 % |
-| SEN, plana | 246 | 98.8 | 60 % | 530 | 382 | 28 % |
+| Kundur, fault | 6.8 | 2.4 | 65 % | 18.7 | 15.3 | 18 % |
+| IEEE 14, fault | 9.0 | 3.1 | 66 % | 23.5 | 17.0 | 28 % |
+| WECC 179, fault | 49.5 | 17.7 | 64 % | 127 | 99.0 | 22 % |
+| WECC 240, fault | 238 | 116 | 51 % | 495 | 380 | 23 % |
+| SEN, fault | 769 | 376 | 51 % | 2 133 | 1 818 | 15 % |
+| SEN, flat | 246 | 98.8 | 60 % | 530 | 382 | 28 % |
 
-Son ≈ 60–70 µs por muestra en WECC 240 y ≈ 600 µs en el SEN: con
-1 001 muestras eso es más que el integrador BDF entero.
+That is ≈ 60–70 µs per sample in WECC 240 and ≈ 600 µs in the SEN:
+with 1 001 samples that is more than the whole BDF integrator.
 
-## 5. Dónde se va el tiempo (perfil de los dos casos más grandes)
+## 5. Where the time goes (profile of the two largest cases)
 
-`perf record -F 4999` sobre el binario Release (`-O3 -g`), falla de
-10 s, un núcleo, con la proyección de la salida activa (valor por
-defecto). Porcentajes de muestras propias (self), agrupadas por función:
+`perf record -F 4999` on the Release binary (`-O3 -g`), 10 s fault,
+one core, with output projection active (default). Percentages of
+self samples, grouped by function:
 
-| Categoría | WECC 240 BDF | WECC 240 trapecio | SEN BDF | SEN trapecio |
+| Category | WECC 240 BDF | WECC 240 trapezoidal | SEN BDF | SEN trapezoidal |
 |---|---|---|---|---|
-| Residuo: red y cargas (`NetworkDae::residual`, `ZipLoadDae`, `__divdc3`, `hypot`) | 25.6 % | 27.5 % | 39.1 % | 39.1 % |
-| Residuo: máquinas y controles (`solve_stator`, GENROU, diagramas de bloques, `sincos`) | 30.3 % | 34.0 % | 3.3 % | 3.0 % |
-| Residuo: ensamblado (`DaeProblem::phi/residual`) | 2.9 % | 4.3 % | 4.7 % | 6.1 % |
+| Residual: network and loads (`NetworkDae::residual`, `ZipLoadDae`, `__divdc3`, `hypot`) | 25.6 % | 27.5 % | 39.1 % | 39.1 % |
+| Residual: machines and controls (`solve_stator`, GENROU, block diagrams, `sincos`) | 30.3 % | 34.0 % | 3.3 % | 3.0 % |
+| Residual: assembly (`DaeProblem::phi/residual`) | 2.9 % | 4.3 % | 4.7 % | 6.1 % |
 | LU: solve | 11.8 % | 16.0 % | 15.4 % | 20.3 % |
-| LU: factorización | 2.8 % | 1.0 % | 3.0 % | 5.2 % |
-| Jacobiano (evaluación + `JacobianSink` + combinación) | 1.5 % | 1.6 % | 3.2 % | 7.3 % |
-| Salida (interpolación + proyección) | 3.3 % | 1.9 % | 6.5 % | 1.9 % |
-| Lógica del integrador (normas, predictor) | 5.1 % | 3.7 % | 4.9 % | 4.8 % |
+| LU: factorization | 2.8 % | 1.0 % | 3.0 % | 5.2 % |
+| Jacobian (evaluation + `JacobianSink` + combination) | 1.5 % | 1.6 % | 3.2 % | 7.3 % |
+| Output (interpolation + projection) | 3.3 % | 1.9 % | 6.5 % | 1.9 % |
+| Integrator logic (norms, predictor) | 5.1 % | 3.7 % | 4.9 % | 4.8 % |
 | memcpy / memset | 1.4 % | 0.4 % | 4.7 % | 4.2 % |
 
-La fila "Salida" subestima la proyección: cada muestra evalúa el
-residuo algebraico completo, y ese costo cae en las filas de residuo.
-La medición directa (§4.3) da el costo real.
+The "Output" row underestimates the projection: each sample evaluates
+the full algebraic residual, and that cost falls in the residual rows.
+The direct measurement (§4.3) gives the real cost.
 
-Hallazgos:
+Findings:
 
-1. **El residuo domina (55–65 % del tiempo), no la LU.** La LU builtin
-   (factor + solve) es 15–25 %; la factorización, gracias a la
-   reutilización del Jacobiano, es sólo 1–5 %.
-2. **La red se re-arma en cada evaluación.** `NetworkDae::residual`
-   recalcula los cuatro bloques de admitancia de cada rama
-   (`blocks()`: dos divisiones complejas por rama, `__divdc3` de
-   libgcc, 6–14 % del total) en cada evaluación del residuo, y
-   `ZipLoadDae` usa `std::abs(complex)` (`hypot`, 2–8 %) y seis
-   divisiones por carga.
-3. **La salida proyectada cuesta tanto como la integración.** Cada
-   muestra de salida (cada 10 ms → 1 001 muestras) evalúa el residuo
-   algebraico completo aunque no haga falta proyectar. En las corridas
-   BDF (100–450 pasos) eso son más evaluaciones de residuo que las del
-   propio integrador.
-4. **El trapecio hace 3.7–4.6 iteraciones de Newton por paso en la
-   falla** (1.0 en la corrida plana): con el Jacobiano viejo, a la
-   cuarta iteración el paso se descarta entero (`z = z0`) y se rehace
-   con Jacobiano nuevo; la convergencia se declara sólo cuando el
-   incremento es menor que la tolerancia (una iteración extra por
-   paso, sin estimar la tasa de convergencia).
-5. **Chebyshev no escala**: en WECC 240 y el SEN cada ventana factoriza
-   ⌈N/2⌉ bloques de Schur de tamaño n; con n = 8 481 la falla toma
-   8–14 s (BDF: 0.8–1.2 s). Es útil para exactitud alta en sistemas
-   chicos, no para velocidad en grandes.
+1. **The residual dominates (55–65 % of the time), not the LU.** The
+   builtin LU (factor + solve) is 15–25 %; the factorization, thanks to
+   Jacobian reuse, is only 1–5 %.
+2. **The network is rebuilt on every evaluation.** `NetworkDae::residual`
+   recomputes the four admittance blocks of each branch
+   (`blocks()`: two complex divisions per branch, libgcc's `__divdc3`,
+   6–14 % of the total) on every residual evaluation, and
+   `ZipLoadDae` uses `std::abs(complex)` (`hypot`, 2–8 %) and six
+   divisions per load.
+3. **The projected output costs as much as the integration.** Each
+   output sample (every 10 ms → 1 001 samples) evaluates the full
+   algebraic residual even when no projection is needed. In the BDF
+   runs (100–450 steps) that is more residual evaluations than those of
+   the integrator itself.
+4. **The trapezoidal rule does 3.7–4.6 Newton iterations per step on
+   the fault** (1.0 on the flat run): with the old Jacobian, at the
+   fourth iteration the step is discarded entirely (`z = z0`) and redone
+   with a new Jacobian; convergence is declared only when the
+   increment is smaller than the tolerance (one extra iteration per
+   step, without estimating the convergence rate).
+5. **Chebyshev does not scale**: in WECC 240 and the SEN each window
+   factorizes ⌈N/2⌉ Schur blocks of size n; with n = 8 481 the fault
+   takes 8–14 s (BDF: 0.8–1.2 s). It is useful for high accuracy on
+   small systems, not for speed on large ones.
 
-## 6. Exactitud
+## 6. Accuracy
 
-Error máximo en 0–10 s del ángulo relativo entre dos máquinas lejanas,
-|Δ(δa − δb)| en rad, frente a una referencia de gtopt-dynamics con
-tolerancias estrictas (BDF, rtol 1e-8, atol 1e-10, h_max 5 ms; en el
-SEN BDF estricto no avanza tras t = 0.437 s y la referencia es el
-trapecio con paso 0.5 ms). Grilla común de 10 ms.
+Maximum error over 0–10 s of the relative angle between two distant
+machines, |Δ(δa − δb)| in rad, against a gtopt-dynamics reference with
+strict tolerances (BDF, rtol 1e-8, atol 1e-10, h_max 5 ms; on the
+SEN strict BDF does not advance past t = 0.437 s and the reference is
+the trapezoidal rule with a 0.5 ms step). Common 10 ms grid.
 
-| Caso (máquinas) | Recorrido del ángulo | gtopt BDF | gtopt trapecio ½ ciclo | gtopt Chebyshev | ANDES trapecio | ANDES qndf | PSD trapecio | PSD Rodas5P |
+| Case (machines) | Angle range | gtopt BDF | gtopt ½-cycle trapezoidal | gtopt Chebyshev | ANDES trapezoidal | ANDES qndf | PSD trapezoidal | PSD Rodas5P |
 |---|---|---|---|---|---|---|---|---|
 | Kundur (1 − 4) | 0.001 … 0.548 rad | 4.7e-3 | 7.7e-4 | 1.9e-5 | 2.1e-2 | 2.1e-2 | 1.0e-3 | 2.5e-3 |
-| IEEE 14 (1 − 8) | 0.433 … 0.561 rad | 6.3e-4 | 1.5e-3 | 4.0e-6 | 2.8e-3 | 3.0e-3 | 1.8e-1 (5.9e-2 sin el desfase inicial) | 1.8e-1 (5.9e-2) |
+| IEEE 14 (1 − 8) | 0.433 … 0.561 rad | 6.3e-4 | 1.5e-3 | 4.0e-6 | 2.8e-3 | 3.0e-3 | 1.8e-1 (5.9e-2 without the initial offset) | 1.8e-1 (5.9e-2) |
 | WECC 179 (3 − 161), `swing: power` | −0.648 … −0.284 rad | 8.2e-4 | 6.0e-4 | 1.3e-5 | 2.8e-4 | 3.7e-4 | 1.5e-3 | 1.2e-3 |
 | WECC 240 (2630 − 8033), `swing: power` | −0.083 … 0.386 rad | 3.4e-4 | 2.2e-3 | 3.0e-5 | 1.24e-2 | 1.30e-2 | — | — |
 | SEN (Angamos U1 − El Toro U1) | 0.370 … 0.650 rad | 2.5e-4 | 1.1e-3 | 2.9e-6 | — | — | — | — |
 
-Lectura:
+Reading:
 
-- **Error de integración de gtopt-dynamics** (columnas gtopt, mismo
-  modelo que la referencia): BDF con rtol 1e-4 queda en 0.25–4.7 mrad;
-  el trapecio de ½ ciclo en 0.6–2.1 mrad; Chebyshev bajo 0.05 mrad.
-  Los tres son de sobra para estabilidad transitoria.
-- **Diferencias entre herramientas** (modelo, no integración):
-  - Kundur: PSD coincide con gtopt (1–2.5 mrad, del orden del error
-    de integración); ANDES difiere en 21 mrad, y también de PSD
-    (22 mrad entre ANDES y PSD).
-  - IEEE 14: ANDES coincide (3 mrad). PSD parte de otro punto de
-    operación (117 mrad de desfase inicial: su flujo de carga, con la
-    barra `SLACK` del área pasada a PV, reparte distinto la potencia
-    reactiva); quitando el desfase la excursión difiere en 59 mrad.
-  - **La forma de la ecuación de oscilación** explicaba la diferencia
-    de WECC 179 y la mayor parte de la de WECC 240: ANDES y PSD usan el
-    par eléctrico igual a la potencia (`swing: power`), y gtopt-dynamics
-    usaba por omisión la forma de PSS/E.  Con `options.swing: power` en
-    el caso (a456d23) las dos filas quedan como en la tabla; antes eran
-    45 mrad (ANDES trapecio 4.5e-2, qndf 4.4e-2; PSD 4.5e-2) en WECC 179
-    y 50 mrad (ANDES 5.0e-2 / 4.9e-2) en WECC 240.  **Toda comparación
-    con ANDES o PSD debe fijar `options.swing: power`.**
-  - WECC 179: ANDES coincide en 0.28–0.37 mrad y PSD en 1.2–1.5 mrad,
-    del orden del error de integración; ANDES y PSD entre sí: 0.88 mrad.
-  - WECC 240: ANDES difiere en 12.4–13.0 mrad: 5.7 mrad de desfase
-    inicial (el raw de ANDES/PSD es otra variante del caso) y 7.1 mrad
-    de excursión (eran 56 mrad).  **Pendiente**: el resto es
-    probablemente SEXS / TGOV1, cuyos modelos en las dos herramientas
-    aún no se compararon uno a uno.  PSD no corre este caso.
-  - Datos de esta comparación: `~/tmp/f5work/bench_acc/acc`, script
-    `~/tmp/f5work/bench_acc/compare.py` (casos
+- **gtopt-dynamics integration error** (gtopt columns, same
+  model as the reference): BDF with rtol 1e-4 stays within
+  0.25–4.7 mrad; the ½-cycle trapezoidal rule within 0.6–2.1 mrad;
+  Chebyshev below 0.05 mrad. All three are more than enough for
+  transient stability.
+- **Differences between tools** (model, not integration):
+  - Kundur: PSD matches gtopt (1–2.5 mrad, of the order of the
+    integration error); ANDES differs by 21 mrad, and also from PSD
+    (22 mrad between ANDES and PSD).
+  - IEEE 14: ANDES matches (3 mrad). PSD starts from another operating
+    point (117 mrad of initial offset: its load flow, with the area's
+    `SLACK` bus turned into PV, allocates the reactive power
+    differently); removing the offset, the excursion differs by
+    59 mrad.
+  - **The form of the swing equation** explained the difference
+    in WECC 179 and most of the one in WECC 240: ANDES and PSD take the
+    electrical torque equal to the power (`swing: power`), and
+    gtopt-dynamics used the PSS/E form by default.  With
+    `options.swing: power` in the case (a456d23) the two rows are as in
+    the table; before they were 45 mrad (ANDES trapezoidal 4.5e-2, qndf
+    4.4e-2; PSD 4.5e-2) in WECC 179 and 50 mrad (ANDES 5.0e-2 / 4.9e-2)
+    in WECC 240.  **Every comparison with ANDES or PSD must set
+    `options.swing: power`.**
+  - WECC 179: ANDES matches within 0.28–0.37 mrad and PSD within
+    1.2–1.5 mrad, of the order of the integration error; ANDES and PSD
+    with each other: 0.88 mrad.
+  - WECC 240: ANDES differs by 12.4–13.0 mrad: 5.7 mrad of initial
+    offset (the ANDES/PSD raw is another variant of the case) and
+    7.1 mrad of excursion (it was 56 mrad).  **Pending**: the rest is
+    probably SEXS / TGOV1, whose models in the two tools have not yet
+    been compared one to one.  PSD does not run this case.
+  - Data of this comparison: `~/tmp/f5work/bench_acc/acc`, script
+    `~/tmp/f5work/bench_acc/compare.py` (cases
     `wecc179_fault_power.dyn.json`, `wecc240_fault_power.dyn.json`).
 
-## 7. Referencias publicadas y comparación normalizada
+## 7. Published references and normalized comparison
 
-Cifras tomadas del texto o de las tablas de cada fuente (verificadas en
-la versión del editor, arXiv, OSTI o la presentación del fabricante;
-DOI comprobados en Crossref). **ms/s** = ms de pared por segundo
-simulado; **ms/s/kbarra** = ms/s dividido por (barras / 1000). † =
-derivado de una afirmación del texto o de un supuesto indicado, no un
-número impreso.
+Figures taken from the text or tables of each source (checked in
+the publisher's version, arXiv, OSTI or the vendor's presentation;
+DOIs checked in Crossref). **ms/s** = wall-clock ms per simulated
+second; **ms/s/kbus** = ms/s divided by (buses / 1000). † =
+derived from a statement in the text or from a stated assumption, not a
+printed number.
 
-| # | Herramienta / fuente | Sistema | Simulación | Integrador, paso | Hardware | Pared | ms/s | ms/s/kbarra |
+| # | Tool / source | System | Simulation | Integrator, step | Hardware | Wall clock | ms/s | ms/s/kbus |
 |---|---|---|---|---|---|---|---|---|
-| 1 | ANDES [1], §V-C | NPCC 140 barras | ≈10 s† | trapecio fijo 1/30 s | Ryzen 7 2700X, CPython 3.7 | 2.5 s (Kundur 1.2 s, IEEE 14 4.1 s) | ≈250† | ≈1 790† |
-| 2 | ANDES docs v1.9.3 [2] | Kundur (10 barras) | 10 s, salida de línea | trapecio 33.3 ms, KLU, sin numba | n/d | 0.60 s | 60 | (caso diminuto) |
-| 3 | Su et al. [3], Tabla II | IEEE 14 modificado | 10 s, salida de generador | paso 0.01 s | n/d | ANDES 1.27 s; PSID 0.05 s; Dynaωo 0.34 s | 127 / 5 / 34 | 9 070 / 357 / 2 430 |
-| 4 | RAMSES [5], Tabla II | Hydro-Québec, 2 565 barras, 35 559 estados | 240 s, falla 6 ciclos | BDF2, 1 ciclo | Opteron 6238 | 282 s (1 núcleo); 47 s (24 núcleos) | 1 175 / 196 | 458 / 76 |
-| 5 | RAMSES [5], Tabla IV | Nórdico + 146 redes de distribución, 14 653 barras, 143 462 estados | ≈180 s† | 1 ciclo | Opteron 6238 | 857 s (1 núcleo); 62 s (44 núcleos) | 4 760† / 344† | 325† / 23† |
-| 6 | RAMSES [4] | Europa continental, 15 226 barras, 146 239 estados | 240 s | 20 → 50 ms | Opteron 6238, 24 núcleos | ≈240 s† (más rápido que tiempo real tras 13 s) | ≈1 000† | ≈66† |
-| 7 | TSAT, Powertech [7] | 7 210 / 16 330 / 54 481 barras | 10 s | n/d | Xeon X5670, 1 núcleo | 6.4 / 39.5 / 243.7 s | 640 / 3 950 / 24 370 | 89 / 242 / 447 |
-| 8 | PowerWorld v22 [8] | 23k WECC / 82k / 110k barras | minutos | ½ ciclo, multitasa | i7-5820K | pared/simulado = 20 / 36 / 80 | 20 000 / 36 000 / 80 000 | 870 / 439 / 727 |
-| 9 | IIT/PETSc, Flueck [9] | 18 946 barras | 10 s, falla 12 ciclos | trapecio ½ ciclo, GMRES + Schwarz | Xeon E5-2667v4 | 20.4 s (1 núcleo); 4.95 s (14 núcleos) | 2 036 / 495 | 107 / 26 |
-| 10 | PSS/E, en [10] Tabla II | 1 248 barras (32 × IEEE 39) | 1.58 s, falla | Euler modificado | n/d | 0.83 s | 525 | 421 |
-| 11 | GPU, [10] Tabla II | 1 248 barras | 1.58 s | trapecio 10 ms | GTX 280 | 75 s | 47 600 | 38 100 |
-| 12 | ePHASORSIM [12] | 9 984 barras | 10 s | 10 ms, 1 núcleo, tiempo real | n/d | 3.3 ms/paso (7.4 en la falla) | 328–743 | 33–74 |
-| 13 | Dynaωo [11] | IEEE 57 | 20 s, falla | IDA | n/d | 1.35 s | 68 | 1 180 |
+| 1 | ANDES [1], §V-C | NPCC 140 buses | ≈10 s† | fixed trapezoidal 1/30 s | Ryzen 7 2700X, CPython 3.7 | 2.5 s (Kundur 1.2 s, IEEE 14 4.1 s) | ≈250† | ≈1 790† |
+| 2 | ANDES docs v1.9.3 [2] | Kundur (10 buses) | 10 s, line outage | trapezoidal 33.3 ms, KLU, no numba | n/a | 0.60 s | 60 | (tiny case) |
+| 3 | Su et al. [3], Table II | modified IEEE 14 | 10 s, generator outage | step 0.01 s | n/a | ANDES 1.27 s; PSID 0.05 s; Dynaωo 0.34 s | 127 / 5 / 34 | 9 070 / 357 / 2 430 |
+| 4 | RAMSES [5], Table II | Hydro-Québec, 2 565 buses, 35 559 states | 240 s, 6-cycle fault | BDF2, 1 cycle | Opteron 6238 | 282 s (1 core); 47 s (24 cores) | 1 175 / 196 | 458 / 76 |
+| 5 | RAMSES [5], Table IV | Nordic + 146 distribution networks, 14 653 buses, 143 462 states | ≈180 s† | 1 cycle | Opteron 6238 | 857 s (1 core); 62 s (44 cores) | 4 760† / 344† | 325† / 23† |
+| 6 | RAMSES [4] | Continental Europe, 15 226 buses, 146 239 states | 240 s | 20 → 50 ms | Opteron 6238, 24 cores | ≈240 s† (faster than real time after 13 s) | ≈1 000† | ≈66† |
+| 7 | TSAT, Powertech [7] | 7 210 / 16 330 / 54 481 buses | 10 s | n/a | Xeon X5670, 1 core | 6.4 / 39.5 / 243.7 s | 640 / 3 950 / 24 370 | 89 / 242 / 447 |
+| 8 | PowerWorld v22 [8] | 23k WECC / 82k / 110k buses | minutes | ½ cycle, multirate | i7-5820K | wall/simulated = 20 / 36 / 80 | 20 000 / 36 000 / 80 000 | 870 / 439 / 727 |
+| 9 | IIT/PETSc, Flueck [9] | 18 946 buses | 10 s, 12-cycle fault | trapezoidal ½ cycle, GMRES + Schwarz | Xeon E5-2667v4 | 20.4 s (1 core); 4.95 s (14 cores) | 2 036 / 495 | 107 / 26 |
+| 10 | PSS/E, in [10] Table II | 1 248 buses (32 × IEEE 39) | 1.58 s, fault | modified Euler | n/a | 0.83 s | 525 | 421 |
+| 11 | GPU, [10] Table II | 1 248 buses | 1.58 s | trapezoidal 10 ms | GTX 280 | 75 s | 47 600 | 38 100 |
+| 12 | ePHASORSIM [12] | 9 984 buses | 10 s | 10 ms, 1 core, real time | n/a | 3.3 ms/step (7.4 on the fault) | 328–743 | 33–74 |
+| 13 | Dynaωo [11] | IEEE 57 | 20 s, fault | IDA | n/a | 1.35 s | 68 | 1 180 |
 
-Sin cifra RMS utilizable: el artículo de PowerSimulationsDynamics.jl
-[6] sólo da tiempos EMT (144 barras); GridPACK/PNNL [13] afirma "más
-rápido que tiempo real" en WECC de 17 000 barras (resumen, sin tabla).
+No usable RMS figure: the PowerSimulationsDynamics.jl paper
+[6] only gives EMT times (144 buses); GridPACK/PNNL [13] claims "faster
+than real time" on a 17 000-bus WECC (abstract, no table).
 
-Advertencias: modelos, pasos y spans distintos; hardware de 2009 a
-2024 (2–3× de diferencia mono-hilo); el costo por barra crece con el
-tamaño; las cifras de fabricantes y diapositivas son fuentes más
-débiles.
+Caveats: different models, steps and spans; hardware from 2009 to
+2024 (2–3× single-thread difference); the cost per bus grows with
+size; vendor figures and slides are weaker sources.
 
-### Las mediciones de este informe en la misma escala
+### The measurements of this report on the same scale
 
-Mínimos de la falla de 10 s, un núcleo Xeon Gold 6230 (2019):
+Minimums of the 10 s fault, one Xeon Gold 6230 core (2019):
 
-| Herramienta, caso | Barras | ms/s | ms/s/kbarra |
+| Tool, case | Buses | ms/s | ms/s/kbus |
 |---|---|---|---|
-| gtopt-dynamics BDF, SEN | 3 932 | 77 (38 sin proyección) | 20 (9.6) |
-| gtopt-dynamics trapecio ½ ciclo, SEN | 3 932 | 213 | 54 |
+| gtopt-dynamics BDF, SEN | 3 932 | 77 (38 without projection) | 20 (9.6) |
+| gtopt-dynamics ½-cycle trapezoidal, SEN | 3 932 | 213 | 54 |
 | gtopt-dynamics BDF, WECC 240 | 243 | 24 | 98 |
-| gtopt-dynamics trapecio ½ ciclo, WECC 240 | 243 | 50 | 204 |
-| ANDES 2.0 trapecio ½ ciclo + numba, WECC 240 | 243 | 1 474 | 6 060 |
+| gtopt-dynamics ½-cycle trapezoidal, WECC 240 | 243 | 50 | 204 |
+| ANDES 2.0 ½-cycle trapezoidal + numba, WECC 240 | 243 | 1 474 | 6 060 |
 | ANDES 2.0 qndf + numba, WECC 240 | 243 | 670 | 2 760 |
 | PSD 0.16 Rodas5P, WECC 179 | 179 | 206 | 1 150 |
-| PSD 0.16 trapecio ½ ciclo, WECC 179 | 179 | 2 059 | 11 500 |
+| PSD 0.16 ½-cycle trapezoidal, WECC 179 | 179 | 2 059 | 11 500 |
 
-Control de coherencia: lo medido aquí para ANDES y PSD calza con lo
-publicado. ANDES en Kundur da ≈ 3.3 ms por paso (4.0 s con 1 205
-pasos); [1] reporta 1.2 s con 300 pasos (4 ms por paso). PSD Rodas5P
-en IEEE 14 toma 28 ms y [3] da 50 ms para PSID en un IEEE 14
-modificado.
+Consistency check: what was measured here for ANDES and PSD agrees with
+what was published. ANDES on Kundur gives ≈ 3.3 ms per step (4.0 s with
+1 205 steps); [1] reports 1.2 s with 300 steps (4 ms per step). PSD
+Rodas5P on IEEE 14 takes 28 ms and [3] gives 50 ms for PSID on a
+modified IEEE 14.
 
-Lectura frente a la literatura (con las advertencias de arriba, y
-sabiendo que el SEN de este informe sólo tiene máquinas, sin
-controles):
+Reading against the literature (with the caveats above, and
+knowing that the SEN of this report has only machines, no
+controls):
 
-- Con 20 ms/s/kbarra (BDF) o 54 ms/s/kbarra (trapecio ½ ciclo) en el
-  SEN, gtopt-dynamics en un núcleo queda en el rango de las mejores
-  cifras mono-núcleo publicadas para redes grandes: TSAT 89, PETSc/IIT
-  107, ePHASORSIM 33–74 (tiempo real), y por debajo de PSS/E (421) y
-  RAMSES mono-núcleo (458). Esas cifras son de redes 2–5× más grandes
-  y de hardware de 2010–2017 (≈ 1.5–2× más lento por núcleo), así que
-  lo honesto es decir "mismo orden", no "más rápido".
-- Frente a las herramientas abiertas el margen sí es claro: ANDES
-  queda 1–2 órdenes de magnitud por encima en ms/s/kbarra, PSD
+- With 20 ms/s/kbus (BDF) or 54 ms/s/kbus (½-cycle trapezoidal) on the
+  SEN, gtopt-dynamics on one core is in the range of the best
+  published single-core figures for large networks: TSAT 89, PETSc/IIT
+  107, ePHASORSIM 33–74 (real time), and below PSS/E (421) and
+  single-core RAMSES (458). Those figures are for networks 2–5× larger
+  and on 2010–2017 hardware (≈ 1.5–2× slower per core), so the
+  honest statement is "same order", not "faster".
+- Against the open tools the margin is clear: ANDES
+  is 1–2 orders of magnitude higher in ms/s/kbus, PSD
   Rodas5P ≈ 10×.
-- Un segundo simulado del SEN cuesta 0.08–0.21 s: la falla de 10 s
-  corre 5–13× más rápido que el tiempo real en un solo núcleo.
+- One simulated second of the SEN costs 0.08–0.21 s: the 10 s fault
+  runs 5–13× faster than real time on a single core.
 
-### Referencias
+### References
 
 1. H. Cui, F. Li, K. Tomsovic, "Hybrid Symbolic-Numeric Framework for Power System Modeling and Analysis," IEEE Trans. Power Syst. 36(2):1373–1384, 2021. doi:10.1109/TPWRS.2020.3017019 (arXiv:2002.09455).
-2. ANDES 1.9.3, ejemplo "Simulate and Plot", https://docs.andes.app/en/v1.9.3/_examples/ex1.html
+2. ANDES 1.9.3, example "Simulate and Plot", https://docs.andes.app/en/v1.9.3/_examples/ex1.html
 3. T. Su, J. Peng, A. Selim, J. Zhao, J. Tan, "A Survey of Open-Source Power System Dynamic Simulators with Grid-Forming Inverter for Machine Learning Applications," arXiv:2412.08065, 2024.
 4. P. Aristidou, D. Fabozzi, T. Van Cutsem, "Dynamic Simulation of Large-Scale Power Systems Using a Parallel Schur-Complement-Based Decomposition Method," IEEE Trans. Parallel Distrib. Syst. 25(10):2561–2570, 2014. doi:10.1109/TPDS.2013.252
-5. P. Aristidou, S. Lebeau, T. Van Cutsem, "Power System Dynamic Simulations Using a Parallel Two-Level Schur-Complement Decomposition," IEEE Trans. Power Syst. 31(5):3984–3995, 2016. doi:10.1109/TPWRS.2015.2509023 (span del Nórdico: PSCC 2014, doi:10.1109/PSCC.2014.7038478).
+5. P. Aristidou, S. Lebeau, T. Van Cutsem, "Power System Dynamic Simulations Using a Parallel Two-Level Schur-Complement Decomposition," IEEE Trans. Power Syst. 31(5):3984–3995, 2016. doi:10.1109/TPWRS.2015.2509023 (Nordic span: PSCC 2014, doi:10.1109/PSCC.2014.7038478).
 6. J. D. Lara et al., "PowerSimulationsDynamics.jl – An Open Source Modeling Package for Modern Power Systems with Inverter-Based Resources," arXiv:2308.02921v3, 2024.
-7. L. Wang (Powertech Labs), "Applications of High Performance Computing for Dynamic Security Assessment of Power Systems," panel IEEE PES GM 2013, https://ewh.ieee.org/cmte/pes/etcc/L_Wang_HPC_Applications_For_Dynamic_Security_Assessment.pdf
+7. L. Wang (Powertech Labs), "Applications of High Performance Computing for Dynamic Security Assessment of Power Systems," IEEE PES GM 2013 panel, https://ewh.ieee.org/cmte/pes/etcc/L_Wang_HPC_Applications_For_Dynamic_Security_Assessment.pdf
 8. T. J. Overbye et al., "Stability Considerations for a Synchronous Interconnection of the North American Eastern and Western Electric Grids," HICSS-55, 2022. doi:10.24251/HICSS.2022.441
 9. A. J. Flueck, "High Fidelity, 'Faster than Real-Time' Simulator for Predicting Power System Dynamic Behavior – Final Technical Report," IIT, DOE-IIT-0000624, 2017. doi:10.2172/1369569
 10. V. Jalili-Marandi, V. Dinavahi, "SIMD-Based Large-Scale Transient Stability Simulation on the Graphics Processing Unit," IEEE Trans. Power Syst. 25(3):1589–1599, 2010. doi:10.1109/TPWRS.2010.2042084
-11. A. Guironnet et al., "Dynaωo – A Suite of Power System Simulation Tools using Modelica and the OpenModelica Compiler," OpenModelica Workshop 2021 (diapositivas).
-12. OPAL-RT, ePHASORsim (diapositivas 2013, lámina 9).
+11. A. Guironnet et al., "Dynaωo – A Suite of Power System Simulation Tools using Modelica and the OpenModelica Compiler," OpenModelica Workshop 2021 (slides).
+12. OPAL-RT, ePHASORsim (2013 slides, slide 9).
 13. R. Huang et al., "Faster than Real-Time Dynamic Simulation for Large-Size Power System with Detailed Dynamic Models using High-Performance Computing Platform," IEEE PES GM 2017. doi:10.1109/PESGM.2017.8274505
 
-## 8. Las tres palancas de velocidad
+## 8. The three speed levers
 
-1. **Salida proyectada barata.** Hoy cada muestra de salida
-   (1 001 en 10 s) evalúa el residuo algebraico completo y proyecta,
-   aunque el estado interpolado ya cumpla las restricciones. Opciones:
-   proyectar sólo las muestras cercanas a un evento o donde el
-   interpolante cruza un paso con cambio algebraico grande; evaluar
-   sólo el bloque algebraico (sin las ecuaciones diferenciales); o
-   reutilizar la factorización del último paso (sin chequeo de
-   residuo previo). Ganancia **medida** con la proyección apagada:
-   −51–66 % en BDF, −15–28 % en trapecio (§4.3). La cota real queda
-   entre esos números y cero, según cuánto se conserve.
-2. **Residuo de red con admitancias en caché.** `NetworkDae::blocks()`
-   rearma por rama, en cada evaluación, los cuatro bloques de
-   admitancia con dos divisiones complejas (`__divdc3`, 6–14 % del
-   tiempo), y `ZipLoadDae` usa `std::abs(complex)` (`hypot`, 2–8 %) y
-   seis divisiones por carga. Guardar Y-bus (CSR) y los coeficientes
-   ZIP al construir (o al cambiar la topología por un evento) y usar
-   `sqrt(norm)` deja el residuo de red como un producto disperso.
-   Ganancia **estimada**: −15–25 % del tiempo total (la red y las
-   cargas son 26–39 %).
-3. **Newton del trapecio.** `TrapezoidalSolver::step` usa Newton
-   modificado con Jacobiano viejo; si no converge en 3 iteraciones,
-   descarta el iterado (`z = z0`) y rehace con Jacobiano nuevo, y sólo
-   declara convergencia cuando el incremento es menor que la
-   tolerancia. Con un test de tasa de convergencia (estilo Hairer /
-   SUNDIALS: parar cuando ρ/(1−ρ)·‖Δz‖ < tol), conservar el iterado al
-   refactorizar y un predictor de orden 2, la falla debería bajar de
-   3.7–4.6 a ≈ 2.5 iteraciones por paso. Ganancia **estimada**:
-   −35–40 % del tiempo del trapecio en falla (0 en corrida plana, que
-   ya va con 1 iteración por paso).
+1. **Cheap projected output.** Today each output sample
+   (1 001 in 10 s) evaluates the full algebraic residual and projects,
+   even when the interpolated state already satisfies the constraints.
+   Options: project only the samples close to an event or where the
+   interpolant crosses a step with a large algebraic change; evaluate
+   only the algebraic block (without the differential equations); or
+   reuse the factorization of the last step (without a prior residual
+   check). **Measured** gain with the projection turned off:
+   −51–66 % in BDF, −15–28 % in trapezoidal (§4.3). The real bound lies
+   between those numbers and zero, depending on how much is kept.
+2. **Network residual with cached admittances.** `NetworkDae::blocks()`
+   rebuilds per branch, on every evaluation, the four admittance blocks
+   with two complex divisions (`__divdc3`, 6–14 % of the
+   time), and `ZipLoadDae` uses `std::abs(complex)` (`hypot`, 2–8 %) and
+   six divisions per load. Storing the Y-bus (CSR) and the ZIP
+   coefficients at build time (or when an event changes the topology)
+   and using `sqrt(norm)` leaves the network residual as a sparse
+   product. **Estimated** gain: −15–25 % of the total time (network and
+   loads are 26–39 %).
+3. **Trapezoidal Newton.** `TrapezoidalSolver::step` uses modified
+   Newton with an old Jacobian; if it does not converge in 3 iterations,
+   it discards the iterate (`z = z0`) and redoes it with a new Jacobian,
+   and only declares convergence when the increment is smaller than the
+   tolerance. With a convergence-rate test (Hairer /
+   SUNDIALS style: stop when ρ/(1−ρ)·‖Δz‖ < tol), keeping the iterate
+   when refactorizing and an order-2 predictor, the fault should drop
+   from 3.7–4.6 to ≈ 2.5 iterations per step. **Estimated** gain:
+   −35–40 % of the trapezoidal time on the fault (0 on the flat run,
+   which already runs with 1 iteration per step).
 
-Otras observaciones, de menor impacto:
+Other observations, of lower impact:
 
-- En la corrida plana, `h_max = 0.1 s` obliga a 109 pasos BDF en 10 s;
-  PSD con Rodas5P o IDA usa 8–11. Si el caso no tiene eventos, un
-  `h_max` mayor bajaría la corrida plana ≈ 10×, pero el uso real
-  siempre tiene eventos.
-- Paralelismo: todo lo medido es de un núcleo. RAMSES muestra 6–14×
-  con descomposición de Schur en 24–44 núcleos; es la palanca grande
-  para redes de decenas de miles de barras, no para el SEN de hoy.
+- On the flat run, `h_max = 0.1 s` forces 109 BDF steps in 10 s;
+  PSD with Rodas5P or IDA uses 8–11. If the case has no events, a
+  larger `h_max` would cut the flat run by ≈ 10×, but real use
+  always has events.
+- Parallelism: everything measured is single-core. RAMSES shows 6–14×
+  with Schur decomposition on 24–44 cores; it is the big lever
+  for networks of tens of thousands of buses, not for today's SEN.
 
-## 9. Reproducir
+## 9. Reproducing
 
-Los guiones están en `tools/tds_bench/` (rutas por defecto
+The scripts are in `tools/tds_bench/` (default paths
 `~/tmp/stab-bench`, variable `BENCH_DIR`):
 
-- `harmonize.py`, `make_cases.py`: casos armonizados (`h.dyr`,
+- `harmonize.py`, `make_cases.py`: harmonized cases (`h.dyr`,
   `flat.dyn.json`, `fault.dyn.json`).
-- `run_all.sh`: corre en secuencia gtopt (`run_gtopt_final.sh`, 9
-  repeticiones intercaladas con y sin proyección), ANDES
-  (`run_andes.sh`, `andes_bench.py`), Dynaωo (`run_dynawo.sh`) y PSD
-  (`run_psd.sh`, `psd_bench.jl`; `psd_install.sh` arma el entorno),
-  todo con `taskset -c 37`.
-- `run_acc.sh`, `compare.py`, `compare_cen.py`: trayectorias y
-  errores de §6. `run_perf.sh` y `perf_cat.py`: perfil de §5.
-  `make_tables.py`: tablas de §3.2.
-- El binario es `standalone/gtopt_dyn` de un build `Release` en el
-  árbol de build (no instalado). Las fases salen de la línea
-  `phases [s]: load L, build+init B, integrate I, write W` de
-  `gtopt_dyn` (los mismos cronómetros que `"phases"` del JSON de
-  `--report`); los scripts las pasan a ms.
+- `run_all.sh`: runs in sequence gtopt (`run_gtopt_final.sh`, 9
+  repetitions interleaved with and without projection), ANDES
+  (`run_andes.sh`, `andes_bench.py`), Dynaωo (`run_dynawo.sh`) and PSD
+  (`run_psd.sh`, `psd_bench.jl`; `psd_install.sh` sets up the
+  environment), all with `taskset -c 37`.
+- `run_acc.sh`, `compare.py`, `compare_cen.py`: trajectories and
+  errors of §6. `run_perf.sh` and `perf_cat.py`: profile of §5.
+  `make_tables.py`: tables of §3.2.
+- The binary is `standalone/gtopt_dyn` from a `Release` build in the
+  build tree (not installed). The phases come from the line
+  `phases [s]: load L, build+init B, integrate I, write W` of
+  `gtopt_dyn` (the same stopwatches as `"phases"` in the `--report`
+  JSON); the scripts convert them to ms.
 
-Entornos de terceros usados (en el host de medición, fuera del repo):
-ANDES en un venv propio (`~/tmp/stab-bench/andes-venv`), PSD en un
-proyecto Julia propio (`~/tmp/stab-bench/psd-env`, depósito
-`~/.julia`, Julia de juliaup), Dynaωo como binario descomprimido en
-`~/tmp/stab-bench/dynawo` (descarga original y suma SHA-256 en
+Third-party environments used (on the measurement host, outside the
+repo): ANDES in its own venv (`~/tmp/stab-bench/andes-venv`), PSD in its
+own Julia project (`~/tmp/stab-bench/psd-env`, depot
+`~/.julia`, Julia from juliaup), Dynaωo as an unpacked binary in
+`~/tmp/stab-bench/dynawo` (original download and SHA-256 sum in
 `~/data/fuentes/dynawo`).
 
-## 10. Motor de diagramas de bloques frente a modelos nativos
+## 10. Block-diagram engine versus native models
 
-Pregunta: ¿cuánto cuesta escribir un controlador como grafo de bloques
-(`BlockDiagramDae`) en vez de a mano? Casi todos los controladores del
-SEN serán grafos (ESST4B 43 % de las excitatrices, GGOV1, PIDGOV,
-PSS2A/B, REEC/REPC). IEEEG1 existe de las dos formas
-(`options.ieeeg1_engine = native | graph`) con trayectorias idénticas
-bit a bit, así que sirve de vara.
+Question: how much does it cost to write a controller as a block graph
+(`BlockDiagramDae`) instead of by hand? Almost all SEN controllers
+will be graphs (ESST4B 43 % of the exciters, GGOV1, PIDGOV,
+PSS2A/B, REEC/REPC). IEEEG1 exists in both forms
+(`options.ieeeg1_engine = native | graph`) with bit-for-bit identical
+trajectories, so it serves as a yardstick.
 
-### 10.1 Qué se cambió (2026-12-07)
+### 10.1 What was changed (2026-12-07)
 
-El perfil (`perf record`, `perf stat`) del grafo en WECC 240 con
-IEEEG1 en los 103 GENROU mostró que el costo no era aritmética sino
-memoria: 56.5 M fallos de L2 frente a 18.1 M del nativo (+21 % de
-ciclos). El motor recorría el grafo hacia atrás desde cada fila,
-llamaba a `kernel_info` (que arma una estructura de ~150 B) en cada
-`output_is_unknown`, y cada dispositivo tocaba ~50 líneas de caché por
-llamada en una docena de vectores; con cientos de dispositivos nada
-queda en L2 entre dos llamadas.
+The profile (`perf record`, `perf stat`) of the graph on WECC 240 with
+IEEEG1 on the 103 GENROU showed that the cost was not arithmetic but
+memory: 56.5 M L2 misses versus 18.1 M for the native one (+21 % of
+cycles). The engine walked the graph backwards from each row,
+called `kernel_info` (which builds a ~150 B structure) on each
+`output_is_unknown`, and each device touched ~50 cache lines per
+call across a dozen vectors; with hundreds of devices nothing
+stays in L2 between two calls.
 
-Ahora `declare()` compila el grafo a un programa plano (un arreglo de
-pasos de 32 B con los operandos ya resueltos: una incógnita leída de z
-o una ranura de valor, y las constantes del kernel). `residual()` y
-`roots()` evalúan cada señal una vez en un arreglo en la pila y forman
-las filas desde ahí; `roots()` corre sólo los pasos que sus bloques
-necesitan; `limit_overshoot()` revisa una lista compacta. Los kernels
-sin paso propio (los genéricos de F5) corren su código de siempre y
-leen sus entradas del arreglo de valores. Las expresiones son las mismas
-funciones que usan `block_out`, `gen_row` y `gen_roots`: el resultado
-es idéntico bit a bit (`tools/bitident_cases.sh` 30/30 contra 456459e,
-nativo = grafo, golden pre-kernel de k2a, ESST4B y SEXS).
+Now `declare()` compiles the graph to a flat program (an array of
+32 B steps with the operands already resolved: an unknown read from z
+or a value slot, and the kernel constants). `residual()` and
+`roots()` evaluate each signal once into an array on the stack and form
+the rows from there; `roots()` runs only the steps its blocks
+need; `limit_overshoot()` checks a compact list. Kernels
+without their own step (the generic ones of F5) run their usual code and
+read their inputs from the value array. The expressions are the same
+functions used by `block_out`, `gen_row` and `gen_roots`: the result
+is bit-for-bit identical (`tools/bitident_cases.sh` 30/30 against
+456459e, native = graph, pre-kernel golden of k2a, ESST4B and SEXS).
 
-### 10.2 IEEEG1 nativo frente a grafo (tabla de F5)
+### 10.2 Native versus graph IEEEG1 (F5 table)
 
-Release (`-O3 -g`) g++-15, núcleo 37, `--t-end 10 --dt 1`,
-2 × 9 corridas intercaladas (base y nueva, nativo y grafo, en cada
-repetición); carga media de 1 minuto 15–30. Diferencia grafo/nativo en
-mediana (entre paréntesis, en mínimo), cada tanda:
+Release (`-O3 -g`) g++-15, core 37, `--t-end 10 --dt 1`,
+2 × 9 interleaved runs (base and new, native and graph, in each
+repetition); 1-minute load average 15–30. Graph/native difference in
+the median (in parentheses, in the minimum), each batch:
 
-| Caso | Total antes | Total ahora | Integración antes | Integración ahora |
+| Case | Total before | Total now | Integration before | Integration now |
 |---|---|---|---|---|
 | WECC 179 (29 IEEEG1) | +10.6 % / +8.8 % | −1.5 % / +1.5 % | +34.1 % / +29.3 % | +4.1 % (+8.7 %) / +7.9 % (+3.9 %) |
-| WECC 240, IEEEG1 en los 103 GENROU (sintético) | +24.0 % / +27.7 % | +6.2 % / +3.7 % | +44.5 % / +57.4 % | +13.3 % (+10.6 %) / +12.1 % (+15.1 %) |
+| WECC 240, IEEEG1 on the 103 GENROU (synthetic) | +24.0 % / +27.7 % | +6.2 % / +3.7 % | +44.5 % / +57.4 % | +13.3 % (+10.6 %) / +12.1 % (+15.1 %) |
 
-Tiempos absolutos de integración (mediana, tanda 1): WECC 179 grafo
-25.6 → 19.3 ms, nativo 19.1 → 18.5 ms; WECC 240 grafo 106.1 →
-77.4 ms, nativo 73.4 → 68.3 ms (el "nativo" también baja: sus
-excitatrices ya eran grafos). Con un cronómetro menos ruidoso,
-`perf stat` sobre 60 s de WECC 240: grafo 1 024 M ciclos frente a
-942 M del nativo (+8.7 %, antes +21 %), fallos de L2 28.8 M frente a
-18.2 M (antes 56.5 M). Los casos se generan con
+Absolute integration times (median, batch 1): WECC 179 graph
+25.6 → 19.3 ms, native 19.1 → 18.5 ms; WECC 240 graph 106.1 →
+77.4 ms, native 73.4 → 68.3 ms (the "native" one also drops: its
+exciters were already graphs). With a less noisy stopwatch,
+`perf stat` over 60 s of WECC 240: graph 1 024 M cycles versus
+942 M for the native one (+8.7 %, before +21 %), L2 misses 28.8 M
+versus 18.2 M (before 56.5 M). The cases are generated with
 `tools/tds_bench/make_ieeeg1_engine_cases.py`.
 
-### 10.3 SEN con una mezcla sintética de controladores
+### 10.3 SEN with a synthetic controller mix
 
-No existe todavía un caso del SEN con sus controladores (el censo de
-Infotécnica tiene familias y parámetros parciales, no un dyn). Para
-medir el motor a escala SEN se armó un caso **sintético, sólo para
-medir tiempos, que no son datos del SEN**: la red y las 119 máquinas
-de cenp8 (§2.4) con, en cada GENROU / GENSAL, los mismos parámetros
-genéricos de los casos de validación: ESST4B (`openipsl_esst4b`, grafo),
-PSS2A (`psse_pss2a`, grafo) e IEEEG1 (el de las pruebas, nativo o
-grafo). Generador: `tools/tds_bench/make_sen_controller_cases.py`
-(escribe un README con esa advertencia junto a los dyn). Inicializa y
-corre los 10 s plano y la falla de 100 ms en la barra 2240.
+There is not yet a SEN case with its controllers (the Infotécnica
+census has families and partial parameters, not a dyn). To
+measure the engine at SEN scale a **synthetic case was built, only
+for measuring times; it is not SEN data**: the network and the 119
+machines of cenp8 (§2.4) with, on each GENROU / GENSAL, the same
+generic parameters as the validation cases: ESST4B (`openipsl_esst4b`,
+graph), PSS2A (`psse_pss2a`, graph) and IEEEG1 (the one from the tests,
+native or graph). Generator: `tools/tds_bench/make_sen_controller_cases.py`
+(writes a README with that warning next to the dyn files). It
+initializes and runs the 10 s flat run and the 100 ms fault at bus 2240.
 
-PSS2A: por omisión el registro de `psse_pss2a` con adelantos-atrasos
-T1 = T3 = 0.15 s, T2 = T4 = 0.05 s (ganancia de alta frecuencia 18 con
-KS1 = 2). T1 = T3 = 0.15 s es el valor de ejemplo de IEEE 421.5 que
-OpenIPSL usa por omisión en su PSS2A (allí T2 = T4 = 0.025 s, "not
-representative, need to be tuned"); 0.05 s reduce esa razón
-adelanto/atraso a 3, dentro de la dispersión del censo de PSS2A de WECC
-(razón media ~6.4, T. Overbye, TAMU ECEN 667). `--pss2a-set aggressive`
-conserva los adelantos-atrasos del caso de validación (0.59451 /
-0.0447 s, ganancia ~354): el PSS2A golpea su límite de salida en cada
-oscilación tras la falla (478 cruces, 3 103 pasos BDF, 16 s de
-integración) y la falla mide eventos y LU, no el motor.
+PSS2A: by default the `psse_pss2a` record with lead-lags
+T1 = T3 = 0.15 s, T2 = T4 = 0.05 s (high-frequency gain 18 with
+KS1 = 2). T1 = T3 = 0.15 s is the IEEE 421.5 example value that
+OpenIPSL uses by default in its PSS2A (there T2 = T4 = 0.025 s, "not
+representative, need to be tuned"); 0.05 s reduces that lead/lag ratio
+to 3, within the spread of the WECC PSS2A census
+(mean ratio ~6.4, T. Overbye, TAMU ECEN 667). `--pss2a-set aggressive`
+keeps the lead-lags of the validation case (0.59451 /
+0.0447 s, gain ~354): the PSS2A hits its output limit on every
+oscillation after the fault (478 crossings, 3 103 BDF steps, 16 s of
+integration) and the fault measures events and LU, not the engine.
 
-Integración en ms (mediana; plano 5 repeticiones, falla 3), base
-456459e frente a la versión nueva, release g++-15, núcleo 37.
-La carga del nodo subió de 40 a 108 durante la tanda: los absolutos
-son ruidosos, las razones dentro de cada fila valen más.
+Integration in ms (median; flat 5 repetitions, fault 3), base
+456459e versus the new version, release g++-15, core 37.
+The node load rose from 40 to 108 during the batch: the absolute values
+are noisy, the ratios within each row are worth more.
 
-| Variante | Plano antes | Plano ahora | Falla antes | Falla ahora |
+| Variant | Flat before | Flat now | Fault before | Fault now |
 |---|---|---|---|---|
-| sólo máquinas | 313 | 310 | 999 | 967 |
-| + ESST4B (grafo) | 1 081 | 512 | 4 909 | 2 572 |
-| + ESST4B + PSS2A (grafos) | 1 368 | 703 | 6 203 | 3 649 |
-| + IEEEG1 nativo | 326 | 335 | 1 070 | 1 144 |
-| + IEEEG1 grafo | 413 | 342 | 1 349 | 1 083 |
-| ESST4B + PSS2A + IEEEG1 nativo | 1 341 | 716 | 7 274 | 4 421 |
-| ESST4B + PSS2A + IEEEG1 grafo | 1 401 | 709 | 7 928 | 4 874 |
+| machines only | 313 | 310 | 999 | 967 |
+| + ESST4B (graph) | 1 081 | 512 | 4 909 | 2 572 |
+| + ESST4B + PSS2A (graphs) | 1 368 | 703 | 6 203 | 3 649 |
+| + IEEEG1 native | 326 | 335 | 1 070 | 1 144 |
+| + IEEEG1 graph | 413 | 342 | 1 349 | 1 083 |
+| ESST4B + PSS2A + IEEEG1 native | 1 341 | 716 | 7 274 | 4 421 |
+| ESST4B + PSS2A + IEEEG1 graph | 1 401 | 709 | 7 928 | 4 874 |
 
-Por tipo de controlador (ahora, plano, sobre "sólo máquinas"): ESST4B
-+202 ms, PSS2A +191 ms, IEEEG1 grafo +32 ms frente a +25 ms nativo.
-Con los tres controladores, grafo y nativo quedan dentro del ruido en
-plano (709 frente a 716 ms) y +10 % en la falla (mínimos 4 466 frente a
-4 099 ms). Con el PSS2A moderado la falla con PSS2A pasa de 16.3 s
-(conjunto agresivo) a 3.6 s. Las trayectorias nuevas son idénticas
-byte a byte a las de la base en las 14 variantes, y nativo = grafo.
+Per controller type (now, flat, over "machines only"): ESST4B
++202 ms, PSS2A +191 ms, IEEEG1 graph +32 ms versus +25 ms native.
+With the three controllers, graph and native stay within the noise on
+the flat run (709 versus 716 ms) and +10 % on the fault (minimums 4 466
+versus 4 099 ms). With the moderate PSS2A the fault with PSS2A goes from
+16.3 s (aggressive set) to 3.6 s. The new trajectories are byte-for-byte
+identical to those of the base in the 14 variants, and native = graph.
 
-### 10.4 Salida: formato y señales
+### 10.4 Output: format and signals
 
-La escritura de la trayectoria (CSV de t y todas las incógnitas: 1 001
-filas × 11 933 columnas, 234 MB) costaba ~4 s, casi tanto como la
-integración. Dos opciones nuevas, CSV sigue por omisión:
+Writing the trajectory (CSV of t and all unknowns: 1 001
+rows × 11 933 columns, 234 MB) cost ~4 s, almost as much as the
+integration. Two new options, CSV stays the default:
 
-- `--out-format parquet`: la misma tabla con el escritor Parquet
-  atómico de gtopt (zstd, sin diccionarios).
-- `--out-signals standard`: V [p.u.] y θ [°] de cada barra, δ, Δω, Pe y
-  Qe [p.u., base de la máquina] de cada máquina y las salidas de cada
-  controlador; también una lista `a,b,...` de incógnitas o señales
-  derivadas (`<barra>.vm`, `<barra>.va`, `<máquina>.pe`, `.qe`).
+- `--out-format parquet`: the same table with gtopt's atomic Parquet
+  writer (zstd, no dictionaries).
+- `--out-signals standard`: V [p.u.] and θ [°] of each bus, δ, Δω, Pe
+  and Qe [p.u., machine base] of each machine and the outputs of each
+  controller; also a list `a,b,...` of unknowns or derived signals
+  (`<barra>.vm`, `<barra>.va`, `<máquina>.pe`, `.qe`).
 
-SEN sintético, falla, escritura a disco local (fase `write`, 3
-repeticiones; ep = ESST4B + PSS2A, epg = + IEEEG1 grafo):
+Synthetic SEN, fault, writing to local disk (`write` phase, 3
+repetitions; ep = ESST4B + PSS2A, epg = + IEEEG1 graph):
 
-| Variante | CSV todas | CSV estándar | Parquet todas | Parquet estándar |
+| Variant | CSV all | CSV standard | Parquet all | Parquet standard |
 |---|---|---|---|---|
 | ep | 3.5–4.1 s, 234 MB | 3.1–3.6 s, 161 MB | 1.07–1.23 s, 85 MB | 0.97–1.12 s, 61 MB |
 | epg | 4.4–5.6 s, 251 MB | 3.1–3.6 s, 165 MB | 1.09–1.19 s, 91 MB | 1.05–1.12 s, 61 MB |
 
-Parquet escribe ~3.5 veces más rápido y ocupa ~2.7 veces menos. El
-conjunto estándar sigue grande en el SEN porque lo dominan las 2 913
-barras (V y θ de cada una). Prueba: CSV y Parquet devuelven los mismos
-números de doble precisión, todas y estándar
+Parquet writes ~3.5 times faster and takes ~2.7 times less space. The
+standard set is still large on the SEN because it is dominated by the
+2 913 buses (V and θ of each). Test: CSV and Parquet return the same
+double-precision numbers, all and standard
 (`test_trajectory_output.cpp`).
 
-### 10.5 PI deslizando en su límite (`--pi-sliding`)
+### 10.5 PI sliding on its limit (`--pi-sliding`)
 
-En el ESST4B el PI interno (VM) se libera estando retenido: con x
-congelado la parte proporcional lleva v dentro del límite, pero la
-dinámica libre (x' = ki·u) lo empuja de vuelta. Las raíces alternan
-retenido / libre a intervalos que se achican geométricamente (en el SEN
-sintético, ESST4B 34–36: 2.25e-7 → 2.3e-10 s). Con
-`--pi-sliding 1` (`BuildOptions::pi_sliding`, por omisión apagado) esa
-liberación pasa a un modo deslizante: la salida queda en el límite y x
-lo sigue (x' = (lím − kp·u − x) / 1e-4 s), la solución de Filippov sobre
-v = lím; termina cuando v vuelve a pasar el límite (retenido) o cuando
-la dinámica libre apunta hacia adentro (libre).
+In the ESST4B the internal PI (VM) is released while held: with x
+frozen the proportional part brings v inside the limit, but the
+free dynamics (x' = ki·u) push it back. The roots alternate
+held / free at geometrically shrinking intervals (in the synthetic
+SEN, ESST4B 34–36: 2.25e-7 → 2.3e-10 s). With
+`--pi-sliding 1` (`BuildOptions::pi_sliding`, off by default) that
+release becomes a sliding mode: the output stays on the limit and x
+follows it (x' = (lim − kp·u − x) / 1e-4 s), the Filippov solution on
+v = lim; it ends when v crosses the limit again (held) or when
+the free dynamics point inwards (free).
 
-- SMIB ESST4B de OpenIPSL con VMMAX 0.6 / 0.5 / 0.45 p.u.: cruces
-  10/12/15 → 4/7/7, duplicados 7/8/11 → 0/1/2; error de Efd con rtol
-  1e-4 frente a una referencia con rtol 1e-9: 6.20e-4 / 2.17e-4 /
-  3.31e-4 → 6.23e-4 / 2.22e-4 / 3.32e-4 p.u.; las dos referencias
-  finas (apagado, encendido) coinciden en ≤ 1e-6 p.u.
-- Los 15 casos × 2 solvers de `bitident_cases.sh`: idénticos byte a
-  byte con la opción encendida (ningún PI se libera retenido).
-- SEN sintético ESST4B + PSS2A, falla: pasos 353 → 346, cruces 10 → 4;
-  diferencia máxima 4.08e-2 p.u. en Efd (ESST4B 35) en el tramo
-  deslizante.
+- OpenIPSL SMIB ESST4B with VMMAX 0.6 / 0.5 / 0.45 p.u.: crossings
+  10/12/15 → 4/7/7, duplicates 7/8/11 → 0/1/2; Efd error with rtol
+  1e-4 against a reference with rtol 1e-9: 6.20e-4 / 2.17e-4 /
+  3.31e-4 → 6.23e-4 / 2.22e-4 / 3.32e-4 p.u.; the two fine references
+  (off, on) agree within ≤ 1e-6 p.u.
+- The 15 cases × 2 solvers of `bitident_cases.sh`: byte-for-byte
+  identical with the option on (no PI is released while held).
+- Synthetic SEN ESST4B + PSS2A, fault: steps 353 → 346, crossings
+  10 → 4; maximum difference 4.08e-2 p.u. in Efd (ESST4B 35) in the
+  sliding segment.
 
-### 10.6 La grilla de salida no fuerza pasos
+### 10.6 The output grid does not force steps
 
-`--dt` no limita el paso: BDF y trapecio avanzan hasta el próximo
-evento y las muestras salen del polinomio interpolante del paso
-(`DaeSolverBackend::interpolate`). En el SMIB ESST4B y en IEEE 14 con
-REGC_A (2.05 s, rtol 1e-8), con dt = 1e-2, 1e-3 y 1e-5 s los pasos son
-idénticos (BDF 93 y 487, trapecio 20 500 y 20 504). Lo que crece con
-dt chico es el trabajo por muestra: la proyección algebraica de cada
-muestra (`--consistent-output 1`, por omisión; IEEE 14 REGC_A con
-dt 1e-5: 119 412 iteraciones de Newton, integración 0.92 s frente a
-0.12 s sin ella) y la escritura (205 001 filas: 3.5 s). La fase
-"integrate" incluye la proyección de las muestras. Las muestras de dt
-1e-3 y de dt 1e-5 en los mismos instantes coinciden en ≤ 1.4e-11 p.u.
+`--dt` does not limit the step: BDF and trapezoidal advance up to the
+next event and the samples come from the step's interpolating polynomial
+(`DaeSolverBackend::interpolate`). In the SMIB ESST4B and in IEEE 14 with
+REGC_A (2.05 s, rtol 1e-8), with dt = 1e-2, 1e-3 and 1e-5 s the steps
+are identical (BDF 93 and 487, trapezoidal 20 500 and 20 504). What grows
+with a small dt is the work per sample: the algebraic projection of each
+sample (`--consistent-output 1`, default; IEEE 14 REGC_A with
+dt 1e-5: 119 412 Newton iterations, integration 0.92 s versus
+0.12 s without it) and the writing (205 001 rows: 3.5 s). The
+"integrate" phase includes the projection of the samples. The samples of
+dt 1e-3 and of dt 1e-5 at the same instants agree within
+≤ 1.4e-11 p.u.

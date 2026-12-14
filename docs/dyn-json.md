@@ -1,507 +1,495 @@
-# Side-car `*.dyn.json` — esquema versión 2
+English | [Español](dyn-json.es.md)
 
-Contrato único entre gtopt-dynamics (contratos daw_json_link en
-`include/gtopt_stability/json/json_dynamic.hpp`, la referencia) y los
-importadores de gtopt (`pf2gtopt` desde DGS, `psse2gtopt` desde
-`.raw`/`.dyr`; espejo Python en `scripts/gtopt_shared/dyn_schema.py`).
-El análisis es estricto (`StrictParsePolicy`, mapeo exacto): un miembro
-desconocido o mal escrito es un error, nunca se ignora.
+# Side-car `*.dyn.json` — schema version 2
 
-## Reglas
+Single contract between gtopt-dynamics (daw_json_link contracts in
+`include/gtopt_stability/json/json_dynamic.hpp`, the reference) and the gtopt
+importers (`pf2gtopt` from DGS, `psse2gtopt` from `.raw`/`.dyr`; Python
+mirror in `scripts/gtopt_shared/dyn_schema.py`). Parsing is strict
+(`StrictParsePolicy`, exact mapping): an unknown or misspelled member is an
+error, never ignored.
 
-- Un arreglo por modelo (`<modelo>_array`), un registro por equipo.
-- Cada registro apunta por `uid` al elemento estático que anima:
-  `generator` (máquinas, excitatrices, reguladores, PSS) o `demand`
-  (cargas ZIP) del caso de red y del planning de gtopt.
-- Nombres de parámetro = nombres PSS/E en minúsculas, en el **orden de
-  los CON** del manual de modelos de PSS/E (el `.dyr` se mapea 1:1, ida
-  y vuelta).  Las ICON enteras (`ics`, `ib`, `uel`, `m`, `n`, ...) van
-  como enteros.  Un CON que en PSS/E es un cociente se llama `a_b`
-  (`ta_tb` = TA/TB de SEXS; `k_t`, `t1_t3`, `t2_t4` de STAB1).
-- Unidades: reactancias y resistencias en p.u. de la base de la máquina
-  `mbase` [MVA] (por defecto la base del sistema); constantes de tiempo
-  en s; H en s (MW·s/MVA en `mbase`); D en p.u.; ángulos en grados
-  (`thetap`); límites en p.u.; potencias de gobernadores en p.u. de
-  `mbase`.  Tasas (`velm`) en p.u./s.
-- Opcionales (`null` u omitidos) toman el valor por defecto PSS/E que
-  documenta `dynamic.hpp` (límites ±99 = sin límite, ganancias 0).
+## Rules
 
-## Miembros de primer nivel
+- One array per model (`<model>_array`), one record per device.
+- Each record points by `uid` to the static element it animates:
+  `generator` (machines, exciters, governors, PSS) or `demand` (ZIP loads)
+  of the gtopt network case and planning.
+- Parameter names = PSS/E names in lowercase, in the **CON order** of the
+  PSS/E model library manual (the `.dyr` maps 1:1, round trip).  The
+  integer ICONs (`ics`, `ib`, `uel`, `m`, `n`, ...) are written as
+  integers.  A CON that is a ratio in PSS/E is named `a_b` (`ta_tb` = TA/TB
+  of SEXS; `k_t`, `t1_t3`, `t2_t4` of STAB1).
+- Units: reactances and resistances in p.u. on the machine base `mbase`
+  [MVA] (by default the system base); time constants in s; H in s
+  (MW·s/MVA on `mbase`); D in p.u.; angles in degrees (`thetap`); limits in
+  p.u.; governor powers in p.u. of `mbase`.  Rates (`velm`) in p.u./s.
+- Optional members (`null` or omitted) take the PSS/E default value
+  documented in `dynamic.hpp` (limits ±99 = no limit, gains 0).
 
-| Miembro | Tipo | Contenido |
+## Top-level members
+
+| Member | Type | Content |
 |---|---|---|
-| `version` | entero | 2 (ausente = 1, los casos F0) |
-| `source` | objeto | `format` ("PowerFactory DGS", "PSS/E dyr"), `version`, `file` |
-| `planning` | texto | planning de gtopt con los mismos uid |
-| `network` | texto | caso de red de estabilidad (`NetworkCase`) |
-| `options` | objeto | `frequency_reference` ("synchronous" / "coi"), `unmodeled_generator` |
-| `<modelo>_array` | arreglos | ver tabla |
-| `event_array` | arreglo | perturbaciones programadas |
-| `provenance_array` | arreglo | origen de cada registro: `array`, `uid`, `block`, `frame`, `notes`, `fallback_params`, `fallback_source` |
-| `unmapped_array` | arreglo | modelos de la fuente no convertidos: `block`, `frame`, `reason`, `count`, `units` (informativo) |
-| `network_repair_array` | arreglo | reparaciones de datos del caso de red: `element` (line/bus/generator/demand), `uid`, `name`, `kind` (`z_floor`, `outside_island`, `missing_impedance_tie`, ...), `detail` (informativo; ninguna reparación es silenciosa) |
+| `version` | integer | 2 (absent = 1, the F0 cases) |
+| `source` | object | `format` ("PowerFactory DGS", "PSS/E dyr"), `version`, `file` |
+| `planning` | text | gtopt planning with the same uids |
+| `network` | text | stability network case (`NetworkCase`) |
+| `options` | object | `frequency_reference` ("synchronous" / "coi"), `unmodeled_generator` |
+| `<model>_array` | arrays | see table |
+| `event_array` | array | scheduled disturbances |
+| `provenance_array` | array | origin of each record: `array`, `uid`, `block`, `frame`, `notes`, `fallback_params`, `fallback_source` |
+| `unmapped_array` | array | source models not converted: `block`, `frame`, `reason`, `count`, `units` (informational) |
+| `network_repair_array` | array | data repairs of the network case: `element` (line/bus/generator/demand), `uid`, `name`, `kind` (`z_floor`, `outside_island`, `missing_impedance_tie`, ...), `detail` (informational; no repair is silent) |
 
-`options.unmodeled_generator`: un generador sin máquina (salvo la
-barra libre, que es barra infinita) es un error (`"error"`, por
-defecto) o una inyección fija en su valor de flujo de carga
-(`"constant_power"`, `"constant_current"`, `"constant_impedance"`).
-Los importadores escriben la política elegida y la lista de unidades
-afectadas queda en su reporte.
+`options.unmodeled_generator`: a generator without a machine (except the
+slack bus, which is an infinite bus) is an error (`"error"`, the default)
+or a fixed injection at its power-flow value (`"constant_power"`,
+`"constant_current"`, `"constant_impedance"`).  The importers write the
+chosen policy and the list of affected units goes into their report.
 
-Una inyección `constant_power` fija P **y** Q: la unidad, que en el
-flujo de carga regulaba tensión (PV), no da soporte de tensión en la
-simulación.  Con máquinas sin AVR el punto de operación puede ser
-estáticamente inestable: en el SEN del CEN (65 % de la generación sin
-modelo) la matriz de estado tiene un autovalor real +1,28 1/s (modo
-casi rígido acoplado a |V|), que desaparece con `constant_current` o
-`constant_impedance`.  `validate_case` avisa
-(`share.unmodeled_constant_power`) cuando las unidades sin modelo
-superan el 20 % de los MW programados con `constant_power`; mientras no
-existan modelos de inversor (REGC_A) para ellas conviene
-`constant_current`.  El modo angular común sigue neutro (autovalor 0)
-con cualquier política: lo fija `test_rotation_invariance.cpp` para
-todo dispositivo.
+A `constant_power` injection fixes P **and** Q: the unit, which regulated
+voltage in the power flow (PV), gives no voltage support in the
+simulation.  With machines without AVR the operating point can be
+statically unstable: in the CEN's SEN (65 % of the generation without a
+model) the state matrix has a real eigenvalue +1.28 1/s (a nearly rigid
+mode coupled to |V|), which disappears with `constant_current` or
+`constant_impedance`.  `validate_case` warns
+(`share.unmodeled_constant_power`) when the unmodeled units exceed 20 % of
+the scheduled MW with `constant_power`; as long as there are no inverter
+models (REGC_A) for them, `constant_current` is advisable.  The common
+angular mode stays neutral (eigenvalue 0) under any policy: this is pinned
+by `test_rotation_invariance.cpp` for every device.
 
-`fallback_params` lista los parámetros que **no** vienen de la fuente
-primaria (DGS / dyr) sino de `fallback_source` (ficha de Infotécnica
-del CEN, literatura): quedan marcados, nunca mezclados en silencio.
+`fallback_params` lists the parameters that do **not** come from the
+primary source (DGS / dyr) but from `fallback_source` (CEN Infotécnica
+data sheet, literature): they are flagged, never silently mixed in.
 
-## Modelos
+## Models
 
-| Arreglo | Modelo PSS/E | Parámetros (orden CON) |
+| Array | PSS/E model | Parameters (CON order) |
 |---|---|---|
 | `gencls_array` | GENCLS | `h d` (+ `mbase ra xdp swing`) |
 | `genrou_array` | GENROU | `td0p td0pp tq0p tq0pp h d xd xq xdp xqp xdpp xl s10 s12` (+ `mbase ra swing`) |
 | `gensal_array` | GENSAL | `td0p td0pp tq0pp h d xd xq xdp xdpp xl s10 s12` (+ `mbase ra swing`) |
-| `sixth_array` | (TOPS / PowerFactory 6º orden) | `h d xd xq xdp xqp xdpp td0p tq0p td0pp tq0pp` |
+| `sixth_array` | (TOPS / PowerFactory 6th order) | `h d xd xq xdp xqp xdpp td0p tq0p td0pp tq0pp` |
 | `regca_array` | REGCA1 (WECC REGC_A) | ICON `lvplsw`; `tg rrpwr brkpt zerox lvpl1 volim lvpnt1 lvpnt0 iolim tfltr khv iqrmax iqrmin accel` (+ `mbase`) |
 | `reeca_array` | REECA1 (WECC REEC_A) | ICON `pfflag vflag qflag pflag pqflag`; `vdip vup trv dbd1 dbd2 kqv iqh1 iql1 vref0 iqfrz thld thld2 tp qmax qmin vmax vmin kqp kqi kvp kvi vref1 tiq dpmax dpmin pmax pmin imax tpord vq1..vq4 iq1..iq4 vp1..vp4 ip1..ip4` (+ `tpfilt t_track exit_hyst rate_convention`) |
 | `reecb_array` | REECB1 (WECC REEC_B) | ICON `pfflag vflag qflag pqflag`; `vdip vup trv dbd1 dbd2 kqv iqh1 iql1 vref0 tp qmax qmin vmax vmin kqp kqi kvp kvi tiq dpmax dpmin pmax pmin imax tpord` (+ `tpfilt t_track exit_hyst rate_convention`) |
 | `repca_array` | REPCA1 (WECC REPC_A) | `generator`, `reec` [uids], `share` equal / init, `busr`, `line`, `line_end`; ICON `vcflag refflag fflag`; `tfltr kp ki tft tfv vfrz rc xc kc emax emin dbd1 dbd2 qmax qmin kpg kig tp fdbd1 fdbd2 femax femin pmax pmin tg ddn dup vref` (+ `tf_meter t_track exit_hyst`) |
 | `sexs_array` | SEXS | `ta_tb tb k te emin emax` |
-| `ieeet1_array` | IEEET1 | `tr ka ta vrmax vrmin ke te kf tf switch e1 se1 e2 se2`; o `sat_a sat_b` (SE = A·e^(B·Efd), `avr_IEEET1S` de PowerFactory) |
+| `ieeet1_array` | IEEET1 | `tr ka ta vrmax vrmin ke te kf tf switch e1 se1 e2 se2`; or `sat_a sat_b` (SE = A·e^(B·Efd), PowerFactory's `avr_IEEET1S`) |
 | `esst1a_array` | ESST1A | ICON `uel vos`; `tr vimax vimin tc tb tc1 tb1 ka ta vamax vamin vrmax vrmin kc kf tf klr ilr` |
 | `esst4b_array` | ESST4B | `tr kpr kir vrmax vrmin ta kpm kim vmmax vmmin kg kp ki vbmax kc xl thetap` |
 | `esac7b_array` | ESAC7B | `tr kpr kir kdr tdr vrmax vrmin kpa kia vamax vamin kp kl te kc kd ke kf1 kf2 kf3 tf3 vemin vfemax e1 se1 e2 se2` |
 | `tgov1_array` | TGOV1 | `r t1 vmax vmin t2 t3 dt` |
-| `hygov_array` | HYGOV | `r_perm r_temp tr tf tg velm gmax gmin tw at dturb qnl` (R y r de PSS/E) |
-| `ggov1_array` | GGOV1 | ICON `rselect flag`; `r tpelec maxerr minerr kpgov kigov kdgov tdgov vmax vmin tact kturb wfnl tb tc teng tfload kpload kiload ldref dm ropen rclose kimw aset ka ta trate db tsa tsb rup rdown delt`; opción `load_limiter` (`pss_e` \| `nonwindup`) |
-| `pidgov_array` | PIDGOV | ICON `feedback_flag` (0 Pe, 1 compuerta); `rperm treg kp ki kd ta tb dturb g0 g1 p1 g2 p2 p3 gmax gmin atw tw velmax velmin` |
+| `hygov_array` | HYGOV | `r_perm r_temp tr tf tg velm gmax gmin tw at dturb qnl` (PSS/E's R and r) |
+| `ggov1_array` | GGOV1 | ICON `rselect flag`; `r tpelec maxerr minerr kpgov kigov kdgov tdgov vmax vmin tact kturb wfnl tb tc teng tfload kpload kiload ldref dm ropen rclose kimw aset ka ta trate db tsa tsb rup rdown delt`; option `load_limiter` (`pss_e` \| `nonwindup`) |
+| `pidgov_array` | PIDGOV | ICON `feedback_flag` (0 Pe, 1 gate); `rperm treg kp ki kd ta tb dturb g0 g1 p1 g2 p2 p3 gmax gmin atw tw velmax velmin` |
 | `ieeeg1_array` | IEEEG1 | ICON `ibus2 im2`; `k t1 t2 t3 uo uc pmax pmin t4 k1 k2 t5 k3 k4 t6 k5 k6 t7 k7 k8` |
-| `tgov5_array` | TGOV5 | `k t1 t2 t3 uo uc vmax vmin t4 k1 k2 t5 k3 k4 t6 k5 k6 t7 k7 k8 k9 k10 k11 k12 k13 k14 rmax rmin lmax lmin c1 c2 c3 b cb ki ti tr tr1 cmax cmin td tf tw tmw kl kmw dpe` (CON de PSS/E, base de máquina) |
+| `tgov5_array` | TGOV5 | `k t1 t2 t3 uo uc vmax vmin t4 k1 k2 t5 k3 k4 t6 k5 k6 t7 k7 k8 k9 k10 k11 k12 k13 k14 rmax rmin lmax lmin c1 c2 c3 b cb ki ti tr tr1 cmax cmin td tf tw tmw kl kmw dpe` (PSS/E CONs, machine base) |
 | `stab1_array` | STAB1 | `k_t t t1_t3 t3 t2_t4 t4 hlim` |
 | `ieeest_array` | IEEEST | ICON `ics ib`; `a1 … a6 t1 … t6 ks lsmax lsmin vcu vcl` |
 | `pss1a_array` | PSS1A | ICON `ics ib`; `a1 a2 t1 … t6 ks vstmax vstmin vcu vcl` |
 | `pss2a_array` | PSS2A, PSS2B | ICON `ics1 ib1 ics2 ib2 m n`; `tw1 tw2 t6 tw3 tw4 t7 ks2 ks3 t8 t9 ks1 t1 t2 t3 t4 vstmax vstmin`; PSS2B: `t10 t11 vsi1max vsi1min vsi2max vsi2min` |
 | `zip_load_array` | — | `demand pz pi pp qz qi qp` |
-| `exp_load_array` | — (PowerFactory carga general, PSAT/ANDES FLoad) | `demand np nq`; opcionales `kpf kqf frequency_form tf vlow` |
-| `csvgn1_array` | CSVGN1 (compensador estático, SVC) | `generator k t1 t2 t3 t4 t5 rmin vmax vmin cbase`; opcional `mbase` (Mvar del reactor; por omisión la base del sistema) |
-| `cim5_array` | CIM5 (PSAT/ANDES Motor5, Motor3) | `demand ra xa xm r1 x1 h`; opcionales `it r2 x2 mbase pmult d c1 c2 c3` (sin modelar, aviso: `e1 se1 e2 se2 vi ti tb tnom`) |
+| `exp_load_array` | — (PowerFactory general load, PSAT/ANDES FLoad) | `demand np nq`; optional `kpf kqf frequency_form tf vlow` |
+| `csvgn1_array` | CSVGN1 (static var compensator, SVC) | `generator k t1 t2 t3 t4 t5 rmin vmax vmin cbase`; optional `mbase` (Mvar of the reactor; by default the system base) |
+| `cim5_array` | CIM5 (PSAT/ANDES Motor5, Motor3) | `demand ra xa xm r1 x1 h`; optional `it r2 x2 mbase pmult d c1 c2 c3` (not modeled, warning: `e1 se1 e2 se2 vi ti tb tnom`) |
 
-**IEEEG1** (regulador de turbina de vapor IEEE tipo 1 de PSS/E,
-dispositivo propio): adelanto-atraso `k`·(1 + `t2` s)/(1 + `t1` s) de
-Δω, servo de válvula 1/`t3` con límites de tasa `uc`/`uo` y de posición
-`pmin`/`pmax` (sin windup), cuatro atrasos `t4`…`t7` en cascada (T = 0:
-pasa la entrada) y Pm = `k1` y4 + `k3` y5 + `k5` y6 + `k7` y7.  La
-segunda máquina (`ibus2`, `im2`) no se modela: `k2`/`k4`/`k6`/`k8` se
-descartan con un aviso.  Inicialización: válvula x0 = Pm0/(`k1` + `k3` +
-`k5` + `k7`), Pref = x0.  ANDES normaliza los K por su suma total
-(K1…K8); coincide con PSS/E cuando esa suma es 1 (así en WECC 179).
-ANDES 2.0 lleva `k`, `pmax` y `pmin` a la base del sistema pero no los
-límites de tasa `uo`/`uc`, que quedan en p.u./s del sistema (en PSS/E,
-de la máquina).  Con esa convención emulada (`uo`, `uc` × S_base/`mbase`)
-el caso WECC 179 con sus 29 IEEEG1 coincide con ANDES en 3.3e-4 rad
-(ángulos relativos) y 1.4e-6 p.u. (Δω); con la de PSS/E difiere en
-0.14 rad (`cases/andes_wecc179`).
+**IEEEG1** (PSS/E IEEE type 1 steam turbine governor, native device):
+lead-lag `k`·(1 + `t2` s)/(1 + `t1` s) of Δω, valve servo 1/`t3` with rate
+limits `uc`/`uo` and position limits `pmin`/`pmax` (non-windup), four
+cascaded lags `t4`…`t7` (T = 0: passes the input through) and Pm = `k1` y4
++ `k3` y5 + `k5` y6 + `k7` y7.  The second machine (`ibus2`, `im2`) is not
+modeled: `k2`/`k4`/`k6`/`k8` are discarded with a warning.
+Initialization: valve x0 = Pm0/(`k1` + `k3` + `k5` + `k7`), Pref = x0.
+ANDES normalizes the K by their total sum (K1…K8); it matches PSS/E when
+that sum is 1 (as in WECC 179).  ANDES 2.0 converts `k`, `pmax` and `pmin`
+to the system base but not the rate limits `uo`/`uc`, which stay in
+system p.u./s (in PSS/E, machine p.u./s).  With that convention emulated
+(`uo`, `uc` × S_base/`mbase`) the WECC 179 case with its 29 IEEEG1 matches
+ANDES within 3.3e-4 rad (relative angles) and 1.4e-6 p.u. (Δω); with the
+PSS/E convention it differs by 0.14 rad (`cases/andes_wecc179`).
 
-**HYGOV** (regulador de turbina hidráulica de PSS/E; misma estructura
-que el HYGOV de OpenIPSL, verificado contra PSS/E): e = nref − Δω − R·c,
-filtro `tf`, PI (1 + `tr`·s)/(`r_temp`·`tr`·s) cuya tasa limita `velm`
-y cuya salida c (compuerta deseada) acotan `gmin`/`gmax` (sin windup),
-servo `tg` → apertura g, columna de agua `tw`·q' = 1 − (q/g)², y
-Pm = `at`·(q/g)²·(q − `qnl`) − `dturb`·Δω·g en p.u. de `mbase`.  Se
-inicializa desde Pm0 con h = 1: q0 = g0 = c0 = Pm0/`at` + `qnl`,
-nref = R·c0.  Estados `<nombre>.x`, `.c`, `.g`, `.q` y la salida `.pm`.
-Validado contra los resultados de PSS/E del test 31 de
+**HYGOV** (PSS/E hydro turbine governor; same structure as OpenIPSL's
+HYGOV, verified against PSS/E): e = nref − Δω − R·c, filter `tf`, PI
+(1 + `tr`·s)/(`r_temp`·`tr`·s) whose rate is limited by `velm` and whose
+output c (desired gate) is bounded by `gmin`/`gmax` (non-windup), servo
+`tg` → gate opening g, water column `tw`·q' = 1 − (q/g)², and
+Pm = `at`·(q/g)²·(q − `qnl`) − `dturb`·Δω·g in p.u. of `mbase`.  It is
+initialized from Pm0 with h = 1: q0 = g0 = c0 = Pm0/`at` + `qnl`,
+nref = R·c0.  States `<name>.x`, `.c`, `.g`, `.q` and the output `.pm`.
+Validated against the PSS/E results of test 31 of
 PowerSimulationsDynamics (`cases/psse_hygov`).  ANDES 2.0 (`HYGOV`)
-difiere: su integrador tiene ganancia 1 en vez de 1/(r·Tr); en WECC 240
-(`cases/psid_wecc240`, 25 HYGOV) el efecto del HYGOV sobre los ángulos
-difiere de ANDES en 0.57° como máximo.
+differs: its integrator has gain 1 instead of 1/(r·Tr); in WECC 240
+(`cases/psid_wecc240`, 25 HYGOV) the effect of HYGOV on the angles differs
+from ANDES by at most 0.57°.
 
-**IEEEST** (estabilizador IEEE de PSS/E, declarado como grafo de bloques):
-entrada según `ics` (1 velocidad, 2 desviación de frecuencia de la barra
-—el medidor compartido, filtro 0.02 s—, 3 potencia eléctrica, 4 potencia
-acelerante, 5 tensión del borne; 6, dV/dt, no se modela; `ib` remoto
-tampoco), filtro (1 + `a5` s + `a6` s²)/((1 + `a1` s + `a2` s²)(1 + `a3`
-s + `a4` s²)) en dos bicuadráticas, adelanto-atraso (1 + `t1` s)(1 + `t3`
-s)/((1 + `t2` s)(1 + `t4` s)), lavado `ks`·`t5` s/(1 + `t6` s), límites
-`lsmin`/`lsmax` y corte a 0 cuando VCT > `vcu` o VCT < `vcl` (0: sin
-corte).  La salida entra a la VS del excitador.  El validador exige
-funciones de transferencia propias.  Validado contra PSS/E (test 30 de
-PowerSimulationsDynamics, con y sin filtro; `cases/psse_ieeest`).  ANDES 2.0
-difiere cuando `a4` = 0: anula toda la segunda bicuadrática (y = u),
-numerador 1 + `a5` s + `a6` s² incluido; con los datos de WECC 240
-(`a3` = `a4` = 0, `a5`, `a6` ≠ 0) eso lleva la diferencia de ángulos a
-18° (2.4° con `a5` = `a6` = 0 en ambos; `cases/psid_wecc240`).
+**IEEEST** (PSS/E IEEE stabilizer, declared as a block graph): input
+according to `ics` (1 speed, 2 bus frequency deviation —the shared meter,
+0.02 s filter—, 3 electrical power, 4 accelerating power, 5 terminal
+voltage; 6, dV/dt, is not modeled; nor is remote `ib`), filter (1 + `a5`
+s + `a6` s²)/((1 + `a1` s + `a2` s²)(1 + `a3` s + `a4` s²)) as two
+biquads, lead-lag (1 + `t1` s)(1 + `t3` s)/((1 + `t2` s)(1 + `t4` s)),
+washout `ks`·`t5` s/(1 + `t6` s), limits `lsmin`/`lsmax` and cutoff to 0
+when VCT > `vcu` or VCT < `vcl` (0: no cutoff).  The output enters the
+exciter's VS.  The validator requires proper transfer functions.
+Validated against PSS/E (test 30 of PowerSimulationsDynamics, with and
+without filter; `cases/psse_ieeest`).  ANDES 2.0 differs when `a4` = 0: it
+cancels the whole second biquad (y = u), numerator 1 + `a5` s + `a6` s²
+included; with the WECC 240 data (`a3` = `a4` = 0, `a5`, `a6` ≠ 0) this
+brings the angle difference to 18° (2.4° with `a5` = `a6` = 0 in both;
+`cases/psid_wecc240`).
 
-**ESST4B** (excitatriz estática IEEE 421.5 ST4B de PSS/E, grafo de
-bloques): filtro `tr` de |Vt|, PI `kpr` + `kir`/s acotado a
-[`vrmin`, `vrmax`] (sin windup, 421.5 §E.7), atraso `ta`, lazo interno PI
-`kpm` + `kim`/s sobre (salida del atraso − `kg`·Efd) acotado a
-[`vmmin`, `vmmax`], y Efd = VM·VB con VB = min(VE·FEX(IN), `vbmax`),
-fuente compuesta VE = |`kp`·e^(j·`thetap`)·Vt + j(`ki` + `kp`·e^(j·`thetap`)·`xl`)·It|
-(Vt de la red, It en base de la máquina; `thetap` en grados) e
-IN = `kc`·IFD/VE.  FEX es la función de carga del rectificador de IEEE
-421.5-2016 (bloque `rectifier_fex`: 1 para IN ≤ 0, 0 desde IN ≥ 1 con un
-aviso una vez por dispositivo).  No se modelan la compuerta de valor
-bajo del OEL ni la entrada VUEL (sin modelos OEL/UEL aún).  Necesita
-una máquina con corriente de campo (GENROU, GENSAL, sexto orden; no
-GENCLS).  Validado contra el ESST4B de OpenIPSL (`PSSE.ES.ESST4B`,
-verificado contra PSS/E) en su SMIB de prueba, simulado con
-OpenModelica 1.27.1 (`cases/openipsl_esst4b`).  ANDES 2.0 (`ESST4B`)
-difiere: VE es un servicio sin derivada en el jacobiano, agrega un
-límite `VGMAX` al lazo `kg` y omite la compuerta OEL.
+**ESST4B** (PSS/E IEEE 421.5 ST4B static exciter, block graph): filter
+`tr` of |Vt|, PI `kpr` + `kir`/s bounded to [`vrmin`, `vrmax`]
+(non-windup, 421.5 §E.7), lag `ta`, inner PI loop `kpm` + `kim`/s on (lag
+output − `kg`·Efd) bounded to [`vmmin`, `vmmax`], and Efd = VM·VB with
+VB = min(VE·FEX(IN), `vbmax`), compound source
+VE = |`kp`·e^(j·`thetap`)·Vt + j(`ki` + `kp`·e^(j·`thetap`)·`xl`)·It|
+(Vt from the network, It on the machine base; `thetap` in degrees) and
+IN = `kc`·IFD/VE.  FEX is the rectifier loading function of IEEE
+421.5-2016 (block `rectifier_fex`: 1 for IN ≤ 0, 0 from IN ≥ 1 with a
+warning once per device).  The OEL low-value gate and the VUEL input are
+not modeled (no OEL/UEL models yet).  It needs a machine with field
+current (GENROU, GENSAL, sixth order; not GENCLS).  Validated against
+OpenIPSL's ESST4B (`PSSE.ES.ESST4B`, verified against PSS/E) in its test
+SMIB, simulated with OpenModelica 1.27.1 (`cases/openipsl_esst4b`).
+ANDES 2.0 (`ESST4B`) differs: VE is a service without a derivative in the
+Jacobian, it adds a `VGMAX` limit to the `kg` loop and omits the OEL gate.
 
-**PSS2A / PSS2B** (estabilizador de doble entrada IEEE 421.5, grafo de
-bloques; un PSS2B es un registro de `pss2a_array` con sus campos
-`t10 t11 vsi1max vsi1min vsi2max vsi2min`): entradas según `ics1` /
-`ics2` (códigos de IEEEST; `ib1`/`ib2` remotos no), límites de entrada
-del PSS2B, dos lavados sT/(1 + sT) por entrada (T = 0: se omiten),
-1/(1 + s`t6`) en la entrada 1 y `ks2`/(1 + s`t7`) en la 2; filtro de
-seguimiento de rampa [(1 + s`t8`)/(1 + s`t9`)^`m`]^`n` (`m`·`n` ≤ 8, en
-cuatro secciones de segundo orden) sobre entrada 1 + `ks3`·entrada 2,
-menos la entrada 2, `ks1`, adelantos-atrasos `t1`/`t2`, `t3`/`t4` y
-(PSS2B) `t10`/`t11`, límites `vstmin`/`vstmax`.  Validado contra los
-resultados de PSS/E de los tests 52 (PSS2A) y 53 (PSS2B) de
-PowerSimulationsDynamics (`cases/psse_pss2a`).  PSD difiere con
-`t7` = 0: reemplaza todo el bloque `ks2`/(1 + s`t7`) por 1 (su
-convención de bypass); aquí, como en el PSS2B de OpenIPSL verificado
-contra PSS/E, un atraso con T = 0 es la ganancia `ks2`.
+**PSS2A / PSS2B** (IEEE 421.5 dual-input stabilizer, block graph; a PSS2B
+is a `pss2a_array` record with its fields
+`t10 t11 vsi1max vsi1min vsi2max vsi2min`): inputs according to `ics1` /
+`ics2` (IEEEST codes; remote `ib1`/`ib2` not supported), PSS2B input
+limits, two washouts sT/(1 + sT) per input (T = 0: omitted), 1/(1 + s`t6`)
+on input 1 and `ks2`/(1 + s`t7`) on input 2; ramp-tracking filter
+[(1 + s`t8`)/(1 + s`t9`)^`m`]^`n` (`m`·`n` ≤ 8, in four second-order
+sections) on input 1 + `ks3`·input 2, minus input 2, `ks1`, lead-lags
+`t1`/`t2`, `t3`/`t4` and (PSS2B) `t10`/`t11`, limits `vstmin`/`vstmax`.
+Validated against the PSS/E results of tests 52 (PSS2A) and 53 (PSS2B) of
+PowerSimulationsDynamics (`cases/psse_pss2a`).  PSD differs with
+`t7` = 0: it replaces the whole `ks2`/(1 + s`t7`) block with 1 (its bypass
+convention); here, as in OpenIPSL's PSS2B verified against PSS/E, a lag
+with T = 0 is the gain `ks2`.
 
-**GENROU / GENSAL sin amortiguadores**: X'' = X' con T'' = 999 (o
-cualquier T'' > T') es la convención de PSS/E para "sin devanado
-amortiguador"; el estado del amortiguador queda desacoplado exactamente
-(sus pesos (X' − X'')/(X' − Xl)² y (X'' − Xl)/(X' − Xl) valen 0 y 1), y
-`--check` da un aviso `degenerate.damper` en vez del error `range.order`.
+**GENROU / GENSAL without dampers**: X'' = X' with T'' = 999 (or any
+T'' > T') is the PSS/E convention for "no damper winding"; the damper
+state is decoupled exactly (its weights (X' − X'')/(X' − Xl)² and
+(X'' − Xl)/(X' − Xl) are 0 and 1), and `--check` gives a
+`degenerate.damper` warning instead of the `range.order` error.
 
-**GGOV1** (regulador-turbina general de GE, PSS/E GGOV1; grafo de
-bloques): estatismo `r` sobre Pe filtrada (`rselect` 1), la salida FSR
-(−1) o la carrera de válvula (−2), o isócrono (0); PI de velocidad
-(FSRN), limitador de carga por temperatura de escape (FSRT), limitador
-de aceleración (FSRA), compuerta de mínimo, válvula con límites de
-velocidad `ropen`/`rclose` y posición `vmin`/`vmax`, turbina
-`kturb`·(Wf − `wfnl`), adelanto-atraso `tc`/`tb`, `dm`·ω.  Dos
-diferencias documentadas con PSS/E: (1) PSS/E calcula FSRA = FSR(paso
-anterior) + `ka`·`delt`·(`aset` − dω/dt), una forma discreta; aquí FSR
-del paso anterior es FSR atrasada `delt` s, de modo que con el limitador
-activo FSR' = `ka`(`aset` − dω/dt) (la forma continua de GE PSLF), a
-O(`delt`) de PSS/E (la forma de OpenIPSL es un lazo algebraico sin
-solución cuando el limitador actúa); (2) `load_limiter` = `pss_e` (por
-omisión) deja que el integrador del limitador de carga se sature hacia
-arriba como en PSS/E y OpenIPSL (FSRT queda en 1 mientras no actúa);
-`nonwindup` usa el PI no saturable de IEEE 421.5.  Opciones modeladas según
-el censo SEN (51 unidades GGOV1 en Infotécnica, solo 4 con documento de
-parámetros): `trate` > 0 (2 de las 4: TER Cardones U1 154.95 MW, TER
-Los Guindos U2 165 MW; potencia de turbina en MW, `machine.mbase`),
-`kimw` ≠ 0 (1 de 4: Los Guindos U2, 0.002; lazo de MW con Pmwset =
-Pe0, requiere `r` > 0) y `kdgov` ≠ 0 (derivativo `kdgov`·s/(1 +
-s·`tdgov`); 0 en las 4, pero la inicialización derivativa ya existe).
-Sin modelar (error de `--check`, nunca un cambio silencioso): `teng` >
-0 y `dm` < 0 — valen 0 en las 4 unidades documentadas, es decir "sin
-evidencia SEN", no "no se usan" (47 de 51 unidades no tienen documento);
-`rup`/`rdown` se ignoran (aviso; tampoco los usa OpenIPSL).  El
-limitador de aceleración (FSRA) no está validado contra ninguna
-referencia (la prueba de OpenIPSL no lo activa).  Validado contra OpenIPSL `PSSE.TG.GGOV1` (verificado
-contra PSS/E) con `teng` = 0 (`cases/openipsl_ggov1`).
+**GGOV1** (GE general governor-turbine, PSS/E GGOV1; block graph): droop
+`r` on filtered Pe (`rselect` 1), the FSR output (−1) or the valve stroke
+(−2), or isochronous (0); speed PI (FSRN), exhaust-temperature load
+limiter (FSRT), acceleration limiter (FSRA), minimum gate, valve with rate
+limits `ropen`/`rclose` and position limits `vmin`/`vmax`, turbine
+`kturb`·(Wf − `wfnl`), lead-lag `tc`/`tb`, `dm`·ω.  Two documented
+differences from PSS/E: (1) PSS/E computes FSRA = FSR(previous step) +
+`ka`·`delt`·(`aset` − dω/dt), a discrete form; here the previous-step FSR
+is FSR delayed by `delt` s, so that with the limiter active
+FSR' = `ka`(`aset` − dω/dt) (the continuous form of GE PSLF), within
+O(`delt`) of PSS/E (the OpenIPSL form is an algebraic loop with no
+solution when the limiter acts); (2) `load_limiter` = `pss_e` (the
+default) lets the load-limiter integrator saturate upwards as in PSS/E
+and OpenIPSL (FSRT stays at 1 while it does not act); `nonwindup` uses
+the IEEE 421.5 non-windup PI.  Options modeled according to the SEN
+census (51 GGOV1 units in Infotécnica, only 4 with a parameter document):
+`trate` > 0 (2 of the 4: TER Cardones U1 154.95 MW, TER Los Guindos U2
+165 MW; turbine power in MW, `machine.mbase`), `kimw` ≠ 0 (1 of 4: Los
+Guindos U2, 0.002; MW loop with Pmwset = Pe0, requires `r` > 0) and
+`kdgov` ≠ 0 (derivative `kdgov`·s/(1 + s·`tdgov`); 0 in all 4, but the
+derivative initialization already exists).  Not modeled (a `--check`
+error, never a silent change): `teng` > 0 and `dm` < 0 — they are 0 in
+the 4 documented units, i.e. "no SEN evidence", not "not used" (47 of 51
+units have no document); `rup`/`rdown` are ignored (warning; OpenIPSL
+does not use them either).  The acceleration limiter (FSRA) is not
+validated against any reference (the OpenIPSL test does not activate
+it).  Validated against OpenIPSL `PSSE.TG.GGOV1` (verified against PSS/E)
+with `teng` = 0 (`cases/openipsl_ggov1`).
 
-**ESAC7B** (IEEE 421.5-2016 AC7B; grafo): PID de tensión (KPR +
-KIR/s + KDR·s/(1 + s·TDR), PI no saturable más derivativo, recortado a
-[VRMIN, VRMAX]) → − KF1·EFD − KF2·VFE → PI (KPA, KIA) no saturable
-[VAMIN, VAMAX] → × KP·VT, con piso −KL·VFE (como OpenIPSL) →
-excitatriz rotativa TE·VE' = I − (KE + SE(VE))·VE − KD·IFD con VE en
-[VEMIN, (VFEMAX − KD·IFD)/(KE + SE(VE))] (límite variable exacto) → EFD
-= VE·FEX(KC·IFD/VE); realimentación KF3·s/(1 + s·TF3) de VFE.
-Diferencia documentada: el PID de OpenIPSL reinicia su integrador en el
-límite; aquí es el PI no saturable de 421.5.  Comparado con OpenIPSL
-`PSSE.ES.AC7B` (no marcado verificado; `cases/openipsl_esac7b`).
+**ESAC7B** (IEEE 421.5-2016 AC7B; graph): voltage PID (KPR + KIR/s +
+KDR·s/(1 + s·TDR), non-windup PI plus derivative, clipped to
+[VRMIN, VRMAX]) → − KF1·EFD − KF2·VFE → non-windup PI (KPA, KIA)
+[VAMIN, VAMAX] → × KP·VT, with floor −KL·VFE (as OpenIPSL) → rotating
+exciter TE·VE' = I − (KE + SE(VE))·VE − KD·IFD with VE in
+[VEMIN, (VFEMAX − KD·IFD)/(KE + SE(VE))] (exact variable limit) → EFD
+= VE·FEX(KC·IFD/VE); feedback KF3·s/(1 + s·TF3) of VFE.  Documented
+difference: OpenIPSL's PID resets its integrator at the limit; here it is
+the 421.5 non-windup PI.  Compared with OpenIPSL `PSSE.ES.AC7B` (not
+marked verified; `cases/openipsl_esac7b`).
 
-**PIDGOV** (PSS/E PIDGOV; grafo): Rperm·(Pref − Pe o compuerta) por
-1/(1 + s·Treg), menos Δω → PI (Kp, Ki) y Kd·s/(1 + s·Ta) → lags Ta →
-servo de compuerta (x − g)/Tb con velocidad [Velmin, Velmax] y posición
-no saturable [Gmin, Gmax] → curva compuerta-potencia de 3 tramos (G0,
-0), (G1, P1), (G2, P2), (1, P3) → columna de agua (1 − s·Tz)/(1 +
-s·Tz/2), Tz = Atw·Tw → Pm − Dturb·Δω.  Comparado solo con
-PowerSimulationsDynamics.jl (prueba 58: PSD no publica resultados de
-PSS/E para PIDGOV; `cases/psd_pidgov`).  PSD entrega el torque Pm/ω.
+**PIDGOV** (PSS/E PIDGOV; graph): Rperm·(Pref − Pe or gate) times
+1/(1 + s·Treg), minus Δω → PI (Kp, Ki) and Kd·s/(1 + s·Ta) → lags Ta →
+gate servo (x − g)/Tb with rate [Velmin, Velmax] and non-windup position
+[Gmin, Gmax] → 3-segment gate-power curve (G0, 0), (G1, P1), (G2, P2),
+(1, P3) → water column (1 − s·Tz)/(1 + s·Tz/2), Tz = Atw·Tw →
+Pm − Dturb·Δω.  Compared only with PowerSimulationsDynamics.jl (test 58:
+PSD does not publish PSS/E results for PIDGOV; `cases/psd_pidgov`).  PSD
+delivers the torque Pm/ω.
 
-**IEEEG1** (PSS/E IEEEG1): K(1 + s·T2)/(1 + s·T1) de Δω, servo 1/T3
-con velocidad [UC, UO] y posición no saturable [PMIN, PMAX], lags T4…T7,
-Pm = K1·y4 + K3·y5 + K5·y6 + K7·y7.  Dos implementaciones con las mismas
-ecuaciones: la escrita a mano (`options.ieeeg1_engine` = `native`, por
-omisión) y su grafo (`graph`), iguales en las trayectorias de WECC 179
+**IEEEG1** (PSS/E IEEEG1): K(1 + s·T2)/(1 + s·T1) of Δω, servo 1/T3 with
+rate [UC, UO] and non-windup position [PMIN, PMAX], lags T4…T7,
+Pm = K1·y4 + K3·y5 + K5·y6 + K7·y7.  Two implementations with the same
+equations: the hand-written one (`options.ieeeg1_engine` = `native`, the
+default) and its graph (`graph`), equal on the WECC 179 trajectories
 (`test_ieeeg1.cpp`).
 
-**TGOV5** (PSS/E TGOV5, IEEE PES-TR1 2013 Fig. 2-10; grafo): la turbina
-de IEEEG1 con el caudal de vapor ms = lag T4 de x·PT; caldera CB·PD' =
-combustible − ms, PT = PD − ms²·(C1 − K9·PD); control coordinado: Desired
-MW = Pref − B·Δω, Po = integrador K14 con velocidad [RMIN, RMAX] y
-límites [LMIN, LMAX] de Desired MW − (C2 + K12·PSP·Po)·banda(PE) −
-KMW·Pe/(1 + s·TMW) − KL·Po; presión PSP = K13·Pref + C3, PE = PSP − PT
-(banda muerta ±ΔPE solo hacia la corrección coordinada); controlador de
-presión KI(1 + s·TI)(1 + s·TR)/(s(1 + s·TR1)) = (1 + s·TR)/(1 + s·TR1)
-y luego la PI no saturable KI·TI + KI/s en [CMIN, CMAX]; combustible
+**TGOV5** (PSS/E TGOV5, IEEE PES-TR1 2013 Fig. 2-10; graph): the IEEEG1
+turbine with steam flow ms = lag T4 of x·PT; boiler CB·PD' =
+fuel − ms, PT = PD − ms²·(C1 − K9·PD); coordinated control: Desired
+MW = Pref − B·Δω, Po = integrator K14 with rate [RMIN, RMAX] and limits
+[LMIN, LMAX] of Desired MW − (C2 + K12·PSP·Po)·band(PE) −
+KMW·Pe/(1 + s·TMW) − KL·Po; pressure PSP = K13·Pref + C3, PE = PSP − PT
+(deadband ±ΔPE only towards the coordinated correction); pressure
+controller KI(1 + s·TI)(1 + s·TR)/(s(1 + s·TR1)) = (1 + s·TR)/(1 + s·TR1)
+followed by the non-windup PI KI·TI + KI/s in [CMIN, CMAX]; fuel
 (control + K11·Desired MW + K10·ms)·e^(−s·TD)/((1 + s·TF)(1 + s·TW)).
-Pref = "MW demand" (el `reference_change` con `ref` = `pref` lo mueve).
-Diferencias y supuestos:
+Pref = "MW demand" (a `reference_change` with `ref` = `pref` moves it).
+Differences and assumptions:
 
-- **retardo TD**: Padé 2/2 (1 − s·TD/2 + s²·TD²/12)/(1 + s·TD/2 +
-  s²·TD²/12), exacto en ganancia, fase buena hasta ω·TD ≈ 3; TD = 0 lo
-  anula exactamente (orden 0, sin términos s²·0).  Aviso si TD > 1/5 de
-  la ventana simulada.  Un retardo exacto sería un núcleo del motor
-  (futuro).  En la CTA (TD = 5 s, TF = 140 s) la dinámica del
-  combustible está bajo 1/(2π·TF) ≈ 1 mHz: ω·TD ≈ 0,03.
-- **Δf** de la polarización B es la Δω de la máquina.
-- **régimen permanente**: se cierra por la caldera (PT0 = PSP0, la PI
-  de presión en reposo); lo resuelve el Newton de régimen del motor de
-  grafos.  Con K13·KL ≠ 0, PT0 es raíz de PT² − (C3 + K13·KMW·Pe0)·PT −
-  K13·KL·ms0 = 0: con K13·KL > 0 hay exactamente una raíz positiva
-  (producto de raíces −K13·KL·ms0 < 0); K13·KL < 0 se rechaza (dos
-  raíces positivas posibles); LMIN ≥ 0 asegura Po0 > 0, es decir PT0 >
-  0 (Po0 = ms0/PT0).  KI > 0 y K14 > 0 son obligatorios (sin ellos PT0
-  o Po0 quedan indeterminados); TR > 0 exige TR1 > 0.
-- **segunda salida** (K2, K4, K6, K8, eje de baja presión): no
-  soportada (aviso, esa potencia se descarta), como en IEEEG1.
+- **delay TD**: Padé 2/2 (1 − s·TD/2 + s²·TD²/12)/(1 + s·TD/2 +
+  s²·TD²/12), exact in gain, good phase up to ω·TD ≈ 3; TD = 0 cancels it
+  exactly (order 0, no s²·0 terms).  Warning if TD > 1/5 of the simulated
+  window.  An exact delay would be an engine core feature (future).  In
+  the CTA (TD = 5 s, TF = 140 s) the fuel dynamics are below
+  1/(2π·TF) ≈ 1 mHz: ω·TD ≈ 0.03.
+- **Δf** of the bias B is the machine's Δω.
+- **steady state**: it is closed by the boiler (PT0 = PSP0, the pressure
+  PI at rest); it is solved by the graph engine's steady-state Newton.
+  With K13·KL ≠ 0, PT0 is a root of PT² − (C3 + K13·KMW·Pe0)·PT −
+  K13·KL·ms0 = 0: with K13·KL > 0 there is exactly one positive root
+  (product of roots −K13·KL·ms0 < 0); K13·KL < 0 is rejected (two
+  possible positive roots); LMIN ≥ 0 ensures Po0 > 0, i.e. PT0 > 0
+  (Po0 = ms0/PT0).  KI > 0 and K14 > 0 are mandatory (without them PT0 or
+  Po0 are undetermined); TR > 0 requires TR1 > 0.
+- **second output** (K2, K4, K6, K8, low-pressure shaft): not supported
+  (warning, that power is discarded), as in IEEEG1.
 
-### Etiquetas de validación
+### Validation labels
 
-Cada modelo del registro (`schema/registry.json`, campo `validation`)
-dice contra qué se validó:
+Each model in the registry (`schema/registry.json`, field `validation`)
+states what it was validated against:
 
-| etiqueta | significado | modelos |
+| label | meaning | models |
 |---|---|---|
-| `pss_e-verified` | trayectorias de PSS/E (resultados que publica PowerSimulationsDynamics) | GENCLS, GENROU, SEXS, CSVGN1, HYGOV, IEEEST, PSS2A/PSS2B |
-| `openipsl-verified` | modelo de OpenIPSL marcado `VerifiedModel` (verificado contra PSS/E), corrido en OpenModelica | ESST4B, GGOV1 |
-| `openipsl-unverified` | modelo de OpenIPSL sin esa marca | ESAC7B |
-| `psd-only` | solo la simulación de PowerSimulationsDynamics (sin resultados de PSS/E) | PIDGOV |
+| `pss_e-verified` | PSS/E trajectories (results published by PowerSimulationsDynamics) | GENCLS, GENROU, SEXS, CSVGN1, HYGOV, IEEEST, PSS2A/PSS2B |
+| `openipsl-verified` | OpenIPSL model marked `VerifiedModel` (verified against PSS/E), run in OpenModelica | ESST4B, GGOV1 |
+| `openipsl-unverified` | OpenIPSL model without that mark | ESAC7B |
+| `psd-only` | only the PowerSimulationsDynamics simulation (no PSS/E results) | PIDGOV |
 | `andes` | ANDES 2.0 | REGC_A, IEEEG1, EXP_LOAD, CIM5 |
-| `reduction-only` | solo la reducción exacta a otro modelo validado (sin comparación con gráficos publicados) | TGOV5 (reducción a IEEEG1; la comparación con los gráficos de la CTA, pendiente: `cases/cen_cta_tgov5`) |
-| (vacía) | aún sin referencia externa | GENSAL, SIXTH, IEEET1, TGOV1, STAB1, … |
+| `reduction-only` | only the exact reduction to another validated model (no comparison with published plots) | TGOV5 (reduction to IEEEG1; the comparison with the CTA plots is pending: `cases/cen_cta_tgov5`) |
+| (empty) | no external reference yet | GENSAL, SIXTH, IEEET1, TGOV1, STAB1, … |
 
-**Evento `reference_change`**: mueve la referencia de un controlador de
-`generator`: `ref` = `vref` (la del excitador) o `pref` (la del
-regulador de velocidad: Pref de TGOV1 / IEEEG1, nref de HYGOV; la de
-un REEC sin control de planta), `ref` (Vref o Qref de un REPC_A, según
-`refflag`) o `plant_pref` (Plant_pref de un REPC_A), `value`
-nuevo (`mode` = `absolute`, por omisión) o un escalón sobre el actual
-(`mode` = `delta`) [p.u.].  Sirve a dispositivos de grafo y propios; un
-generador sin controlador con esa referencia es un error de
-construcción (`--check` lo informa), nunca un evento que no hace nada.
+**`reference_change` event**: moves the reference of a controller of a
+`generator`: `ref` = `vref` (the exciter's) or `pref` (the speed
+governor's: Pref of TGOV1 / IEEEG1, nref of HYGOV; that of a REEC without
+plant control), `ref` (Vref or Qref of a REPC_A, depending on `refflag`)
+or `plant_pref` (Plant_pref of a REPC_A), a new `value` (`mode` =
+`absolute`, the default) or a step on the current one (`mode` = `delta`)
+[p.u.].  It serves graph and native devices; a generator without a
+controller with that reference is a build error (`--check` reports it),
+never an event that does nothing.
 
-**REGC_A** (interfaz convertidor-red de las ERNC, WECC REMTF 2014;
-EPRI 3002006525, 2015): fuente de corriente controlada, sin máquina ni
-PLL (la corriente se alinea con la tensión del borne, como en el modelo
-fasorial de la WECC).  Estados `<gen>.ip`, `<gen>.iq` (retardo `tg`, con
-límites de rampa `rrpwr` hacia arriba en Ip e `iqrmin`/`iqrmax` en Iq) y
-`<gen>.vf` (filtro `tfltr` de la LVPL).  Salidas: Ip·G(|V|) (G = 0 bajo
-`lvpnt0`, lineal hasta 1 en `lvpnt1`) e Iq − `khv`·max(|V| − `volim`, 0)
-acotada por `iolim`; S = |V|·(Ip + jIq) en p.u. de `mbase` (Iq > 0
-inyecta reactivo).  LVPL (`lvplsw` = 1): límite superior sin windup del
-estado Ip (como en PSS/E y ANDES), 0 bajo `zerox`, lineal hasta `lvpl1`
-en `brkpt`, sin límite sobre `brkpt`; en el límite Ip lo sigue y lo
-abandona cuando el retardo libre queda bajo él o el límite sube más
-rápido que `rrpwr`.  `rrpwr`, `iqrmax` e `iqrmin` limitan dI/dt en p.u./s
-(especificación WECC, `rate_convention: "wecc"`, por omisión); con
-`"andes"` limitan Tg·dI/dt como ANDES REGCA1 (ver
+**REGC_A** (converter-grid interface of renewables, WECC REMTF 2014;
+EPRI 3002006525, 2015): controlled current source, without machine or PLL
+(the current aligns with the terminal voltage, as in the WECC phasor
+model).  States `<gen>.ip`, `<gen>.iq` (delay `tg`, with ramp limits
+`rrpwr` upwards on Ip and `iqrmin`/`iqrmax` on Iq) and `<gen>.vf`
+(LVPL filter `tfltr`).  Outputs: Ip·G(|V|) (G = 0 below `lvpnt0`, linear
+up to 1 at `lvpnt1`) and Iq − `khv`·max(|V| − `volim`, 0) bounded by
+`iolim`; S = |V|·(Ip + jIq) in p.u. of `mbase` (Iq > 0 injects reactive
+power).  LVPL (`lvplsw` = 1): non-windup upper limit of the Ip state (as
+in PSS/E and ANDES), 0 below `zerox`, linear up to `lvpl1` at `brkpt`, no
+limit above `brkpt`; at the limit Ip follows it and leaves it when the
+free delay falls below it or the limit rises faster than `rrpwr`.
+`rrpwr`, `iqrmax` and `iqrmin` limit dI/dt in p.u./s (WECC
+specification, `rate_convention: "wecc"`, the default); with `"andes"`
+they limit Tg·dI/dt as ANDES REGCA1 does (see
 `cases/andes_ieee14_regca/README.md`).  `options.converter_rate_convention`
-fija el valor por omisión del caso; el del registro prevalece.
-Cada quiebre es un modo con su cruce por cero (10 raíces, sin
-histéresis).  Validado contra ANDES 2.0.0 (IEEE 14, falla en la barra
-del convertidor): error máximo 2e-3 p.u. en |V|, Ip y Vf.  Sin controlador eléctrico (REEC_A/B) los comandos
-quedan en su valor inicial; `accel` (factor de la solución de red de
-PSS/E) se acepta y se ignora (aviso).  Un generador con REGC_A no admite
-excitador ni gobernador.
+sets the case default; the record's value prevails.  Each breakpoint is a
+mode with its zero crossing (10 roots, no hysteresis).  Validated against
+ANDES 2.0.0 (IEEE 14, fault at the converter bus): maximum error 2e-3 p.u.
+in |V|, Ip and Vf.  Without an electrical controller (REEC_A/B) the
+commands stay at their initial value; `accel` (PSS/E network solution
+factor) is accepted and ignored (warning).  A generator with REGC_A
+admits no exciter or governor.
 
-**REEC_A** (control eléctrico de un REGC_A, WECC REMTF 2014; EPRI
-3002006525): `generator` del convertidor; flags 0/1 (pflag = 1 no
-soportado); Vref0 = 0 = la Vf inicial.  `tpfilt` (0.02 s) filtra Pref con
-el límite de rampa dPmin/dPmax; `rate_convention` "wecc" (por omisión,
-dPref/dt) o "andes" (tpfilt·dPref/dt, como ANDES).  `t_track` (3e-5 s; 1e-6 s para estudios a tolerancia estricta):
-seguimiento de los límites de las PI (docs/model-blocks.md, `pi_vl`).
-Thld/Thld2/Iqfrz se aceptan con aviso (`options.reec_thld: "error"` los
-rechaza).  Validado contra OpenIPSL (`cases/openipsl_reeca1/README.md`,
+**REEC_A** (electrical control of a REGC_A, WECC REMTF 2014; EPRI
+3002006525): `generator` of the converter; flags 0/1 (pflag = 1 not
+supported); Vref0 = 0 = the initial Vf.  `tpfilt` (0.02 s) filters Pref
+with the dPmin/dPmax ramp limit; `rate_convention` "wecc" (the default,
+dPref/dt) or "andes" (tpfilt·dPref/dt, as ANDES).  `t_track` (3e-5 s;
+1e-6 s for strict-tolerance studies): tracking of the PI limits
+(docs/model-blocks.md, `pi_vl`).  Thld/Thld2/Iqfrz are accepted with a
+warning (`options.reec_thld: "error"` rejects them).  Validated against
+OpenIPSL (`cases/openipsl_reeca1/README.md`, `openipsl-unverified`).
+
+**REEC_B** (`reecb_array`, PSS/E REECB1): REEC_A without VDL1/VDL2,
+Vref1, Thld/Thld2/Iqfrz or pflag; Iqinj is always added (also outside the
+dip).  Only one electrical control (REEC_A or REEC_B) per converter.
+Validated against OpenIPSL REECB1 (`cases/openipsl_reecb1/README.md`,
 `openipsl-unverified`).
 
-**REEC_B** (`reecb_array`, PSS/E REECB1): REEC_A sin VDL1/VDL2, Vref1,
-Thld/Thld2/Iqfrz ni pflag; Iqinj se suma siempre (también fuera de la
-caída).  Un solo control eléctrico (REEC_A o REEC_B) por convertidor.
-Validado contra OpenIPSL REECB1 (`cases/openipsl_reecb1/README.md`,
-`openipsl-unverified`).
-
-**REPC_A** (`repca_array`, PSS/E REPCA1): control de planta de uno o
-varios REEC_A / REEC_B (`reec`; vacío = los del propio generador; un
-REEC con dos REPC es un error, en otra isla un aviso).  Mide V y la
-frecuencia de `busr` (por omisión la barra del generador) y la potencia
-y la corriente de la línea `line` en su extremo `line_end` (por omisión
-`bus_a`); `busr` ≠ `line_end` avisa (`topology.measurement`).  Banderas
-`vcflag` (1: compensación de caída rc + j·xc; 0: estatismo kc),
-`refflag` (1: control de V; 0: de Q), `fflag` (1: control de P y
-frecuencia).  `vref` = 0 (por omisión) resuelve Vref al inicializar; un
-valor ≠ 0 debe quedar dentro de la banda muerta [dbd1, dbd2] de la
-tensión compensada inicial (si no, error de inicialización).
-`reference_change` con `ref` = `ref` (Vref o Qref) o `plant_pref`.
-Validado contra OpenIPSL (`cases/openipsl_repca1/README.md`) y ANDES
+**REPC_A** (`repca_array`, PSS/E REPCA1): plant control of one or several
+REEC_A / REEC_B (`reec`; empty = those of the generator itself; a REEC
+with two REPCs is an error, in another island a warning).  It measures V
+and the frequency of `busr` (by default the generator's bus) and the
+power and current of the line `line` at its end `line_end` (by default
+`bus_a`); `busr` ≠ `line_end` warns (`topology.measurement`).  Flags
+`vcflag` (1: line drop compensation rc + j·xc; 0: droop kc), `refflag`
+(1: V control; 0: Q control), `fflag` (1: P and frequency control).
+`vref` = 0 (the default) resolves Vref at initialization; a value ≠ 0
+must lie within the deadband [dbd1, dbd2] of the initial compensated
+voltage (otherwise, an initialization error).  `reference_change` with
+`ref` = `ref` (Vref or Qref) or `plant_pref`.  Validated against OpenIPSL
+(`cases/openipsl_repca1/README.md`) and ANDES
 (`cases/andes_ieee14_regca/README.md`), `openipsl-unverified`;
-diferencias en docs/model-blocks.md.
+differences in docs/model-blocks.md.
 
-**Carga exponencial** (`exp_load_array`; IEEE Task Force on Load
+**Exponential load** (`exp_load_array`; IEEE Task Force on Load
 Representation, IEEE Trans. PWRS 10(3), 1995): P = P0 (V/V0)^`np`·F(`kpf`,
-Δf), Q = Q0 (V/V0)^`nq`·F(`kqf`, Δf), con F = 1 + k·Δf
-(`frequency_form: "linear"`, por omisión, PowerFactory) o (1 + Δf)^k
-(`"power"`, PSAT/ANDES).  Δf es la desviación de frecuencia de la barra
-(washout del ángulo, `tf` = 0.02 s, la fórmula de `bus_frequency.hpp`;
-solo si `kpf` o `kqf` ≠ 0), leída del medidor compartido de la barra
-(ver abajo).  Bajo `vlow`
-(0.7) la carga es impedancia constante (su valor en `vlow`; el cambio es
-una raíz).  Reemplaza el modelo de la demanda: una demanda tiene a lo
-sumo un `zip_load` o un `exp_load`.  Validada contra ANDES 2.0.0 FLoad
+Δf), Q = Q0 (V/V0)^`nq`·F(`kqf`, Δf), with F = 1 + k·Δf
+(`frequency_form: "linear"`, the default, PowerFactory) or (1 + Δf)^k
+(`"power"`, PSAT/ANDES).  Δf is the bus frequency deviation (washout of
+the angle, `tf` = 0.02 s, the formula of `bus_frequency.hpp`; only if
+`kpf` or `kqf` ≠ 0), read from the bus's shared meter (see below).  Below
+`vlow` (0.7) the load is constant impedance (its value at `vlow`; the
+switch is a root).  It replaces the demand's model: a demand has at most
+one `zip_load` or one `exp_load`.  Validated against ANDES 2.0.0 FLoad
 (`cases/andes_ieee14_fload`).
 
-**Compensador estático** (`csvgn1_array`, PSS/E CSVGN1): banco de
-condensadores `cbase` [Mvar] en paralelo con un reactor controlado por
-tiristores de `mbase` [Mvar], sobre el generador del flujo de carga (P =
-0) que sostiene la tensión de la barra.  u = K(|V| − Vref); adelanto-
-atraso (1 + sT1)(1 + sT2)/((1 + sT3)(1 + sT4)) con su salida acotada a
-[`vmin`, `vmax`] (los estados siguen integrando); retardo de tiristores
-1/(1 + sT5) acotado sin windup a [`rmin`/`mbase`, 1]; B = (`cbase` − R ·
-`mbase`)/S_base e inyección −j·B·V (Q = B·|V|²).  Se inicializa desde la
-Q del flujo de carga (R0, Vref = |V0| − R0/K).  Validado contra los
-resultados PSS/E de la prueba 49 de PowerSimulationsDynamics
+**Static var compensator** (`csvgn1_array`, PSS/E CSVGN1): capacitor bank
+`cbase` [Mvar] in parallel with a thyristor-controlled reactor of `mbase`
+[Mvar], on the power-flow generator (P = 0) that holds the bus voltage.
+u = K(|V| − Vref); lead-lag (1 + sT1)(1 + sT2)/((1 + sT3)(1 + sT4)) with
+its output bounded to [`vmin`, `vmax`] (the states keep integrating);
+thyristor delay 1/(1 + sT5) bounded non-windup to [`rmin`/`mbase`, 1];
+B = (`cbase` − R · `mbase`)/S_base and injection −j·B·V (Q = B·|V|²).  It
+is initialized from the power-flow Q (R0, Vref = |V0| − R0/K).  Validated
+against the PSS/E results of test 49 of PowerSimulationsDynamics
 (`cases/psse_csvgn1`).
 
-**Motor de inducción** (`cim5_array`, PSS/E CIM5; PSAT/ANDES Motor5,
-doble jaula, o Motor3 sin `r2`): toma la potencia activa de la demanda,
-en el marco de la red (estados `<demanda>.e1.re/.im`, `.e2.re/.im`,
-`.slip`), V = E'' + (ra + j x'')·I, con las ecuaciones de jaula de
-PSAT/ANDES y 2H·s' = Tm − Te.  Par de carga Tm = T0·ω^`d`·(`c1` + `c2`ω
-+ `c3`ω²), normalizado a Te en el deslizamiento inicial (PSS/E usa `d`;
-PSAT/ANDES `c1..c3`, en ANDES con `c2 = c3`, porque su código usa c2·s²).
-El deslizamiento inicial lleva la P del flujo de carga a la |V| del
-flujo de carga (bajo el deslizamiento crítico; si no existe, error); la
-diferencia de Q queda como un shunt constante (como PSS/E).  `mbase`
-ausente o 0: `pmult`·MW.  Una falla larga lo frena (s → 1, sin
-disparo: `vi ti tb` no se modelan).  Rotor bloqueado: si el par de carga
-sigue > 0 en reposo (`d` = 0, `c1` > 0), el rotor queda detenido en ω =
-0 (s' = 0) mientras Te < Tm(0+) y se libera cuando Te lo alcanza (dos
-raíces de cruce por cero; sin oscilación numérica en s = 1).  Validado
-contra ANDES Motor5 (`cases/andes_ieee14_motor`, recuperación y
-frenado; |V|, deslizamiento y velocidades de máquina dentro de 1e-4).
+**Induction motor** (`cim5_array`, PSS/E CIM5; PSAT/ANDES Motor5, double
+cage, or Motor3 without `r2`): it takes the active power of the demand,
+in the network frame (states `<demand>.e1.re/.im`, `.e2.re/.im`,
+`.slip`), V = E'' + (ra + j x'')·I, with the PSAT/ANDES cage equations and
+2H·s' = Tm − Te.  Load torque Tm = T0·ω^`d`·(`c1` + `c2`ω + `c3`ω²),
+normalized to Te at the initial slip (PSS/E uses `d`; PSAT/ANDES
+`c1..c3`, in ANDES with `c2 = c3`, because its code uses c2·s²).  The
+initial slip brings the power-flow P to the power-flow |V| (below the
+critical slip; if none exists, an error); the Q difference remains as a
+constant shunt (as in PSS/E).  `mbase` absent or 0: `pmult`·MW.  A long
+fault stalls it (s → 1, no trip: `vi ti tb` are not modeled).  Locked
+rotor: if the load torque remains > 0 at standstill (`d` = 0, `c1` > 0),
+the rotor stays stopped at ω = 0 (s' = 0) while Te < Tm(0+) and is
+released when Te reaches it (two zero-crossing roots; no numerical
+oscillation at s = 1).  Validated against ANDES Motor5
+(`cases/andes_ieee14_motor`, recovery and stalling; |V|, slip and machine
+speeds within 1e-4).
 
-Código de señal de entrada de los PSS (`ics`, PSS/E): 1 desviación de
-velocidad, 3 potencia eléctrica, 4 potencia acelerante; 2, 5 y 6 aún no.
+PSS input signal code (`ics`, PSS/E): 1 speed deviation, 3 electrical
+power, 4 accelerating power; 2, 5 and 6 not yet.
 
-**Frecuencia de barra** (fuentes de los diagramas de bloques):
-`bus.f` = 1 + Δf y `bus.df` = Δf [p.u.], ambas con `param` = la
-constante del washout T_f.  Δf = wrap(θ − x)/(T_f ω_b), T_f x' =
-wrap(θ − x), θ = atan2(Vi, Vr) (FRQDET de PSS/E, BusFreq de ANDES).  Un
-solo dispositivo `bus_frequency` por (barra, T_f[, T_w]), creado al
-primer uso y compartido por todos los que leen esa medición (bloques,
-cargas exponenciales); su estado es `bus_f.<barra>.tf<T_f>.theta` (y
-`….df` con el retardo opcional T_w).  Una entrada de PSS por frecuencia
-(ICON 2) en un diagrama de bloques lee `bus.df`.  Los medidores de las protecciones
-(`frequency_meter_array`) son dispositivos propios (agregan ROCOF), con la
-misma fórmula de `bus_frequency.hpp`.
+**Bus frequency** (block-diagram sources): `bus.f` = 1 + Δf and `bus.df`
+= Δf [p.u.], both with `param` = the washout constant T_f.
+Δf = wrap(θ − x)/(T_f ω_b), T_f x' = wrap(θ − x), θ = atan2(Vi, Vr)
+(PSS/E FRQDET, ANDES BusFreq).  A single `bus_frequency` device per (bus,
+T_f[, T_w]), created on first use and shared by everything that reads that
+measurement (blocks, exponential loads); its state is
+`bus_f.<barra>.tf<T_f>.theta` (and `….df` with the optional delay T_w).  A
+PSS frequency input (ICON 2) in a block diagram reads `bus.df`.  The
+protection meters (`frequency_meter_array`) are native devices (they add
+ROCOF), with the same formula from `bus_frequency.hpp`.
 
-**Barra medida** (fuentes `bus.*`): `bus.v` = |V|, `bus.vr` / `bus.vi` =
-las incógnitas de la barra y `bus.f` / `bus.df` miden por omisión la
-barra del dispositivo ligado.  Con `SignalDecl::bus` = un campo del
-registro (p. ej. `busr` de un control de planta) miden la barra de ese
-uid (0: la propia); un uid que no es barra del caso es un error que nombra
-la entrada.  El jacobiano lleva las derivadas respecto de las incógnitas
-de esa barra (`test_block_bus_scope.cpp`).
+**Measured bus** (`bus.*` sources): `bus.v` = |V|, `bus.vr` / `bus.vi` =
+the bus unknowns, and `bus.f` / `bus.df` measure by default the bus of the
+linked device.  With `SignalDecl::bus` = a record field (e.g. `busr` of a
+plant control) they measure the bus with that uid (0: its own); a uid that
+is not a bus of the case is an error that names the input.  The Jacobian
+carries the derivatives with respect to that bus's unknowns
+(`test_block_bus_scope.cpp`).
 
-**Base del sistema** (fuente `system.sbase`): la MVA base del sistema
-(`options.s_base` de la red), constante como `machine.mbase` /
-`converter.mbase`; con ellas un grafo pasa las medidas `bus.*` /
-`branch.*` (base del sistema) a la base de su equipo.
+**System base** (source `system.sbase`): the system MVA base
+(`options.s_base` of the network), constant like `machine.mbase` /
+`converter.mbase`; with them a graph converts the `bus.*` / `branch.*`
+measurements (system base) to the base of its device.
 
-**Rama medida** (fuentes `branch.*`): `branch.p` / `branch.q` = P / Q que
-entran a la línea por un extremo y `branch.ir` / `branch.ii` = la
-corriente que entra por él [p.u., base del sistema], con `SignalDecl::
-branch` = un campo con el uid de la línea y `SignalDecl::bus` = la barra
-del extremo (vacío o 0: el extremo `bus_a`).  Modelo π con tap y desfase
-de gtopt (`acpf::branch_blocks`); una línea abierta da 0.  El jacobiano
-lleva las derivadas respecto de las dos barras extremas
-(`test_block_branch_scope.cpp`).  Uid desconocido o una barra que no es
-extremo de la línea: error que nombra la entrada.
+**Measured branch** (`branch.*` sources): `branch.p` / `branch.q` = P / Q
+entering the line at one end and `branch.ir` / `branch.ii` = the current
+entering through it [p.u., system base], with `SignalDecl::
+branch` = a field with the line's uid and `SignalDecl::bus` = the bus at
+that end (empty or 0: the `bus_a` end).  gtopt π model with tap and phase
+shift (`acpf::branch_blocks`); an open line gives 0.  The Jacobian carries
+the derivatives with respect to the two end buses
+(`test_block_branch_scope.cpp`).  Unknown uid or a bus that is not an end
+of the line: an error that names the input.
 
-**Control de planta** (ranuras `init_fallback`): una entrada `slot.*` con
-`init_fallback` (Pref / Qext de un REEC) es una entrada `init` mientras
-ningún productor la maneja, como hoy.  Un productor (rol
-`plant_control`, p. ej. REPC_A) la toma si el registro del productor
-nombra al consumidor (`GraphDecl::fanout`: uids; vacío: los del mismo
-generador); entonces el consumidor resuelve igual su valor al
-inicializar y el productor se inicializa a ese valor.  Reparto
-(`share`): "equal" (por omisión, la copia por unidad de PSS/E: todos
-leen la salida; si sus valores difieren es un error de inicialización
-que los nombra) o "init" (el consumidor k lee salida · v_k / media(v), el
-productor parte de la media).  Dos productores sobre la misma entrada:
-error de construcción que nombra a ambos (`test_block_fanout.cpp`).
-Las entradas `pref` y `qext` de REEC_A y REEC_B son ranuras
-`slot.plant_control.pref` / `slot.plant_control.qext` con
-`init_fallback`: sin REPC se resuelven al inicializar y aceptan
-`reference_change` como antes (bit a bit igual).
+**Plant control** (`init_fallback` slots): a `slot.*` input with
+`init_fallback` (Pref / Qext of a REEC) is an `init` input as long as no
+producer drives it, as today.  A producer (role `plant_control`, e.g.
+REPC_A) takes it if the producer's record names the consumer
+(`GraphDecl::fanout`: uids; empty: those of the same generator); then the
+consumer still resolves its value at initialization and the producer is
+initialized to that value.  Sharing (`share`): "equal" (the default, the
+PSS/E per-unit copy: all read the output; if their values differ it is an
+initialization error that names them) or "init" (consumer k reads
+output · v_k / mean(v), the producer starts from the mean).  Two
+producers on the same input: a build error that names both
+(`test_block_fanout.cpp`).  The `pref` and `qext` inputs of REEC_A and
+REEC_B are `slot.plant_control.pref` / `slot.plant_control.qext` slots
+with `init_fallback`: without a REPC they are resolved at initialization
+and accept `reference_change` as before (bit-for-bit identical).
 
-**Barra infinita: dos significados de H = 0.**  En gtopt-dynamics un
-GENCLS con `h = 0` es una barra infinita en el terminal: la tensión de
-la barra queda en su valor del flujo de carga y `xdp` no se usa.  En
-PSS/E, GENCLS con H = 0 es una f.e.m. de módulo y ángulo constantes
-(inercia infinita) detrás de ZSORCE (`ra` + j`xdp`), así que la tensión
-del terminal sí se mueve con la corriente.  Para ese significado:
-`"infinite_inertia": true` (Δω ≡ 0, δ fijo, `h` no se usa).  Los
-importadores de PSS/E lo fijan para H = 0, y el validador avisa
-(`semantics.infinite_bus`) cuando un `h = 0` trae una impedancia de
-fuente.  En `cases/psse_csvgn1` usar la barra infinita en el terminal
-deja un error de 8.6e-3 p.u. frente a PSS/E; con la f.e.m. detrás de
-ZSORCE, 1.9e-6.
+**Infinite bus: two meanings of H = 0.**  In gtopt-dynamics a GENCLS with
+`h = 0` is an infinite bus at the terminal: the bus voltage stays at its
+power-flow value and `xdp` is not used.  In PSS/E, GENCLS with H = 0 is a
+constant-magnitude, constant-angle EMF (infinite inertia) behind ZSORCE
+(`ra` + j`xdp`), so the terminal voltage does move with the current.  For
+that meaning: `"infinite_inertia": true` (Δω ≡ 0, δ fixed, `h` not used).
+The PSS/E importers set it for H = 0, and the validator warns
+(`semantics.infinite_bus`) when an `h = 0` comes with a source impedance.
+In `cases/psse_csvgn1` using the infinite bus at the terminal leaves an
+error of 8.6e-3 p.u. against PSS/E; with the EMF behind ZSORCE, 1.9e-6.
 
-## Comparación con otros simuladores
+## Comparison with other simulators
 
-La ecuación de oscilación (`swing` de cada máquina) difiere entre
-herramientas, y una comparación de trayectorias de frecuencia debe usar
-en gtopt-dynamics la misma forma que la herramienta de referencia:
+The swing equation (`swing` of each machine) differs between tools, and a
+comparison of frequency trajectories must use in gtopt-dynamics the same
+form as the reference tool:
 
-| Forma `swing` | Ecuación | Herramienta |
+| `swing` form | Equation | Tool |
 |---------------|----------|-------------|
-| `pss_e` (por omisión) | 2H Δω' = (Pm − D·Δω)/(1+Δω) − Te | PSS/E (GENCLS/GENROU/GENSAL) |
+| `pss_e` (default) | 2H Δω' = (Pm − D·Δω)/(1+Δω) − Te | PSS/E (GENCLS/GENROU/GENSAL) |
 | `torque` | 2H Δω' = Pm/(1+Δω) − Pe − D·Δω | PowerFactory RMS, TOPS |
-| `power` | 2H Δω' = Pm − Pe − D·Δω | ANDES 2.0 (GENROU: M ω' = τm − τe, τm constante, τe = Pe), PSAT |
+| `power` | 2H Δω' = Pm − Pe − D·Δω | ANDES 2.0 (GENROU: M ω' = τm − τe, τm constant, τe = Pe), PSAT |
 
-Las tres coinciden mientras la frecuencia se mantiene cerca de la
-nominal; con una caída de frecuencia sostenida se separan en el orden de
-Δω·Pm: en el caso `andes_ieee14_fload` (−1.8 % a 5 s) la forma `pss_e`
-da velocidades 1.6e-3 p.u. distintas de ANDES y la forma `power`
-coincide en 6e-7.  En WECC 179 (falla de 0.1 s, 29 GENROU sin
-controles) la frecuencia común sube ~1e-3 p.u. tras la falla y la forma
-`pss_e` se aleja 45 mrad de ANDES y PSD (que coinciden entre sí en 0.9
-mrad); con `power` queda a 0.3 mrad (`cases/andes_wecc179`).  Para no
-editar cada registro, `options.swing` fija la forma por omisión de todas
-las máquinas del caso (el `swing` propio de un registro manda).  Otras
-convenciones a igualar: el límite de rampa de
-REGC_A (`rate_convention`), el modelo de la medición de frecuencia de
-barra (ANDES `BusFreq` agrega un retardo `Tf` antes del washout) y la
-representación de las cargas (ANDES convierte las PQ a impedancia
-constante, `PQ.pq2z = 1`).
+The three agree as long as the frequency stays close to nominal; with a
+sustained frequency drop they separate on the order of Δω·Pm: in the
+`andes_ieee14_fload` case (−1.8 % at 5 s) the `pss_e` form gives speeds
+1.6e-3 p.u. different from ANDES and the `power` form agrees within 6e-7.
+In WECC 179 (0.1 s fault, 29 GENROU without controls) the common frequency
+rises ~1e-3 p.u. after the fault and the `pss_e` form drifts 45 mrad away
+from ANDES and PSD (which agree with each other within 0.9 mrad); with
+`power` it stays within 0.3 mrad (`cases/andes_wecc179`).  To avoid
+editing each record, `options.swing` sets the default form for all
+machines of the case (a record's own `swing` takes precedence).  Other
+conventions to match: the REGC_A ramp limit (`rate_convention`), the bus
+frequency measurement model (ANDES `BusFreq` adds a delay `Tf` before the
+washout) and the representation of loads (ANDES converts PQ loads to
+constant impedance, `PQ.pq2z = 1`).
 
-## Decisiones (diciembre 2026)
+## Decisions (December 2026)
 
-- **SEXS**: `ta_tb` = TA/TB (el CON de PSS/E).  La nota de diseño
-  (`estado-del-arte.md` §5.3) decía `tb_ta`: era una errata.  `pf2gtopt`
-  convierte un `Ta` de PowerFactory en `ta_tb = Ta/Tb` y lo anota en
-  `provenance_array`.
-- **STAB1**: pasa a los CON de PSS/E (`k_t`, `t1_t3`, `t2_t4`); el
-  caso Kundur se migró.
-- **GENROU / GENSAL**: PSS/E supone X''q = X''d; un `xqpp` distinto en
-  la fuente se informa en `notes`, no se escribe.
-- Forma etiquetada (`sync_machine_array` + `model`, `exciter_array` +
-  `params`) del primer `pf2gtopt`: descartada en favor de un arreglo por
-  modelo (contratos planos, `.dyr` 1:1).
+- **SEXS**: `ta_tb` = TA/TB (the PSS/E CON).  The design note
+  (`state-of-the-art.md` §5.3) said `tb_ta`: it was an erratum.
+  `pf2gtopt` converts a PowerFactory `Ta` into `ta_tb = Ta/Tb` and records
+  it in `provenance_array`.
+- **STAB1**: moves to the PSS/E CONs (`k_t`, `t1_t3`, `t2_t4`); the
+  Kundur case was migrated.
+- **GENROU / GENSAL**: PSS/E assumes X''q = X''d; a different `xqpp` in
+  the source is reported in `notes`, not written.
+- Tagged form (`sync_machine_array` + `model`, `exciter_array` +
+  `params`) of the first `pf2gtopt`: discarded in favour of one array per
+  model (flat contracts, `.dyr` 1:1).

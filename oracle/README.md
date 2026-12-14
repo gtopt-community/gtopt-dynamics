@@ -1,22 +1,27 @@
-# gtopt_oracle — prototipo del oráculo de estabilidad
+English | [Español](README.es.md)
 
-El **oráculo de estabilidad** en su forma ejecutable: recibe el estado de
-un sistema eléctrico + una contingencia, instancia los modelos dinámicos
-declarados en un `models.json` por uid de generador, corre la simulación
-RMS con el motor de `gtopt_dyn` y devuelve el veredicto — estable o no,
-con un margen firmado por criterio (whitepaper `docs/whitepaper-oracle.md`
+# gtopt_oracle — stability oracle prototype
+
+The **stability oracle** in executable form: it receives the state of a
+power system + a contingency, instantiates the dynamic models declared
+in a `models.json` by generator uid, runs the RMS simulation with the
+`gtopt_dyn` engine and returns the verdict — stable or not, with a
+signed margin per criterion (whitepaper `docs/whitepaper-oracle.md`
 §3–4).
 
-Es el *cableado mínimo* (#1054) más un CLI de un solo tiro. **No** es:
+It is the *minimal wiring* (#1054) plus a one-shot CLI. It is **not**:
 
-- el plugin `libgtopt_oracle_stability.so` con la tabla C `gtopt_oracle_ops`: aquí no hay ABI, no hay `create/set_*/solve/destroy`,
-  no hay snapshot/restore ni pooled envs expuestos;
-- el consumer de gtopt que pregunte por bloques dentro de la optimización: el lazo master-slave se demuestra hoy por archivos —
-  un proceso invoca este binario y lee el veredicto JSON.
+- the `libgtopt_oracle_stability.so` plugin with the C table
+  `gtopt_oracle_ops`: there is no ABI here, no
+  `create/set_*/solve/destroy`, no snapshot/restore and no exposed
+  pooled envs;
+- the gtopt consumer that queries per block inside the optimization:
+  the master-slave loop is demonstrated today through
+  files — a process invokes this binary and reads the JSON verdict.
 
-## Construir y correr
+## Build and run
 
-Desde el super-proyecto (`all/`):
+From the super-project (`all/`):
 
 ```sh
 cmake -S all -B build -G Ninja -DCMAKE_BUILD_TYPE=CIFast \
@@ -24,7 +29,7 @@ cmake -S all -B build -G Ninja -DCMAKE_BUILD_TYPE=CIFast \
 cmake --build build -j --target gtopt_oracle
 ```
 
-Uso:
+Usage:
 
 ```
 gtopt_oracle REQUEST.json [--out VERDICT.json] [--trajectory RUN.csv]
@@ -32,14 +37,14 @@ gtopt_oracle REQUEST.json [--out VERDICT.json] [--trajectory RUN.csv]
               [--dt S]
 ```
 
-Sin `--out` el veredicto va a stdout. `--trajectory` implica
-`record_trajectories` y escribe además la trayectoria muestreada (CSV).
-Exit codes: **0** = veredicto escrito (diga lo que diga), **1** = error
-(parseo, build, integración; el mensaje va a stderr con su código
-`EnvStatus`), **2** = uso.
+Without `--out` the verdict goes to stdout. `--trajectory` implies
+`record_trajectories` and also writes the sampled trajectory (CSV).
+Exit codes: **0** = verdict written (whatever it says), **1** = error
+(parsing, build, integration; the message goes to stderr with its
+`EnvStatus` code), **2** = usage.
 
-Caso mínimo de ejemplo (red de 3 buses, dos máquinas, gobernador TGOV1
-desde `models.json`):
+Minimal example case (3-bus network, two machines, TGOV1 governor from
+`models.json`):
 
 ```sh
 build/oracle/gtopt_oracle examples/oracle/line_trip.json
@@ -48,9 +53,9 @@ build/oracle/gtopt_oracle examples/oracle/fault_slow_clear.json
 # → "stable": false, angle_spread −0.17 rad (máquinas 21/22, t = 0.63 s)
 ```
 
-Ver `examples/oracle/README.md` para el detalle del caso.
+See `examples/oracle/README.md` for the details of the case.
 
-## API C++ (la pieza reusable del #1054)
+## C++ API (the reusable piece of #1054)
 
 `include/gtopt_stability/oracle.hpp`:
 
@@ -112,19 +117,19 @@ std::string oracle_verdict_to_json(const OracleVerdict&);
 }
 ```
 
-La vía programática completa (#1054): `models.json + system state →
+The complete programmatic path (#1054): `models.json + system state →
 ModelLoader → BlockDiagramDae (instancia por uid) → Simulation::build →
-Simulation::run` — implementada en `source/oracle.cpp` sobre
-`StabilityEnv` (que es `Simulation::build/run` + `MarginTracker`, el modo
-oráculo sin trayectoria).
+Simulation::run` — implemented in `source/oracle.cpp` on top of
+`StabilityEnv` (which is `Simulation::build/run` + `MarginTracker`, the
+oracle mode without trajectory).
 
-## Schema de entrada (`gtopt-stab-oracle/1`)
+## Input schema (`gtopt-stab-oracle/1`)
 
-Un request es un caso de red + un side-car dinámico + la referencia al
-`models.json` + la contingencia + el horizonte, en un solo JSON. Los
-nombres de campo son los del contrato gtopt (mirror del caso de
-estabilidad, `json_network.hpp` / `json_dynamic.hpp`), así lo que gtopt
-emite es consumible casi textual (/#1062).
+A request is a network case + a dynamic side-car + the reference to the
+`models.json` + the contingency + the horizon, in a single JSON. The
+field names are those of the gtopt contract (mirror of the stability
+case, `json_network.hpp` / `json_dynamic.hpp`), so what gtopt emits can
+be consumed almost verbatim (#1062).
 
 ```jsonc
 {
@@ -167,29 +172,30 @@ emite es consumible casi textual (/#1062).
 }
 ```
 
-Notas:
+Notes:
 
-- `f_base` (`system.options`) alimenta todos los veredictos en Hz; default
-  50, valor ≤ 0 rechazado (#1062).
-- `demand.zip` (`pz pi pp qz qi qp`): shares de impedancia/corriente/
-  potencia. Ausente → potencia constante (PQ fijo, el default acordado);
-  un triple totalmente ausente también cae en potencia constante; dado,
-  cada triple debe sumar 1. El default del motor (sin registro zip) es
-  todo-impedancia y **no** se expone por esta puerta.
-- `model_instance_array` implementa el `model_instance_array` de la
-  sección extranjera `dynamics` del planning (#1057): el vínculo
-  elemento→modelo es el campo `generator` (uid) + `model` (nombre de la
-  definición en models.json), con los parámetros (CON) por instancia.
-- La máquina del generador vive en `dynamics.*_array` con `generator` =
-  uid (contrato del side-car); el gobernador/AVR/PSS vive en el
-  models.json y se instancia por `model_instance_array`.
-- La `contingency` usa el shape de `event_array` del side-car: `type`
-  (`bus_fault`, `clear_fault`, `line_trip`, `line_close`, `load_step`,
-  `generator_trip`, `generation_reduce`, `load_shed`, `load_reconnect`,
-  `reference_change`) con `bus` / `line` / `generator` / `demand` =
-  **uids** de elementos.
+- `f_base` (`system.options`) feeds all verdicts in Hz; default 50,
+  value ≤ 0 rejected (#1062).
+- `demand.zip` (`pz pi pp qz qi qp`): impedance/current/power shares.
+  Absent → constant power (fixed PQ, the agreed default); a completely
+  absent triple also falls back to constant power; when given, each
+  triple must sum to 1. The engine default (no zip record) is
+  all-impedance and is **not** exposed through this gate.
+- `model_instance_array` implements the `model_instance_array` of the
+  foreign `dynamics` section of the planning (#1057): the
+  element→model link is the `generator` field (uid) + `model` (name of
+  the definition in models.json), with the parameters (CON) per
+  instance.
+- The generator's machine lives in `dynamics.*_array` with `generator`
+  = uid (side-car contract); the governor/AVR/PSS lives in the
+  models.json and is instantiated through `model_instance_array`.
+- The `contingency` uses the `event_array` shape of the side-car:
+  `type` (`bus_fault`, `clear_fault`, `line_trip`, `line_close`,
+  `load_step`, `generator_trip`, `generation_reduce`, `load_shed`,
+  `load_reconnect`, `reference_change`) with `bus` / `line` /
+  `generator` / `demand` = element **uids**.
 
-## Schema de salida (`gtopt-stab-oracle-result/1`)
+## Output schema (`gtopt-stab-oracle-result/1`)
 
 ```jsonc
 {
@@ -216,47 +222,50 @@ Notas:
 }
 ```
 
-`stable` = todos los márgenes finitos ≥ 0. Los márgenes son los del
-`StabilityEnv` (§3.1 de `docs/stability-env.md`): nadir y RoCoF de la f
-de COI por isla, spread de ángulo rotorico por isla, |V| mínimo en
-ventana post-evento; cada uno con la firma (uids, t) de quien lo fijó —
-el nivel de respuesta del whitepaper §4.4.
+`stable` = all finite margins ≥ 0. The margins are those of
+`StabilityEnv` (§3.1 of `docs/stability-env.md`): nadir and RoCoF of the
+COI frequency per island, rotor angle spread per island, minimum |V| in
+a post-event window; each one with the signature (uids, t) of whoever
+set it — the response level of whitepaper §4.4.
 
-## Qué falta para #1055 / #1056 (el gap explícito)
+## What is missing for #1055 / #1056 (the explicit gap)
 
-Hacia el **plugin .so (#1055)**:
+Towards the **.so plugin (#1055)**:
 
-- La tabla C `gtopt_oracle_ops` (ABI 1, `create/destroy/set_*/solve/
-  snapshot/restore` sobre `StabilityEnv`) y la entry point
-  `gtopt_oracle_stability_v1()`; aquí todo es C++ in-process por request.
-- Reparto de archivos *por contenido* en `create` (models.json se
-  autoidentifica con `"format"`), en vez del `models_file` del request.
-- Setters bulk del punto de operación ya existen en `StabilityEnv`
-  (`set_generators/set_demands/...`) pero no se exponen; snapshot/restore
-  tampoco.
-- Gradientes ∂margen/∂p (finite differences + rebind): no implementados.
-- Cancelación / timeouts por evaluación (ABI v2 del whitepaper).
+- The C table `gtopt_oracle_ops` (ABI 1, `create/destroy/set_*/solve/
+  snapshot/restore` on top of `StabilityEnv`) and the entry point
+  `gtopt_oracle_stability_v1()`; here everything is in-process C++ per
+  request.
+- Distribution of files *by content* in `create` (models.json
+  self-identifies with `"format"`), instead of the request's
+  `models_file`.
+- Bulk setters for the operating point already exist in `StabilityEnv`
+  (`set_generators/set_demands/...`) but are not exposed; neither are
+  snapshot/restore.
+- Gradients ∂margin/∂p (finite differences + rebind): not implemented.
+- Cancellation / timeouts per evaluation (ABI v2 of the whitepaper).
 
-Hacia el **consumer gtopt (#1056)**:
+Towards the **gtopt consumer (#1056)**:
 
-- El campo `dynamic_model` en los elementos del planning y el
-  `dynamic_check_array` con `check_points` (#1057) — del lado gtopt; aquí
-  se consume el equivalente (`model_instance_array`) ya.
-- `--emit-operating-points` desde `ac_check` y el lazo master-slave
-  alrededor del PCP; la Fase 0 acordada (subproceso + archivos) puede
-  usar hoy `gtopt_oracle` como ese subproceso, un request por (bloque,
-  contingencia).
-- Validadores de coherencia V1–V7 (hash de red por bloque, V del punto
-  operación, etc.): el prototipo no valida coherencia con el master.
-- Consumo pleno del contrato gtopt: `f_base` y `zip` ya entran por el
-  request (#1062), pero el camino `--gtopt-case … --operating-point …`
-  sigue siendo el de `gtopt_dyn`.
+- The `dynamic_model` field in the planning elements and the
+  `dynamic_check_array` with `check_points` (#1057) — on the gtopt side;
+  here the equivalent (`model_instance_array`) is already consumed.
+- `--emit-operating-points` from `ac_check` and the master-slave loop
+  around the PCP; the agreed Phase 0 (subprocess + files) can use
+  `gtopt_oracle` today as that subprocess, one request per (block,
+  contingency).
+- Coherence validators V1–V7 (network hash per block, V of the
+  operating point, etc.): the prototype does not validate coherence
+  with the master.
+- Full consumption of the gtopt contract: `f_base` and `zip` already
+  come in through the request (#1062), but the path
+  `--gtopt-case … --operating-point …` is still that of `gtopt_dyn`.
 
 ## Tests
 
-`test/source/test_oracle.cpp`: parseo del schema (zip, format), validación
-de `f_base`, el cableado instancia-por-uid (device `tgov1` en el
-generador 22; errores de modelo/rol/uid desconocidos), veredictos
-estable/inestable reproducibles bit a bit, trayectorias opcionales,
-round-trip del JSON de salida, y el e2e del binario sobre el caso de
-ejemplo (cuando el build incluye el target `gtopt_oracle`).
+`test/source/test_oracle.cpp`: schema parsing (zip, format), validation
+of `f_base`, the instance-by-uid wiring (device `tgov1` on generator 22;
+errors for unknown model/role/uid), bit-for-bit reproducible
+stable/unstable verdicts, optional trajectories, round-trip of the
+output JSON, and the e2e of the binary on the example case (when the
+build includes the `gtopt_oracle` target).

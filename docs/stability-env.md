@@ -1,31 +1,32 @@
-# StabilityEnv: simulador reutilizable para el oráculo de estabilidad
+English | [Español](stability-env.es.md)
 
-Nota de diseño (paso 8 / M7), diciembre de 2026. **Revisión 2**, con
-las observaciones del coordinador: márgenes y sensibilidades,
-determinismo, identidad por uid, conjunto de archivos, `PluginLoader`,
-códigos de error, parada temprana y memoria medida. Nada implementado
-todavía; el código espera al paso 6.
+# StabilityEnv: reusable simulator for the stability oracle
 
-## 1. Objetivo
+Design note (step 8 / M7), December 2026. **Revision 2**, with the
+coordinator's comments: margins and sensitivities, determinism, identity
+by uid, file set, `PluginLoader`, error codes, early stopping and
+measured memory. Nothing implemented yet; the code waits for step 6.
 
-Hoy `Simulation::build` arma todo (flujo de carga, dispositivos,
-patrón del Jacobiano, LU simbólica, estado inicial) y `run` integra una
-sola vez: los dispositivos guardan sus modos, así que cada corrida es un
-`build` nuevo. Para el oráculo (gtopt pregunta "¿este despacho es
-estable ante estas contingencias, y con qué margen?" muchas veces por
-bloque) eso repite el trabajo caro que no cambia entre consultas.
+## 1. Goal
 
-El oráculo existe para producir cortes de SDDP / UC (#953: duales de la
-parte convexa y cortes de factibilidad desde la simulación). Por eso el
-resultado son **márgenes con signo y, opcionalmente, sus gradientes**
-respecto de las entradas del despacho, no un booleano (§3).
+Today `Simulation::build` assembles everything (power flow, devices,
+Jacobian pattern, symbolic LU, initial state) and `run` integrates only
+once: the devices keep their modes, so each run is a new `build`. For
+the oracle (gtopt asks "is this dispatch stable under these
+contingencies, and with what margin?" many times per block) that
+repeats the expensive work that does not change between queries.
 
-`StabilityEnv` separa lo que depende de la **topología** (se arma una
-vez) de lo que depende del **punto de operación** y del **evento** (se
-cambia con mutadores baratos), y corre en modo oráculo: sin trayectoria,
-solo márgenes.
+The oracle exists to produce SDDP / UC cuts (#953: duals of the convex
+part and feasibility cuts from the simulation). That is why the result
+is **signed margins and, optionally, their gradients** with respect to
+the dispatch inputs, not a boolean (§3).
 
-## 2. Vida útil
+`StabilityEnv` separates what depends on the **topology** (assembled
+once) from what depends on the **operating point** and the **event**
+(changed with cheap mutators), and runs in oracle mode: no trajectory,
+only margins.
+
+## 2. Lifetime
 
 ```cpp
 class StabilityEnv {
@@ -63,73 +64,73 @@ public:
 };
 ```
 
-`EnvError` lleva el mismo código que el enum C de §6 más el mensaje.
+`EnvError` carries the same code as the C enum of §6 plus the message.
 
-- **build** (por topología): `DaeProblem::finalize` (patrón grabado),
-  orden y análisis simbólico de la LU builtin, admitancias de rama y
-  Y-bus (`acpf::branch_blocks`, paso 6), constantes ZIP, bancos de
-  frecuencia de barra, relés. Un cambio de estado de servicio **no**
-  rehace el patrón: los elementos fuera de servicio quedan en el patrón
-  con valores nulos (lo que ya hace `TopologyManager`), así que el
-  simbólico sobrevive.
-- **set_\*** (por punto de operación): escriben los datos del punto,
-  por índice y en bloque (un punto del SEN son miles de valores: una
-  llamada por arreglo, no una por elemento). Los índices son un detalle
-  privado del env; gtopt y el proyector reducido → completo trabajan con
-  uid y los traducen con `lookup` una sola vez, tras crear el env.
-- **initialize()**: flujo de carga (gtopt acpf) e inicialización de los
-  dispositivos, siempre desde el punto recibido (§2.1); repara solo si
-  el punto no cumple y reporta ΔV en `InitReport`.
-- **snapshot / restore** (por contingencia): `SnapshotHandle` con
-  varias ranuras en C++ (p. ej. el punto base y el punto perturbado de
-  un gradiente); la tabla C expone una sola. Copia de `z0`, de los modos
-  discretos de cada dispositivo (limitadores, raíces, ventanas de los
-  relés), de los estados de servicio y de los bancos de eventos. Un
-  `restore` deja el env exactamente como tras `initialize()`;
-  requisito: `DaeDevice` gana `save_modes(std::span<std::byte>)` /
-  `load_modes(...)` (tamaño fijo por dispositivo, declarado en
-  `declare`), sin asignación dinámica.
-- **solve**: por cada contingencia, `restore`, aplica los eventos,
-  integra hasta `t_end` o hasta que el veredicto queda fijo (§3.2), y
-  acumula márgenes. No reconstruye nada.
+- **build** (per topology): `DaeProblem::finalize` (recorded pattern),
+  ordering and symbolic analysis of the builtin LU, branch admittances
+  and Y-bus (`acpf::branch_blocks`, step 6), ZIP constants, bus
+  frequency banks, relays. A change of in-service status does **not**
+  redo the pattern: out-of-service elements stay in the pattern with
+  zero values (which `TopologyManager` already does), so the symbolic
+  analysis survives.
+- **set_\*** (per operating point): write the point's data, by index and
+  in bulk (one SEN point is thousands of values: one call per array, not
+  one per element). The indices are a private detail of the env; gtopt
+  and the reduced → full projector work with uids and translate them
+  with `lookup` only once, after creating the env.
+- **initialize()**: power flow (gtopt acpf) and initialization of the
+  devices, always from the received point (§2.1); it repairs only if the
+  point does not comply, and reports ΔV in `InitReport`.
+- **snapshot / restore** (per contingency): `SnapshotHandle` with
+  several slots in C++ (e.g. the base point and the perturbed point of a
+  gradient); the C table exposes only one. Copy of `z0`, of the discrete
+  modes of each device (limiters, roots, relay windows), of the
+  in-service statuses and of the event banks. A `restore` leaves the env
+  exactly as after `initialize()`; requirement: `DaeDevice` gains
+  `save_modes(std::span<std::byte>)` / `load_modes(...)` (fixed size per
+  device, declared in `declare`), with no dynamic allocation.
+- **solve**: for each contingency, `restore`, apply the events,
+  integrate up to `t_end` or until the verdict is fixed (§3.2), and
+  accumulate margins. It rebuilds nothing.
 
-### 2.1 Determinismo
+### 2.1 Determinism
 
-SDDP tiene que ser reproducible, así que el resultado no puede depender
-de qué consultas vio antes el env que el pool entregó a la tarea:
+SDDP has to be reproducible, so the result cannot depend on which
+queries the env that the pool handed to the task saw before:
 
-- `initialize()` parte **siempre** del V del punto de operación
-  recibido, o de un arranque plano fijo si el punto no trae V; nunca del
-  estado que dejó la consulta anterior. Se reutiliza solo lo que no
-  depende del punto: patrón, orden y simbólico de la LU, admitancias por
-  topología.
-- Sin estado oculto entre consultas: los contadores de reutilización
-  del Jacobiano, el paso sugerido y el orden de BDF se reinician en
-  `initialize()` y en `restore`.
-- Prueba: el mismo (punto, contingencia) en dos envs con historias
-  distintas (uno nuevo, otro tras diez consultas con otros puntos y
-  estados de servicio) da resultados **idénticos bit a bit**: márgenes,
-  gradientes y estadísticas.
+- `initialize()` **always** starts from the V of the received operating
+  point, or from a fixed flat start if the point carries no V; never
+  from the state left by the previous query. Only what does not depend
+  on the point is reused: pattern, ordering and symbolic analysis of the
+  LU, admittances per topology.
+- No hidden state between queries: the Jacobian reuse counters, the
+  suggested step and the BDF order are reset in `initialize()` and in
+  `restore`.
+- Test: the same (point, contingency) on two envs with different
+  histories (one new, the other after ten queries with other points and
+  in-service statuses) gives **bit-for-bit identical** results: margins,
+  gradients and statistics.
 
-## 3. Modo oráculo: márgenes, no trayectoria
+## 3. Oracle mode: margins, not trajectory
 
 `OracleOptions { bool trajectory = false; Criteria criteria;
-EarlyStop stop; Gradients gradients; }`. Con `trajectory = false` no hay
-`Trajectory`, ni salida proyectada a la grilla, ni CSV; todo se acumula
-en `on_step_accepted` (gancho de f7a1609).
+EarlyStop stop; Gradients gradients; }`. With `trajectory = false` there
+is no `Trajectory`, no output projected onto the grid, and no CSV;
+everything is accumulated in `on_step_accepted` (hook from f7a1609).
 
-### 3.1 Resultado
+### 3.1 Result
 
-Cada criterio da un **margen con signo** (positivo = cumple, negativo
-= viola), en la unidad del criterio, frente a su umbral de `Criteria`:
+Each criterion gives a **signed margin** (positive = complies, negative
+= violates), in the criterion's unit, against its threshold in
+`Criteria`:
 
-| Margen | Unidad | Definición | Umbral por omisión |
+| Margin | Unit | Definition | Default threshold |
 |---|---|---|---|
-| separación angular | rad | umbral − máx_t (máx δ_i − mín δ_i), δ respecto del centro de inercia de la isla | π rad |
-| nadir de frecuencia | Hz | mín_t f_isla − umbral | 48.8 Hz (sistema de 50 Hz; 58.8 Hz en 60 Hz) |
-| RoCoF | Hz/s | umbral − máx_t \|df/dt\| (ventana del medidor de la barra) | 2 Hz/s |
-| tensión | p.u. | mín sobre barras vigiladas de (\|V\| − umbral), tras el despeje y la ventana de recuperación | 0.8 p.u. |
-| tiempo crítico de despeje (opcional) | s | CCT − tiempo de despeje, por bisección sobre el despeje | apagado |
+| angle spread | rad | threshold − max_t (max δ_i − min δ_i), δ relative to the island's center of inertia | π rad |
+| frequency nadir | Hz | min_t f_island − threshold | 48.8 Hz (50 Hz system; 58.8 Hz at 60 Hz) |
+| RoCoF | Hz/s | threshold − max_t \|df/dt\| (bus meter window) | 2 Hz/s |
+| voltage | p.u. | min over monitored buses of (\|V\| − threshold), after clearing and the recovery window | 0.8 p.u. |
+| critical clearing time (optional) | s | CCT − clearing time, by bisection over the clearing | off |
 
 ```cpp
 struct Margin {
@@ -152,97 +153,94 @@ struct OracleResult {
 };
 ```
 
-Sobre una lista de contingencias, `solve` devuelve el mínimo de cada
-margen con la contingencia y los elementos que lo fijan: los cortes de
-SDDP / UC necesitan la restricción activa, no solo el veredicto.
+Over a list of contingencies, `solve` returns the minimum of each
+margin with the contingency and the elements that fix it: SDDP / UC
+cuts need the active constraint, not just the verdict.
 
-**Gradientes** (`Gradients { bool on = false; double dp = 1e-3;
-std::vector<GenIdx> gens; }`, apagado por omisión para que el caso
-común siga barato). Primera versión: diferencias finitas sobre el env
-(snapshot del punto, perturbar p_g en dp [p.u.], `initialize` +
-`solve` de la contingencia activa, `restore`); el estado de servicio,
-como diferencia entre fuera y en servicio. Restringido a los
-generadores pedidos (por omisión, los de la isla de la contingencia
-activa con modelo dinámico). Después, sensibilidades de trayectoria
-(una solución adjunta por margen, reutilizando las LU del paso).
+**Gradients** (`Gradients { bool on = false; double dp = 1e-3;
+std::vector<GenIdx> gens; }`, off by default so that the common case
+stays cheap). First version: finite differences over the env (snapshot
+of the point, perturb p_g by dp [p.u.], `initialize` + `solve` of the
+active contingency, `restore`); the in-service status, as the
+difference between out of service and in service. Restricted to the
+requested generators (by default, those of the island of the active
+contingency with a dynamic model). Later, trajectory sensitivities (one
+adjoint solution per margin, reusing the step's LUs).
 
-### 3.2 Parada temprana
+### 3.2 Early stopping
 
-`EarlyStop` (opciones con valores por omisión):
+`EarlyStop` (options with default values):
 
-- `angle_spread = π` [rad]: por encima, pérdida de sincronismo; el
-  margen angular ya es negativo y no se recupera;
-- `frequency_band = 0.2` [Hz] y `damping_window = 2.0` [s]: la
-  frecuencia de cada isla queda dentro de la banda alrededor de su
-  valor final y la envolvente de la separación angular decrece durante
-  una ventana completa;
-- `min_time` = el último evento programado + `damping_window`.
+- `angle_spread = π` [rad]: above it, loss of synchronism; the angle
+  margin is already negative and does not recover;
+- `frequency_band = 0.2` [Hz] and `damping_window = 2.0` [s]: the
+  frequency of each island stays within the band around its final value
+  and the envelope of the angle spread decreases over a full window;
+- `min_time` = the last scheduled event + `damping_window`.
 
-La parada temprana **no puede cambiar el veredicto ni los márgenes**
-respecto de una corrida completa: corta la cola después de que todos
-los márgenes quedaron fijos. Prueba: Kundur EDAC, IEEE 39 UFLS y
-WECC 179 con y sin parada temprana dan el mismo `stable` y los mismos
-márgenes (el de tensión, dentro de la tolerancia de la salida).
+Early stopping **cannot change the verdict or the margins** with
+respect to a full run: it cuts the tail after all margins have become
+fixed. Test: Kundur EDAC, IEEE 39 UFLS and WECC 179 with and without
+early stopping give the same `stable` and the same margins (the voltage
+one, within the output tolerance).
 
-## 4. Memoria por workspace
+## 4. Memory per workspace
 
-Con n incógnitas y nnz no ceros del Jacobiano:
+With n unknowns and nnz Jacobian nonzeros:
 
-| Bloque | Tamaño | Compartible entre workers |
+| Block | Size | Shareable between workers |
 |---|---|---|
-| patrón CSC, orden, simbólico LU | 4·nnz + 8·n + simbólico | sí (solo lectura tras build) |
-| valores del Jacobiano + factores LU | 8·nnz + 12·nnz(L+U) | no |
-| historia del integrador (BDF orden ≤ 5) | 8·7·n | no |
-| z, z', residuo, temporales de Newton | 8·6·n | no |
-| modos de dispositivos + snapshots | ranuras × Σ modos (pequeño) | no |
-| datos del caso y parámetros | O(elementos) | sí |
+| CSC pattern, ordering, symbolic LU | 4·nnz + 8·n + symbolic | yes (read-only after build) |
+| Jacobian values + LU factors | 8·nnz + 12·nnz(L+U) | no |
+| integrator history (BDF order ≤ 5) | 8·7·n | no |
+| z, z', residual, Newton temporaries | 8·6·n | no |
+| device modes + snapshots | slots × Σ modes (small) | no |
+| case data and parameters | O(elements) | yes |
 
-**SEN medido** (3 932 barras, falla de 1.5 s, BDF y trapecio,
-línea `sizes:` de `gtopt_dyn`): 8 481 incógnitas, nnz del Jacobiano
-54 067, nnz(L+U) de la LU builtin 62 188 (relleno 1.15×). Parte
-numérica por workspace:
+**Measured SEN** (3 932 buses, 1.5 s fault, BDF and trapezoidal,
+`sizes:` line of `gtopt_dyn`): 8 481 unknowns, Jacobian nnz
+54 067, nnz(L+U) of the builtin LU 62 188 (fill 1.15×). Numeric part
+per workspace:
 
-| Bloque | Bytes |
+| Block | Bytes |
 |---|---|
-| valores del Jacobiano y copia de dφ/dz (2 × 8 × 54 067) | 0.87 MB |
-| factores LU (12 × 62 188) | 0.75 MB |
-| historia de BDF (8 × 7 × 8 481) | 0.47 MB |
-| z, z', residuo, temporales (8 × 6 × 8 481) | 0.41 MB |
+| Jacobian values and copy of dφ/dz (2 × 8 × 54 067) | 0.87 MB |
+| LU factors (12 × 62 188) | 0.75 MB |
+| BDF history (8 × 7 × 8 481) | 0.47 MB |
+| z, z', residual, temporaries (8 × 6 × 8 481) | 0.41 MB |
 | **total** | **≈ 2.5 MB** |
 
-Es decir, menos que las dos estimaciones previas (10–20 MB de la
-revisión 1, 4–7 MB del coordinador). El proceso completo (biblioteca,
-datos del caso, una corrida) ocupa 61–62 MB de RSS máximo; la parte
-compartida (patrón, simbólico, datos) se paga una vez. `RunStats`
-llevará `numeric_bytes` y `symbolic_bytes` (de `fill_nnz()` de la LU
-builtin) para que el pool decida cuántos envs mantener tibios.
+That is, less than the two previous estimates (10–20 MB from revision
+1, 4–7 MB from the coordinator). The full process (library, case data,
+one run) takes 61–62 MB of maximum RSS; the shared part (pattern,
+symbolic, data) is paid once. `RunStats` will carry `numeric_bytes` and
+`symbolic_bytes` (from `fill_nnz()` of the builtin LU) so that the pool
+can decide how many envs to keep warm.
 
-## 5. Modelo de hilos
+## 5. Threading model
 
-- **Un env por worker**, nunca compartido entre hilos mientras resuelve.
-  Lo compartido es inmutable (patrón, simbólico, datos del caso), con
+- **One env per worker**, never shared between threads while solving.
+  What is shared is immutable (pattern, symbolic, case data), with
   `std::shared_ptr<const TopologyData>`.
-- Los envs se reutilizan como los entornos de CPLEX, sin que eso afecte
-  el resultado (§2.1): un `ResourcePool<Env>` (a generalizar en gtopt
-  desde el pool de entornos de solver; objetivo de mantener tibios =
-  núcleos físicos, crece a demanda y **nunca bloquea**) da un env por
-  tarea.
-- La tarea típica es (bloque, lista de contingencias): `set_*` +
-  `initialize()` una vez, y `solve` sobre la lista.
-- Las tareas corren en `AdaptiveWorkPool` de gtopt (el mismo de los
-  validadores y del chequeo AC); sin pools ad hoc.
+- Envs are reused like CPLEX environments, without that affecting the
+  result (§2.1): a `ResourcePool<Env>` (to be generalized in gtopt from
+  the solver environment pool; keep-warm target = physical cores, grows
+  on demand and **never blocks**) gives one env per task.
+- The typical task is (block, contingency list): `set_*` +
+  `initialize()` once, and `solve` over the list.
+- Tasks run in gtopt's `AdaptiveWorkPool` (the same one used by the
+  validators and the AC check); no ad hoc pools.
 
-## 6. Plugin oráculo: tabla de operaciones C
+## 6. Oracle plugin: C operations table
 
-gtopt carga el oráculo como plugin (`libgtopt_oracle_stability.so`, en
-el directorio de plugins de gtopt bajo `~/opt/gtopt`) con el **único
-`PluginLoader<Kind>` previsto para libgtopt_core**, no con una copia
-del cargador de `sparse_lu_backend`: mismas reglas de cerrado por
-defecto (solo el árbol propio de gtopt, verificación de identidad,
-`--allow-external-plugins` explícito). La tabla sigue el patrón de
-`sparse_lu_backend.hpp`: un `extern "C"` que devuelve una tabla
-versionada, sin estado global, ningún punto de entrada lanza
-excepciones.
+gtopt loads the oracle as a plugin (`libgtopt_oracle_stability.so`, in
+the gtopt plugin directory under `~/opt/gtopt`) with the **single
+`PluginLoader<Kind>` planned for libgtopt_core**, not with a copy of the
+`sparse_lu_backend` loader: same closed-by-default rules (only gtopt's
+own tree, identity verification, explicit `--allow-external-plugins`).
+The table follows the pattern of `sparse_lu_backend.hpp`: an
+`extern "C"` that returns a versioned table, no global state, no entry
+point throws exceptions.
 
 ```c
 #define GTOPT_ORACLE_ABI 1
@@ -338,170 +336,170 @@ typedef struct gtopt_oracle_ops {
 const gtopt_oracle_ops* gtopt_oracle_stability_v1(void);
 ```
 
-`gtopt_oracle_options`, `gtopt_oracle_solve_options` (criterios,
-parada temprana, gradientes) y `gtopt_oracle_contingency` (lista de
-eventos) son structs C planos con la unidad documentada en cada campo;
-los arreglos del resultado los pone el llamador, el plugin no entrega
-memoria propia.
+`gtopt_oracle_options`, `gtopt_oracle_solve_options` (criteria, early
+stopping, gradients) and `gtopt_oracle_contingency` (event list) are
+plain C structs with the unit documented on each field; the result
+arrays are supplied by the caller, the plugin hands out no memory of its
+own.
 
-En proceso (misma biblioteca), gtopt usa directamente
+In process (same library), gtopt directly uses
 `StabilityEnv::build(const NetworkCase&, const DynamicSystem&, ...)`
-con los structs ya combinados: sin JSON ni tabla C.
+with the already merged structs: no JSON and no C table.
 
-## 7. Palancas de rendimiento (por orden)
+## 7. Performance levers (in order)
 
-Ordenadas por fracción medida × facilidad (benchmarks de
+Ordered by measured fraction × ease (benchmarks in
 `docs/benchmarks/tds-timing.md`):
 
-1. **Salida proyectada barata** (55–70 % del tiempo de BDF): apagada en
-   modo oráculo (§3). Fuera de él, proyectar solo en los puntos de
-   salida, con la LU ya factorizada y la derivada consistente, sin
-   Newton adicional cuando el residuo algebraico interpolado ya cumple.
-2. **Parada de Newton por tasa en el trapecio** (3.7–4.6 iteraciones
-   por paso en falla; −35 a −40 % estimado): criterio por tasa de
-   contracción (estimar ρ con dos correcciones y parar cuando
-   ρ/(1 − ρ)·‖Δ‖ < tol) y conservar el iterado como predictor del paso
-   siguiente.
-3. **Admitancias y constantes ZIP en caché por topología** (residuo de
-   red y cargas 26–39 %; −15 a −25 % estimado): `NetworkDae` sobre
-   `acpf::branch_blocks` con los bloques 2×2 por rama precalculados y
-   recalculados solo al cambiar el estado de servicio (paso 6).
+1. **Cheap projected output** (55–70 % of the BDF time): off in oracle
+   mode (§3). Outside it, project only at the output points, with the
+   LU already factorized and the consistent derivative, with no
+   additional Newton when the interpolated algebraic residual already
+   complies.
+2. **Rate-based Newton stopping in the trapezoidal rule** (3.7–4.6
+   iterations per step during the fault; −35 to −40 % estimated):
+   criterion based on the contraction rate (estimate ρ with two
+   corrections and stop when ρ/(1 − ρ)·‖Δ‖ < tol) and keep the iterate
+   as the predictor of the next step.
+3. **Admittances and ZIP constants cached per topology** (network and
+   load residual 26–39 %; −15 to −25 % estimated): `NetworkDae` over
+   `acpf::branch_blocks` with the 2×2 blocks per branch precomputed and
+   recomputed only when the in-service status changes (step 6).
 
-## 8. Pruebas previstas
+## 8. Planned tests
 
-- `restore` + `solve` repetido da resultados idénticos bit a bit a un
-  `build` + `run` nuevo, para cada contingencia de Kundur EDAC e IEEE 39
+- Repeated `restore` + `solve` gives bit-for-bit identical results to a
+  new `build` + `run`, for each contingency of Kundur EDAC and IEEE 39
   UFLS.
-- Determinismo (§2.1): el mismo (punto, contingencia) en dos envs con
-  historias distintas, bit a bit.
-- Modo oráculo frente a modo trayectoria: los mismos márgenes (nadir,
-  separación angular, MW desconectados) dentro de la tolerancia de la
-  salida.
-- Parada temprana (§3.2): el mismo veredicto y los mismos márgenes que
-  la corrida completa.
-- Gradientes por diferencias finitas: frente a una diferencia centrada
-  con un paso menor (signo y dos cifras); en Kundur EDAC, el margen de
-  nadir crece al bajar el despacho de la máquina que sale.
-- `lookup` de un uid inexistente, índices fuera de rango y llamadas
-  fuera de orden devuelven su código del enum, sin abortar.
-- Workers concurrentes (TSan) sobre un mismo `TopologyData`.
-- La tabla C: un cliente C mínimo carga el plugin por `PluginLoader`,
-  crea desde un conjunto de archivos, resuelve y destruye; una ABI
-  distinta se rechaza con `GTOPT_ORACLE_E_ABI`.
+- Determinism (§2.1): the same (point, contingency) on two envs with
+  different histories, bit for bit.
+- Oracle mode versus trajectory mode: the same margins (nadir, angle
+  spread, MW disconnected) within the output tolerance.
+- Early stopping (§3.2): the same verdict and the same margins as the
+  full run.
+- Finite-difference gradients: against a centered difference with a
+  smaller step (sign and two digits); in Kundur EDAC, the nadir margin
+  grows when lowering the dispatch of the machine that trips.
+- `lookup` of a nonexistent uid, out-of-range indices and out-of-order
+  calls return their enum code, without aborting.
+- Concurrent workers (TSan) over the same `TopologyData`.
+- The C table: a minimal C client loads the plugin through
+  `PluginLoader`, creates from a file set, solves and destroys; a
+  different ABI is rejected with `GTOPT_ORACLE_E_ABI`.
 
-## 9. Estado de la implementación (pasos 7, 8, 8b y 8c)
+## 9. Implementation status (steps 7, 8, 8b and 8c)
 
-Hecho (`include/gtopt_stability/stability_env.hpp`,
+Done (`include/gtopt_stability/stability_env.hpp`,
 `case_files.hpp`):
 
-- `StabilityEnv::build(NetworkCase, DynamicSystem)`, `lookup_*`,
-  los cuatro setters en bloque (p.u. del sistema; una unidad fuera de
-  servicio entra al flujo con 0 y se dispara en t = 0), `initialize()`
-  determinista, `snapshot` / `restore` / `release` con N ranuras,
-  `EnvStatus` con los códigos de la tabla C (§6), `solve` en modo
-  oráculo con los márgenes de §3.1 (unidades en `Margin::unit`) y la
-  parada temprana de §3.2 (no cambia veredicto ni márgenes: prueba).
-- `Simulation::reset()`: deshace la conmutación de los eventos y
-  recalcula el punto inicial igual que `build`; la corrida siguiente es
-  idéntica bit a bit (prueba sobre todos los casos incluidos).
-- Re-vinculación (paso 8b): `Simulation::rebind(nc)` lleva un punto
-  nuevo al DAE ya construido: el flujo de carga del punto, la potencia
-  de flujo de cada dispositivo (máquinas, convertidores, SVC, cargas,
-  inyecciones fijas), las tensiones de las fuentes ideales y el estado
-  de las ramas, y el punto inicial.  No reconstruye nada: dispositivos,
-  patrón del jacobiano (contiene todas las ramas: un cambio de estado
-  cambia valores, no el patrón) y análisis simbólico del LU (un
-  `sparse_lu::SymbolicCache` de la simulación) se conservan.  Otro
-  sistema (elementos, extremos, parámetros de línea, barras slack, una
-  carga o inyección que aparece o desaparece, un CIM5 dimensionado por P
-  con otra P, un SVC con P ≠ 0) se rechaza antes de cambiar nada y el
-  entorno reconstruye (`InitReport::rebound` / `rebind_refusal`).
-  `EnvOptions::rebind = false` conserva la reconstrucción por punto.
-  Pruebas: punto re-vinculado = construcción nueva, bit a bit, en los 15
-  casos incluidos (y de vuelta al punto original); estado de rama;
-  rechazos sin efecto; entorno con y sin re-vinculación iguales.
-- Asignaciones por punto tras el calentamiento (operator new contador):
-  el lado DAE de `rebind` (rebind − flujo de carga) y `reset` asignan
-  0 veces; el resto es el flujo de carga de gtopt (`acpf`, 310
-  asignaciones / 24 kB en Kundur), pendiente de un espacio de trabajo
-  reutilizable en libgtopt_core (fase 2; la prueba se endurece entonces
-  a `rebind` completo).
-- Varios entornos en paralelo: `StabilityEnvPool` = `ResourcePool` de
-  gtopt (`make_env_pool`).
-- Conjunto de archivos del caso (paso 7): `--case` / `--dyn` /
-  `--gtopt-case` repetibles, unidos con `gtopt::merge_by_uid` (la regla
-  de `gtopt --dump-case`, el fixture compartido de gtopt corre aquí).
+- `StabilityEnv::build(NetworkCase, DynamicSystem)`, `lookup_*`, the
+  four bulk setters (system p.u.; an out-of-service unit enters the
+  power flow with 0 and is tripped at t = 0), deterministic
+  `initialize()`, `snapshot` / `restore` / `release` with N slots,
+  `EnvStatus` with the codes of the C table (§6), `solve` in oracle
+  mode with the margins of §3.1 (units in `Margin::unit`) and the early
+  stopping of §3.2 (changes neither verdict nor margins: tested).
+- `Simulation::reset()`: undoes the switching of the events and
+  recomputes the initial point the same way as `build`; the next run is
+  bit-for-bit identical (test over all the included cases).
+- Rebinding (step 8b): `Simulation::rebind(nc)` brings a new point to
+  the already built DAE: the point's power flow, the flow power of each
+  device (machines, converters, SVC, loads, fixed injections), the
+  voltages of the ideal sources and the status of the branches, and the
+  initial point.  It rebuilds nothing: devices, Jacobian pattern (it
+  contains all branches: a status change changes values, not the
+  pattern) and the LU symbolic analysis (a `sparse_lu::SymbolicCache` of
+  the simulation) are kept.  Another system (elements, endpoints, line
+  parameters, slack buses, a load or injection that appears or
+  disappears, a CIM5 sized by P with another P, an SVC with P ≠ 0) is
+  rejected before changing anything and the environment rebuilds
+  (`InitReport::rebound` / `rebind_refusal`).  `EnvOptions::rebind =
+  false` keeps the per-point rebuild.  Tests: rebound point = new
+  build, bit for bit, in the 15 included cases (and back to the
+  original point); branch status; refusals without effect; environment
+  with and without rebinding equal.
+- Allocations per point after warm-up (counting operator new): the DAE
+  side of `rebind` (rebind − power flow) and `reset` allocate 0 times;
+  the rest is gtopt's power flow (`acpf`, 310 allocations / 24 kB in
+  Kundur), pending a reusable workspace in libgtopt_core (phase 2; the
+  test is then tightened to the full `rebind`).
+- Several environments in parallel: `StabilityEnvPool` = gtopt's
+  `ResourcePool` (`make_env_pool`).
+- Case file set (step 7): repeatable `--case` / `--dyn` /
+  `--gtopt-case`, joined with `gtopt::merge_by_uid` (the rule of
+  `gtopt --dump-case`; gtopt's shared fixture runs here).
 
-`initialize()` por punto, re-vincular vs reconstruir (RelWithDebInfo,
-8 puntos con la demanda escalada 0,98–1,02):
+`initialize()` per point, rebind vs rebuild (RelWithDebInfo,
+8 points with the scaled demand 0.98–1.02):
 
-| Caso | Re-vincular | Reconstruir | Asignaciones / punto | RSS |
+| Case | Rebind | Rebuild | Allocations / point | RSS |
 |------|-------------|-------------|----------------------|-----|
-| IEEE 39 | 0,24 ms | 0,43 ms | 927 vs 1943 (0,12 vs 0,34 MB) | sin cambio |
-| WECC 240 | 31,3 ms | 33,1 ms | 26 237 vs 33 959 (4,3 vs 6,8 MB) | sin cambio |
-| SEN (cenp8) | 215 ms | 239 ms | 397 427 vs 446 042 (51 vs 70 MB) | +3 MB una vez |
+| IEEE 39 | 0.24 ms | 0.43 ms | 927 vs 1943 (0.12 vs 0.34 MB) | no change |
+| WECC 240 | 31.3 ms | 33.1 ms | 26 237 vs 33 959 (4.3 vs 6.8 MB) | no change |
+| SEN (cenp8) | 215 ms | 239 ms | 397 427 vs 446 042 (51 vs 70 MB) | +3 MB once |
 
-Ambos caminos ejecutan el flujo de carga (gtopt `acpf`) y el punto
-inicial; la re-vinculación ahorra la construcción del DAE: −45 % en
-IEEE 39, −5 % en WECC 240 y −10 % en SEN, donde el resto domina.
+Both paths run the power flow (gtopt `acpf`) and the initial point;
+rebinding saves the construction of the DAE: −45 % in IEEE 39, −5 % in
+WECC 240 and −10 % in SEN, where the rest dominates.
 
-Paso 8c, el arranque del flujo de carga (`EnvOptions::load_flow_start`):
+Step 8c, the power-flow start (`EnvOptions::load_flow_start`):
 
-- `reference` (por omisión): todo punto arranca de la referencia fija
-  del entorno, las tensiones convergidas del primer punto y la
-  tolerancia que éstas cumplieron (`LoadFlowReference`, calculada una
-  vez en `build`; el primer punto se vuelve a resolver desde ella).  Un
-  objetivo que la referencia no alcanzó (SEN: 1e-12 fuera de alcance,
-  1e-10 cumplido) no se reintenta en cada punto.  Contrato: N puntos en
-  un entorno = N entornos nuevos con la misma referencia
-  (`EnvOptions::load_flow_reference`), bit a bit, sea re-vinculando o
-  reconstruyendo; el orden de los puntos no importa (prueba barajada).
-- `cold`: el arranque propio de la construcción (= un entorno nuevo en
-  el punto, el comportamiento del paso 8b).
-- `previous`: las tensiones del punto anterior (opcional; el resultado
-  depende del orden, y en SEN y WECC 240 es más lento: 206 y 274
-  iteraciones de Newton por punto).
-- Sin punto de operación (sin `vm` / `va_deg`) y con desfases de grupo
-  de conexión (≥ 15°, Yd 30°/150°) el flujo arranca del arranque
-  desfasado, nunca del plano que se sabe que diverge (SEN).  Con el
-  punto de operación de gtopt (`vm` / `va`) arranca de él; las barras
-  que no lo traen (añadidas o fusionadas) toman la consigna (o 1 p.u.)
-  y el ángulo de la barra vecina más cercana que sí lo trae.
-- El valor inicial de un estado no-windup fuera de sus límites sólo por
-  redondeo (p. ej. una válvula en 0 calculada −9e-16) queda en el
-  límite (tolerancia relativa 1e-9); más allá sigue siendo error.
+- `reference` (default): every point starts from the environment's
+  fixed reference, the converged voltages of the first point and the
+  tolerance they met (`LoadFlowReference`, computed once in `build`;
+  the first point is solved again from it).  A target that the
+  reference did not reach (SEN: 1e-12 out of reach, 1e-10 met) is not
+  retried at each point.  Contract: N points in one environment = N new
+  environments with the same reference
+  (`EnvOptions::load_flow_reference`), bit for bit, whether rebinding or
+  rebuilding; the order of the points does not matter (shuffled test).
+- `cold`: the construction's own start (= a new environment at the
+  point, the behavior of step 8b).
+- `previous`: the voltages of the previous point (optional; the result
+  depends on the order, and in SEN and WECC 240 it is slower: 206 and
+  274 Newton iterations per point).
+- Without an operating point (no `vm` / `va_deg`) and with
+  vector-group phase shifts (≥ 15°, Yd 30°/150°) the power flow starts
+  from the phase-shifted start, never from the flat start that is known
+  to diverge (SEN).  With gtopt's operating point (`vm` / `va`) it
+  starts from it; the buses that do not carry it (added or merged) take
+  the setpoint (or 1 p.u.) and the angle of the nearest neighbouring bus
+  that does carry it.
+- The initial value of a non-windup state outside its limits only by
+  rounding (e.g. a valve at 0 computed as −9e-16) is placed at the
+  limit (relative tolerance 1e-9); beyond that it is still an error.
 
-`initialize()` por punto (mismos 8 puntos):
+`initialize()` per point (same 8 points):
 
-| Caso | Re-vincular (referencia) | Reconstruir (referencia) | Reconstruir en frío (paso 8) | Re-vincular / frío |
+| Case | Rebind (reference) | Rebuild (reference) | Cold rebuild (step 8) | Rebind / cold |
 |------|------|------|------|------|
-| IEEE 39 | 0,19 ms | 0,32 ms | 0,33 ms | 59 % |
-| WECC 240 | 2,68 ms | 4,12 ms | 27,6 ms | 9,7 % |
-| SEN (cenp8) | 18,3 ms | 37,8 ms | 174,9 ms | 10,4 % |
+| IEEE 39 | 0.19 ms | 0.32 ms | 0.33 ms | 59 % |
+| WECC 240 | 2.68 ms | 4.12 ms | 27.6 ms | 9.7 % |
+| SEN (cenp8) | 18.3 ms | 37.8 ms | 174.9 ms | 10.4 % |
 
-Desglose de un punto re-vinculado en SEN: antes (frío) 159 ms = flujo
-de carga 157 ms (5 resoluciones de `acpf`, 111 iteraciones: el objetivo
-1e-12 inalcanzable se intenta desde cada arranque antes de aceptar
-1e-10) + punto inicial 0,54 ms + resto 2,2 ms; ahora (referencia)
-16,6 ms = flujo 15,3 ms (1 resolución, 5 iteraciones) + 0,52 ms +
-0,75 ms.  Asignaciones por punto en SEN: 84 437 (antes 397 427).  Lo
-que queda es `acpf` (factorización LU 28 %, Newton 26 %, sincos 11 %),
-trabajo de libgtopt_core.
+Breakdown of a rebound point in SEN: before (cold) 159 ms = power flow
+157 ms (5 `acpf` solves, 111 iterations: the unreachable 1e-12 target
+is attempted from each start before accepting 1e-10) + initial point
+0.54 ms + rest 2.2 ms; now (reference) 16.6 ms = power flow 15.3 ms (1
+solve, 5 iterations) + 0.52 ms + 0.75 ms.  Allocations per point in
+SEN: 84 437 (before 397 427).  What remains is `acpf` (LU
+factorization 28 %, Newton 26 %, sincos 11 %), work for libgtopt_core.
 
-Por qué el SEN no alcanza 1e-12 (diagnóstico, `LoadFlowPoint::
-mismatch_bus`, que el aviso `lf.tolerance` de `--check` ahora nombra):
-el mayor desbalance queda en «PFV ANDES SOLAR IV 33kV B1», detrás de
-un transformador de r = 0, x = 1e-3 p.u.; el caso tiene 538 ramas con
-|z| en [1e-4, 1e-3) y 866 en [1e-3, 1e-2), ninguna bajo 1e-9 (|z|
-mínimo 1e-4).  Con admitancias de 1e3–1e4 p.u. el redondeo de las
-inyecciones (≈ eps·|y|·grado) deja el desbalance en 1e-11: es un piso
-de precisión, no de convergencia.  Fusionando las barras unidas por
-|z| < 6e-4 (448 barras) el flujo cumple 1e-12 en una resolución (22
-iteraciones; < 1e-3: 533 barras, 10 iteraciones); con < 1e-4 o < 3e-4
-no.  La fusión de enlaces X≈0 de gtopt (`ac_check_tie_mode = merge`,
-tanda16) usa |z| < 1e-9 y no toca ninguna rama de este SEN: tras
-subir el lock, la tolerancia de referencia del SEN sigue en 1e-10,
-salvo que un umbral de fusión de ~6e-4 resulte físicamente aceptable
-(funde transformadores reales; no se propone por omisión).
+Why the SEN does not reach 1e-12 (diagnosis, `LoadFlowPoint::
+mismatch_bus`, which the `lf.tolerance` warning of `--check` now
+names): the largest mismatch stays at «PFV ANDES SOLAR IV 33kV B1»,
+behind a transformer with r = 0, x = 1e-3 p.u.; the case has 538
+branches with |z| in [1e-4, 1e-3) and 866 in [1e-3, 1e-2), none below
+1e-9 (minimum |z| 1e-4).  With admittances of 1e3–1e4 p.u. the
+rounding of the injections (≈ eps·|y|·degree) leaves the mismatch at
+1e-11: it is a precision floor, not a convergence floor.  Merging the
+buses joined by |z| < 6e-4 (448 buses) the power flow meets 1e-12 in
+one solve (22 iterations; < 1e-3: 533 buses, 10 iterations); with
+< 1e-4 or < 3e-4 it does not.  gtopt's X≈0 tie merging
+(`ac_check_tie_mode = merge`, tanda16) uses |z| < 1e-9 and touches no
+branch of this SEN: after bumping the lock, the SEN reference tolerance
+stays at 1e-10, unless a merge threshold of ~6e-4 turns out to be
+physically acceptable (it merges real transformers; not proposed as
+default).
 
-Pendiente: los gradientes, el plugin C (§6).
+Pending: the gradients, the C plugin (§6).

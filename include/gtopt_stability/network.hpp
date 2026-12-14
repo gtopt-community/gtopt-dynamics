@@ -12,7 +12,7 @@
  * gtopt element shapes (`uid`, `name`, `bus_a` / `bus_b`, `bus`) and
  * keeps gtopt's basic types, but holds the AC fields gtopt does not have
  * yet (charging, tap, shift, voltage set-points; see
- * docs/estado-del-arte.md §5.2).  Electrical values are per unit on
+ * docs/state-of-the-art.md §5.2).  Electrical values are per unit on
  * `CaseOptions::s_base`; powers are in MW / MVAr.
  */
 

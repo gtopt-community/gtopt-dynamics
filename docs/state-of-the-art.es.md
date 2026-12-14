@@ -1,3 +1,5 @@
+[English](state-of-the-art.md) | Español
+
 # gtopt-dynamics — Estado del arte y recomendación
 
 > Documento de investigación (noviembre 2026). Objetivo: definir cómo

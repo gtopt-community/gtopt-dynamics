@@ -1,11 +1,13 @@
-# Trayectorias de referencia PowerFactory (Kundur dos áreas)
+English | [Español](README.es.md)
 
-`powerfactory_k2a.csv`: t [s], `phi` [rad] y `speed` [p.u. absoluto] de
-G1–G4, simulados con PowerFactory RMS (cortocircuito franco en B1 de
-1.0 a 1.1 s).  Para comparar: δ = unwrap(phi + π/2), Δω = speed − 1.
+# PowerFactory reference trajectories (Kundur two-area)
 
-Columnas 1–9 de `tests/test_validation/k2a/powerfactory_res.csv` de
-[TOPS](https://github.com/hallvar-h/TOPS) (commit 41d913dff6), con un
-encabezado de una línea; valores sin cambios.
+`powerfactory_k2a.csv`: t [s], `phi` [rad] and `speed` [absolute p.u.] of
+G1–G4, simulated with PowerFactory RMS (bolted short circuit at B1 from
+1.0 to 1.1 s).  To compare: δ = unwrap(phi + π/2), Δω = speed − 1.
 
-Licencia: MIT, Copyright (c) 2022-present Hallvar Haugdal.
+Columns 1–9 of `tests/test_validation/k2a/powerfactory_res.csv` from
+[TOPS](https://github.com/hallvar-h/TOPS) (commit 41d913dff6), with a
+one-line header; values unchanged.
+
+License: MIT, Copyright (c) 2022-present Hallvar Haugdal.

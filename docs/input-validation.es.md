@@ -1,3 +1,5 @@
+[English](input-validation.md) | Español
+
 # Validación de las entradas
 
 Qué revisa gtopt-dynamics sobre un caso (red + sistema dinámico +

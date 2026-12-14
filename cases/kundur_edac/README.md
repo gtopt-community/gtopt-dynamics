@@ -1,27 +1,28 @@
-# Kundur dos áreas con EDAC
+English | [Español](README.es.md)
 
-Red y dinámica de `../kundur_k2a` (TOPS `k2a_val.py`, Kundur 1994,
-ejemplo 12.6), sin la falla: a t = 1.0 s se desconecta G1 (700 MW de
-2 819 MW).  Sin desprendimiento la frecuencia baja a un nadir de
-49.19 Hz en B9 y se asienta en 49.38 Hz (estatismo de 5 % de G2–G4).
+# Kundur two-area with EDAC
 
-`edac.json` es una biblioteca de protecciones (`ProtectionLibrary`,
-docs/protections.md) que el `k2a_edac.dyn.json` incluye con
-`protection_files` (una definición por uid).  Contiene medidores de
-frecuencia en B7 y B9 y una tabla EDAC por carga con la estructura de
-la tabla del CEN (escalones de frecuencia absoluta y un escalón de
-gradiente supervisado): 49.3, 49.1 y 48.9 Hz, y f < 49.5 Hz con
-df/dt < −0.6 Hz/s; 5 % de la carga inicial cada uno, retardo 0.1 s,
-interruptor 0.08 s.  Los umbrales están corridos hacia arriba respecto
-del EDAC chileno (48.9–48.3 Hz) para que actúen con la pérdida de G1 en
-este sistema pequeño.
+Network and dynamics of `../kundur_k2a` (TOPS `k2a_val.py`, Kundur 1994,
+Example 12.6), without the fault: at t = 1.0 s G1 is disconnected
+(700 MW of 2819 MW).  Without shedding the frequency drops to a nadir of
+49.19 Hz at B9 and settles at 49.38 Hz (5 % droop of G2–G4).
 
-Resultado (BDF, rtol por defecto): actúan el escalón de gradiente de L1
-(1.54 s, 48.35 MW) y el escalón 1 de L1 y L2 (2.97 s y 3.18 s, 136.7 MW);
-nadir en B9 49.29 Hz, frecuencia final 49.54 Hz.  El salto de ángulo en
-B7 al desconectar G1 produce un pico de la frecuencia medida bajo todos
-los umbrales durante unos 13 ms; el retardo de 0.1 s lo filtra (los
-escalones arrancan y se reponen sin disparar).
+`edac.json` is a protection library (`ProtectionLibrary`,
+docs/protections.md) that `k2a_edac.dyn.json` includes with
+`protection_files` (one definition per uid).  It contains frequency
+meters at B7 and B9 and one EDAC table per load with the structure of
+the CEN table (absolute-frequency steps and one supervised rate-of-change
+step): 49.3, 49.1 and 48.9 Hz, and f < 49.5 Hz with df/dt < −0.6 Hz/s;
+5 % of the initial load each, 0.1 s delay, 0.08 s breaker.  The
+thresholds are shifted upwards with respect to the Chilean EDAC
+(48.9–48.3 Hz) so that they act on the loss of G1 in this small system.
+
+Result (BDF, default rtol): the rate-of-change step of L1 acts (1.54 s,
+48.35 MW), as does step 1 of L1 and L2 (2.97 s and 3.18 s, 136.7 MW);
+nadir at B9 49.29 Hz, final frequency 49.54 Hz.  The angle jump at B7
+when G1 is disconnected produces a spike of the measured frequency below
+all thresholds for about 13 ms; the 0.1 s delay filters it out (the steps
+pick up and reset without tripping).
 
 ```bash
 gtopt_dyn --case ../kundur_k2a/k2a.json --dyn k2a_edac.dyn.json \

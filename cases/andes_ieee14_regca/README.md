@@ -1,36 +1,38 @@
-# IEEE 14 barras con un REGC_A (referencia ANDES)
+English | [Español](README.es.md)
 
-Caso de validación de `regca_array` (WECC REGC_A, PSS/E REGCA1) contra
+# IEEE 14-bus with a REGC_A (ANDES reference)
+
+Validation case of `regca_array` (WECC REGC_A, PSS/E REGCA1) against
 [ANDES](https://github.com/CURENT/andes) 2.0.0 (GPL-3.0; H. Cui, F. Li,
 K. Tomsovic, "Hybrid Symbolic-Numeric Framework for Power System
 Modeling and Analysis", IEEE Trans. Power Systems 36(2), 2021,
 doi:10.1109/TPWRS.2020.3017019).
 
-- Red: `andes/cases/ieee14/ieee14.raw` (IEEE 14 barras, PSS/E rev 32)
-  convertida con `psse2gtopt --dyr`.
-- Dinámica (`reference/ieee14_regca.dyr`): los GENROU de `ieee14.dyr` en
-  las barras 1, 3, 6 y 8, sin excitatrices ni gobernadores (Efd y Pm
-  constantes); la unidad de la barra 2 es un REGCA1 con los datos WECC
-  por defecto (EPRI 3002006525, tabla 2-1) y comandos Ipcmd / Iqcmd
-  constantes (sin REEC).
-- Cargas PQ de impedancia constante (ANDES `PQ.pq2z = 1`, el modelo por
-  omisión de gtopt-dynamics sin `zip_load_array`).
-- Consignas de tensión: las `VS` del RAW (1.03 / 1.03 / 1.01 / 1.03 /
-  1.03).  El flujo de carga de ANDES no aplica los límites de Q; el RAW
-  resuelto tiene la barra 2 en Qmax (|V| = 1.0197), por eso se fija
-  `v_set` de g2_1 en 1.03 como en ANDES.
-- Evento: falla en la barra 2 con x = 0.05 p.u. entre 1.0 y 1.15 s.
+- Network: `andes/cases/ieee14/ieee14.raw` (IEEE 14-bus, PSS/E rev 32)
+  converted with `psse2gtopt --dyr`.
+- Dynamics (`reference/ieee14_regca.dyr`): the GENROU of `ieee14.dyr` at
+  buses 1, 3, 6 and 8, without exciters or governors (Efd and Pm
+  constant); the unit at bus 2 is a REGCA1 with the default WECC data
+  (EPRI 3002006525, table 2-1) and constant Ipcmd / Iqcmd commands (no
+  REEC).
+- Constant-impedance PQ loads (ANDES `PQ.pq2z = 1`, the default model of
+  gtopt-dynamics without `zip_load_array`).
+- Voltage set points: the RAW `VS` (1.03 / 1.03 / 1.01 / 1.03 /
+  1.03).  The ANDES power flow does not apply the Q limits; the solved
+  RAW has bus 2 at Qmax (|V| = 1.0197), which is why `v_set` of g2_1 is
+  fixed at 1.03 as in ANDES.
+- Event: fault at bus 2 with x = 0.05 p.u. between 1.0 and 1.15 s.
 
-Diferencia de convención: ANDES limita el lado derecho de
-`Tg·dIp/dt = Ipcmd − Ip` con `Rrpwr` (`LagAntiWindupRate`, igual en Iq
-con `Iqrmax` / `Iqrmin`), es decir dIp/dt ≤ Rrpwr/Tg; la especificación
-WECC (y gtopt-dynamics por omisión) limita dIp/dt ≤ Rrpwr [p.u./s].
-Con Rrpwr = 10 la recuperación de Ip en ANDES no queda limitada
-(≈ 18 p.u./s, la del retardo libre).  El caso usa los datos verdaderos
-(Rrpwr = 10) con `rate_convention: "andes"` en el registro `regca`, que
-reproduce la convención de ANDES sin editar datos.
+Convention difference: ANDES limits the right-hand side of
+`Tg·dIp/dt = Ipcmd − Ip` with `Rrpwr` (`LagAntiWindupRate`, likewise in
+Iq with `Iqrmax` / `Iqrmin`), that is dIp/dt ≤ Rrpwr/Tg; the WECC
+specification (and gtopt-dynamics by default) limits dIp/dt ≤ Rrpwr
+[p.u./s].  With Rrpwr = 10 the Ip recovery in ANDES is not limited
+(≈ 18 p.u./s, that of the free lag).  The case uses the true data
+(Rrpwr = 10) with `rate_convention: "andes"` in the `regca` record,
+which reproduces the ANDES convention without editing data.
 
-Reproducir (ANDES 2.0.0 en un venv, con `ieee14.raw` de ANDES):
+Reproduce (ANDES 2.0.0 in a venv, with the ANDES `ieee14.raw`):
 
 ```bash
 cd reference
@@ -38,10 +40,10 @@ python run_andes.py 0.05 ieee14_regca.dyr andes_xf0.05.csv
 ```
 
 `reference/andes_regca1_fault_b2.csv`: t, |V2|, Ip, Iq, Vf, Pe, Qe
-(Pe / Qe en la base del sistema, 100 MVA = mbase), cada 2 ms más las
-muestras de los eventos.
+(Pe / Qe on the system base, 100 MVA = mbase), every 2 ms plus the
+event samples.
 
-Fuentes del modelo: WECC REMTF, *WECC Second Generation Wind Turbine
+Model sources: WECC REMTF, *WECC Second Generation Wind Turbine
 Models* (2014); EPRI 3002006525, *Model User Guide for Generic Renewable
 Energy System Models* (2015).
 

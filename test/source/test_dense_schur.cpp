@@ -116,7 +116,7 @@ TEST_CASE(
 {
   // The decoupled window solve uses the orthogonal Schur basis, never the
   // eigenvector basis: cond(Q) = 1 at every degree, while cond(V) of the
-  // spectral D grows with N (printed for docs/validacion-dae.md).
+  // spectral D grows with N (printed for docs/dae-validation.md).
   std::println("| N | cond(V) eigenvectors | cond(Q) Schur | 2x2 blocks |");
   for (int n = 2; n <= 16; ++n) {
     const auto d = interior_d(n);

@@ -1,41 +1,43 @@
-# Licencia
+English | [Español](LICENSING.es.md)
 
-gtopt-dynamics se distribuye con la misma licencia dual que
+# License
+
+gtopt-dynamics is distributed under the same dual license as
 [gtopt](https://github.com/gtopt-community/gtopt)
 (`SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial`):
 
-- **AGPL-3.0-or-later** ([`LICENSE`](LICENSE)) para uso abierto;
-- **licencia comercial** (`LicenseRef-gtopt-commercial`,
-  [`LICENSE-COMMERCIAL.md`](LICENSE-COMMERCIAL.md)) para quien no
-  pueda cumplir la AGPL.
+- **AGPL-3.0-or-later** ([`LICENSE`](LICENSE)) for open use;
+- **commercial license** (`LicenseRef-gtopt-commercial`,
+  [`LICENSE-COMMERCIAL.md`](LICENSE-COMMERCIAL.md)) for those who
+  cannot comply with the AGPL.
 
-Cada archivo fuente lleva el identificador SPDX en su cabecera.
+Every source file carries the SPDX identifier in its header.
 
-## Sin excepción de enlazado
+## No linking exception
 
-A diferencia de gtopt, este repositorio no necesita la excepción de
-plugins de solver: el núcleo dinámico no enlaza librerías de
-optimización. KLU (LGPL) y SuperLU se cargan como plugins en tiempo de
-ejecución y Eigen (MPL-2.0) va compilado dentro, cada uno bajo su propia
-licencia. Los backends de oráculo que gtopt carga de este repositorio se
-gobiernan por la licencia de gtopt y su propia excepción de plugins.
+Unlike gtopt, this repository does not need the solver-plugin
+exception: the dynamics core does not link optimization libraries.
+KLU (LGPL) and SuperLU are loaded as runtime plugins and Eigen (MPL-2.0)
+is compiled in, each under its own license. The oracle backends that
+gtopt loads from this repository are governed by gtopt's license and
+its own plugin exception.
 
-## Terceros
+## Third parties
 
-- Las ecuaciones de modelos se portaron de PowerSimulationsDynamics.jl
-  (BSD-3-Clause) y de TOPS (MIT), con atribución en los comentarios.
-- Las trayectorias de referencia de `cases/*/reference/` son de
-  PowerSimulationsDynamics.jl (BSD-3-Clause) y TOPS (MIT). Cada directorio
-  tiene un `README.md` con el origen, el commit y el aviso de licencia.
-- La LU dispersa viene de gtopt. KLU (LGPL) y SuperLU sólo se cargan
-  como plugins en tiempo de ejecución; Eigen (MPL-2.0) va compilado
-  dentro.
-- No se enlaza ni se porta código GPL (ANDES, PSAT). Esas herramientas
-  sólo se usan como oráculos externos.
+- The model equations were ported from PowerSimulationsDynamics.jl
+  (BSD-3-Clause) and from TOPS (MIT), with attribution in the comments.
+- The reference trajectories in `cases/*/reference/` come from
+  PowerSimulationsDynamics.jl (BSD-3-Clause) and TOPS (MIT). Each
+  directory has a `README.md` with the origin, the commit and the
+  license notice.
+- The sparse LU comes from gtopt. KLU (LGPL) and SuperLU are only loaded
+  as runtime plugins; Eigen (MPL-2.0) is compiled in.
+- No GPL code (ANDES, PSAT) is linked or ported. Those tools are only
+  used as external oracles.
 
-## Contacto de licenciamiento comercial
+## Commercial licensing contact
 
 Marcelo Matus — <marcelomatusacuna@gmail.com>
 
-Copyright (c) 2024-2026 Marcelo Matus y los colaboradores de
-gtopt-dynamics.
+Copyright (c) 2024-2026 Marcelo Matus and the gtopt-dynamics
+contributors.

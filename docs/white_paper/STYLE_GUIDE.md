@@ -70,5 +70,5 @@ this paper and future gtopt-dynamics publications.
   be real and verifiable; invented or "recalled from memory" citations
   are not acceptable.
 - Invented results: a validation claim must trace to a case directory,
-  `docs/validacion-dae.md`, or a case README; pending comparisons are
+  `docs/dae-validation.md`, or a case README; pending comparisons are
   reported as pending (as done for the TGOV5 plot-level comparison).

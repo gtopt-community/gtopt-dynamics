@@ -1,241 +1,241 @@
-# Núcleo DAE de gtopt-dynamics: formulación y los dos integradores
+English | [Español](solvers-dae.es.md)
 
-Este documento describe la formulación, el uso de la LU dispersa de
-gtopt y los dos integradores. El solver A es BDF, con trapecio como modo
-de referencia. El solver B es la colocación de Chebyshev. Los
-resultados de validación están en `docs/validacion-dae.md`.
+# gtopt-dynamics DAE core: formulation and the two integrators
 
-## 1. Formulación
+This document describes the formulation, the use of gtopt's sparse LU
+and the two integrators. Solver A is BDF, with the trapezoidal rule as
+a reference mode. Solver B is Chebyshev collocation. The validation
+results are in `docs/dae-validation.md`.
 
-El sistema es una DAE semi-explícita de índice 1, escrita en forma
-residual con matriz de masa diagonal:
+## 1. Formulation
+
+The system is a semi-explicit index-1 DAE, written in residual form
+with a diagonal mass matrix:
 
     F(t, z, z') = M z' + φ(t, z) = 0,      M = diag(m_i).
 
-- **Diferenciales** (m_i > 0): δ (m = 1, con δ' = ω_b Δω), Δω (m = 2H),
-  flujos y f.e.m. de la máquina (m = T'd0, T''d0, …) y estados de
-  control (m = T).
-- **Algebraicas** (m_i = 0): tensiones de barra Vr, Vi, Pm del
-  gobernador y la salida del PSS.
+- **Differential** (m_i > 0): δ (m = 1, with δ' = ω_b Δω), Δω (m = 2H),
+  machine fluxes and EMFs (m = T'd0, T''d0, …) and control states
+  (m = T).
+- **Algebraic** (m_i = 0): bus voltages Vr, Vi, governor Pm and the PSS
+  output.
 
-La red entra como un bloque de inyección de corriente Y·V − I(z) = 0.
-Las ecuaciones del estator se resuelven de forma explícita en
-(Id, Iq), así que la máquina no agrega incógnitas algebraicas. El
-marco de referencia es síncrono a la frecuencia nominal; el COI queda
-pendiente.
+The network enters as a current-injection block Y·V − I(z) = 0. The
+stator equations are solved explicitly in (Id, Iq), so the machine adds
+no algebraic unknowns. The reference frame is synchronous at nominal
+frequency; the COI is pending.
 
-El Jacobiano de Newton es J = ∂φ/∂z + α·M. Cada modelo entrega sus
-bloques analíticos ∂φ/∂z por medio de un `JacobianSink`. El patrón queda
-fijo: cada modelo emite la misma secuencia (fila, columna) en cada
-llamada y se graba una sola vez. Todos los bloques se verifican contra
-diferencias centradas (`test_jacobian.cpp`, incluido un caso sintético
-que lleva todos los modelos a la vez). Así quedan accesibles para el
-análisis de pequeña señal (F4).
+The Newton Jacobian is J = ∂φ/∂z + α·M. Each model provides its
+analytic blocks ∂φ/∂z through a `JacobianSink`. The pattern is fixed:
+each model emits the same (row, column) sequence on every call and it
+is recorded only once. All blocks are checked against central
+differences (`test_jacobian.cpp`, including a synthetic case that
+carries all the models at once). This way they are available for
+small-signal analysis (F4).
 
-### Consumo de la LU de gtopt
+### Use of the gtopt LU
 
-- `DaeProblem::finalize` arma el patrón con `RawPatternBuilder`. Éste
-  entrega el `Pattern` en CSC y el mapa de dispersión `slot`; ensamblar
-  es sumar en `values[slot[k]]` sin búsquedas.
-- `sparse_lu::analyze` crea el `Symbolic` **una vez** por patrón.
-  `Numeric::refactor` se llama por cada actualización de J, reusando la
-  secuencia de pivotes; `factor` sólo se usa si el refactor falla.
-- El backend es la LU **builtin** de gtopt en todos los sistemas; KLU,
-  Eigen y SuperLU sólo corren si se piden (`--lu`,
-  `DaeOptions::linear_solver`; `auto` = builtin). No hay respaldo
-  automático: un pivote rechazado termina la corrida con un error que
-  nombra `--lu`.
-- La builtin es de **pivoteo estático**: el pivote k es la columna k en
-  el orden dado. Para que sea seguro:
-  - la fila de balance de corriente **imaginaria** de una barra se
-    asocia a Vr y la **real** a Vi, de modo que la diagonal es
-    (B_kk, −B_kk) y no (G_kk ≈ 0, …);
-  - las incógnitas de los dispositivos van primero, y las barras después
-    en orden de grado mínimo;
-  - si se pidió KLU y ésta rechaza la matriz de reinicialización (su
-    forma triangular por bloques se fija en `analyze`), esa única
-    matriz se factoriza con la builtin.
-- La reinicialización algebraica usa el mismo patrón, con las filas
-  diferenciales reemplazadas por la identidad.
-- Las ventanas de Chebyshev se resuelven desacopladas con la forma
-  real de Schur de D (§ solver B): bloques del tamaño de BDF en el
-  orden del problema. La ventana acoplada (opcional) se ordena por
-  incógnita con los nodos invertidos, porque en el orden por nodo la
-  diagonal D_jj se anula en el nodo central de todo N par.
+- `DaeProblem::finalize` builds the pattern with `RawPatternBuilder`.
+  It delivers the `Pattern` in CSC and the scatter map `slot`;
+  assembling is adding into `values[slot[k]]` without lookups.
+- `sparse_lu::analyze` creates the `Symbolic` **once** per pattern.
+  `Numeric::refactor` is called on each update of J, reusing the pivot
+  sequence; `factor` is only used if the refactor fails.
+- The backend is gtopt's **builtin** LU on all systems; KLU, Eigen and
+  SuperLU only run if requested (`--lu`, `DaeOptions::linear_solver`;
+  `auto` = builtin). There is no automatic fallback: a rejected pivot
+  ends the run with an error that names `--lu`.
+- The builtin uses **static pivoting**: pivot k is column k in the
+  given order. To make this safe:
+  - the **imaginary** current-balance row of a bus is paired with Vr
+    and the **real** one with Vi, so that the diagonal is
+    (B_kk, −B_kk) and not (G_kk ≈ 0, …);
+  - the device unknowns go first, and the buses after them in
+    minimum-degree order;
+  - if KLU was requested and it rejects the re-initialization matrix
+    (its block triangular form is fixed in `analyze`), that single
+    matrix is factorized with the builtin.
+- The algebraic re-initialization uses the same pattern, with the
+  differential rows replaced by the identity.
+- The Chebyshev windows are solved decoupled with the real Schur form
+  of D (§ solver B): blocks of BDF size in the order of the problem.
+  The (optional) coupled window is ordered by unknown with the nodes
+  reversed, because in node order the diagonal D_jj vanishes at the
+  central node for every even N.
 
-## 2. Eventos
+## 2. Events
 
-Los eventos programados son:
+The scheduled events are:
 
-- falla en barra: admitancia en derivación, por defecto franca
-  (1e6 p.u.);
-- despeje de la falla;
-- salida o cierre de una línea;
-- escalón de admitancia.
+- bus fault: shunt admittance, bolted by default (1e6 p.u.);
+- fault clearing;
+- opening or closing of a line;
+- admittance step.
 
-Los limitadores son híbridos. Hay un anti-windup IEEE 421.5
-(`NonWindup`) y una saturación de salida (`OutputClamp`). Sus cambios de
-modo se detectan con funciones raíz g(t, z).
+The limiters are hybrid. There is an IEEE 421.5 anti-windup
+(`NonWindup`) and an output saturation (`OutputClamp`). Their mode
+changes are detected with root functions g(t, z).
 
-Después de cada paso o ventana aceptado:
+After each accepted step or window:
 
-1. Se buscan cambios de signo de g y la raíz se localiza con Illinois
-   sobre la **salida densa** del integrador:
-   - BDF: el polinomio de Lagrange de los últimos k + 1 puntos;
-   - trapecio: Hermite cúbico;
-   - Chebyshev: la serie de Chebyshev evaluada con Clenshaw.
-2. Se interpola el estado en la raíz y se aplica el cambio de modo; un
-   estado que queda fuera de su límite se proyecta sobre el límite.
-3. `reinit_algebraic` resuelve las incógnitas algebraicas con las
-   diferenciales congeladas y recalcula z'. Los modos se reevalúan y la
-   solución se repite si alguno cambia.
-4. El integrador reinicia desde el punto consistente:
-   - BDF: orden 1 y un punto virtual z0 − h·z'0;
-   - trapecio: dos pasos de Euler implícito;
-   - Chebyshev: arranque directo del polinomio desde el punto
-     consistente; los pasos de Euler implícito de amortiguación son
-     opcionales (`cheb_post_event_be_steps`, 0 por defecto) porque
-     limitan la precisión.
+1. Sign changes of g are searched for and the root is located with
+   Illinois on the integrator's **dense output**:
+   - BDF: the Lagrange polynomial through the last k + 1 points;
+   - trapezoidal: cubic Hermite;
+   - Chebyshev: the Chebyshev series evaluated with Clenshaw.
+2. The state is interpolated at the root and the mode change is
+   applied; a state that ends up outside its limit is projected onto
+   the limit.
+3. `reinit_algebraic` solves the algebraic unknowns with the
+   differential ones frozen and recomputes z'. The modes are
+   re-evaluated and the solve is repeated if any of them changes.
+4. The integrator restarts from the consistent point:
+   - BDF: order 1 and a virtual point z0 − h·z'0;
+   - trapezoidal: two implicit Euler steps;
+   - Chebyshev: direct start of the polynomial from the consistent
+     point; the damping implicit Euler steps are optional
+     (`cheb_post_event_be_steps`, 0 by default) because they limit the
+     accuracy.
 
-## 3. Solver A: BDF de orden y paso variables (+ trapecio)
+## 3. Solver A: variable-order, variable-step BDF (+ trapezoidal)
 
-**Por qué.** Es el patrón de los simuladores industriales abiertos:
-Dynawo y GridKit integran la DAE residual con SUNDIALS IDA
-(`docs/codigo-abierto-dae.md`). Tres razones:
+**Why.** It is the pattern of the open industrial simulators: Dynawo
+and GridKit integrate the residual DAE with SUNDIALS IDA
+(`docs/open-source-dae.md`). Three reasons:
 
-- es L-estable en órdenes 1–2 y estable en ángulo hasta el orden 5, con
-  lo que amortigua los modos rígidos (T''d0 = 30 ms, TE = 0.1 s) y no
-  hace falta un paso fijo pequeño;
-- el control de error local y el orden variable adaptan el paso:
-  pasos pequeños durante la falla y largos en la oscilación
-  electromecánica lenta;
-- el Newton deshonesto reutiliza la LU durante muchos pasos.
+- it is L-stable at orders 1–2 and A(α)-stable up to order 5, so it
+  damps the stiff modes (T''d0 = 30 ms, TE = 0.1 s) and no small fixed
+  step is needed;
+- local error control and variable order adapt the step: small steps
+  during the fault and long ones in the slow electromechanical
+  oscillation;
+- the dishonest Newton reuses the LU over many steps.
 
-**Implementación** (`bdf_solver.cpp`, siguiendo Brenan, Campbell y
-Petzold, *Numerical Solution of IVPs in DAEs*, SIAM 1996, y Hindmarsh et
-al., *SUNDIALS*, ACM TOMS 31(3), 2005):
+**Implementation** (`bdf_solver.cpp`, following Brenan, Campbell and
+Petzold, *Numerical Solution of IVPs in DAEs*, SIAM 1996, and Hindmarsh
+et al., *SUNDIALS*, ACM TOMS 31(3), 2005):
 
-- **Coeficientes variables.** z'_{n+1} = α z_{n+1} + β, con los pesos
-  exactos de Lagrange sobre los tiempos reales de la historia.
-  α = Σ 1/(t_{n+1} − t_{n+1−j}). Un cambio de paso no exige interpolar
-  la historia.
-- **Predictor** con el polinomio por los últimos k + 1 puntos.
-- **Error local.** LTE = c_k(t)·‖z_corr − z_pred‖, en la norma RMS
-  ponderada por 1/(rtol·|z| + atol). Sólo entran las variables
-  diferenciales, como `suppressalg` de IDA.
-- **Selección de orden.** Se estima el error en k − 1 y k + 1 a partir de
-  diferencias divididas de la historia y se elige el orden que permite
-  el paso más largo. El orden sólo cambia tras k + 1 pasos con el mismo
-  orden. La razón de paso queda en [0.5, 2] y la reducción tras un
-  rechazo en [0.2, 0.9].
-- **Newton deshonesto:**
-  - ∂φ/∂z se guarda y se recombina con el α nuevo;
-  - se refactoriza sólo si α/α_ref sale de [0.6, 1.67];
-  - con un α desactualizado, la corrección se escala por 2/(1 + α/α_ref),
-    como en IDA;
-  - criterio de convergencia de IDA (tasa ρ, tolerancia 0.33, a lo más
-    4 iteraciones);
-  - si Newton falla con un Jacobiano viejo, se recalcula una vez antes
-    de achicar el paso.
+- **Variable coefficients.** z'_{n+1} = α z_{n+1} + β, with the exact
+  Lagrange weights over the actual times of the history.
+  α = Σ 1/(t_{n+1} − t_{n+1−j}). A step change does not require
+  interpolating the history.
+- **Predictor** with the polynomial through the last k + 1 points.
+- **Local error.** LTE = c_k(t)·‖z_corr − z_pred‖, in the RMS norm
+  weighted by 1/(rtol·|z| + atol). Only the differential variables
+  enter, like IDA's `suppressalg`.
+- **Order selection.** The error at k − 1 and k + 1 is estimated from
+  divided differences of the history and the order that allows the
+  longest step is chosen. The order only changes after k + 1 steps at
+  the same order. The step ratio stays in [0.5, 2] and the reduction
+  after a rejection in [0.2, 0.9].
+- **Dishonest Newton:**
+  - ∂φ/∂z is stored and recombined with the new α;
+  - it is refactorized only if α/α_ref leaves [0.6, 1.67];
+  - with an outdated α, the correction is scaled by 2/(1 + α/α_ref),
+    as in IDA;
+  - IDA's convergence criterion (rate ρ, tolerance 0.33, at most 4
+    iterations);
+  - if Newton fails with an old Jacobian, it is recomputed once before
+    shrinking the step.
 
-**Trapecio** (`trapezoidal_solver.cpp`). Es la línea base de
-PowerFactory RMS, ANDES y PSS/E implícito:
+**Trapezoidal** (`trapezoidal_solver.cpp`). It is the baseline of
+PowerFactory RMS, ANDES and implicit PSS/E:
 
-- paso fijo h, con z'_{n+1} = (2/h)(z_{n+1} − z_n) − z'_n en las filas
-  diferenciales;
-- Newton simultáneo con un Jacobiano muy deshonesto, que se conserva
-  entre pasos;
-- se resuelven a lo más 12 iteraciones y el paso se parte en dos si
-  Newton falla;
-- dos pasos de Euler implícito después de cada discontinuidad
-  amortiguan el "ringing" de las algebraicas, que el trapecio no
-  disipa porque no es L-estable.
+- fixed step h, with z'_{n+1} = (2/h)(z_{n+1} − z_n) − z'_n in the
+  differential rows;
+- simultaneous Newton with a very dishonest Jacobian, kept between
+  steps;
+- at most 12 iterations are solved and the step is halved if Newton
+  fails;
+- two implicit Euler steps after each discontinuity damp the "ringing"
+  of the algebraic variables, which the trapezoidal rule does not
+  dissipate because it is not L-stable.
 
-SUNDIALS IDA se puede agregar como un backend más de
-`DaeSolverBackend` (opcional, BSD-3). No es necesario: el BDF propio
-evita la dependencia y comparte la LU de gtopt.
+SUNDIALS IDA can be added as one more backend of `DaeSolverBackend`
+(optional, BSD-3). It is not necessary: the in-house BDF avoids the
+dependency and shares gtopt's LU.
 
-## 4. Solver B: colocación de Chebyshev por ventanas
+## 4. Solver B: windowed Chebyshev collocation
 
-**Revisión de la literatura.** Notas completas en
+**Literature review.** Full notes in
 `~/data/fuentes/papers/power_system_dae/NOTES.md`.
 
-- No hay trabajos publicados de colocación de Chebyshev en el tiempo
-  para estabilidad transitoria.
-- Lo más cercano son las soluciones semi-analíticas del grupo de Kai Sun
-  (Adomian, series de potencias, transformación diferencial). Reportan
-  aceleraciones de alrededor de 10 veces frente al trapecio.
-- En matemática numérica, la colocación en los nodos de
-  Chebyshev–Gauss–Lobatto (CGL) **es** un método de Runge–Kutta
-  implícito con pesos de Clenshaw–Curtis. Sus propiedades:
-  - es A-estable y "stiffly accurate" (el valor final cumple g = 0), pero
-    **no** L-estable [Atallah & Bani Younes, arXiv:2211.14530;
-    Vigo-Aguiar & Ramos 2007];
-  - con N + 1 nodos, el orden en el extremo de la ventana es N + 1 si N
-    es impar y N + 2 si N es par;
-  - dentro de una ventana suave la precisión es espectral.
-- Chebyshev–Gauss–Radau no es A-estable para la mayoría de los N.
-- Para el criterio de truncamiento de la serie: Aurentz & Trefethen,
+- There is no published work on Chebyshev collocation in time for
+  transient stability.
+- The closest are the semi-analytical solutions of Kai Sun's group
+  (Adomian, power series, differential transformation). They report
+  speed-ups of about 10 times over the trapezoidal rule.
+- In numerical mathematics, collocation at the
+  Chebyshev–Gauss–Lobatto (CGL) nodes **is** an implicit Runge–Kutta
+  method with Clenshaw–Curtis weights. Its properties:
+  - it is A-stable and stiffly accurate (the final value satisfies
+    g = 0), but **not** L-stable [Atallah & Bani Younes,
+    arXiv:2211.14530; Vigo-Aguiar & Ramos 2007];
+  - with N + 1 nodes, the order at the window end is N + 1 if N is odd
+    and N + 2 if N is even;
+  - inside a smooth window the accuracy is spectral.
+- Chebyshev–Gauss–Radau is not A-stable for most N.
+- For the series truncation criterion: Aurentz & Trefethen,
   *Chopping a Chebyshev series*, ACM TOMS 43(4), 2017.
 
-**Método** (`chebyshev_solver.cpp`):
+**Method** (`chebyshev_solver.cpp`):
 
-- **Polinomio por ventana.** En cada ventana [t0, t0 + H], cada incógnita
-  es un polinomio de grado N en los N + 1 nodos CGL (nodo 0 = el inicio,
-  consistente). Las N·n incógnitas nodales Z_1..Z_N resuelven
+- **Polynomial per window.** In each window [t0, t0 + H], each unknown
+  is a polynomial of degree N on the N + 1 CGL nodes (node 0 = the
+  start, consistent). The N·n nodal unknowns Z_1..Z_N solve
 
       M·(2/H) Σ_k D_jk Z_k + φ(t_j, Z_j) = 0,   j = 1..N,
 
-  con D la matriz de diferenciación de Trefethen (*Spectral Methods in
-  MATLAB*, 2000), con nodos ascendentes.
-- **Newton sobre la ventana completa.** La matriz es I⊗J + (2/H)·D_sub⊗M.
-  - En el Newton simplificado, J se congela al inicio de la ventana (una
-    suma de Kronecker exacta) y se reutiliza mientras H, N y J no
-    cambien.
-  - Si no converge, se recalcula J y luego se pasa al Newton con
-    Jacobianos por nodo.
-  - **Solve desacoplado** (`cheb_linear = "schur"`, por omisión): con
-    la forma real de Schur D_sub = Q T Qᵀ (Q ortogonal; la base de
-    vectores propios tiene cond(V) ≈ 7e2 a N = 8 y 7e5 a N = 16), la
-    matriz se transforma en I⊗J + (2/H)·T⊗M, casi triangular superior
-    por nodos. Cada bloque 1×1 es J + (2/H)·t_kk·M, con el patrón de
-    BDF, y cada par complejo un sistema real 2n×2n con las copias
-    intercaladas: ⌈N/2⌉ LU builtin por ventana, analizadas una vez
-    (`SymbolicCache`) y refactorizadas cuando cambian H o J. Es la idea
-    de RADAU5 (Hairer y Wanner, §IV.8).
-  - **Ventana acoplada** (`cheb_linear = "coupled"`, y siempre en el
-    Newton con Jacobianos por nodo): el patrón I⊗P(J) ∪ D_sub⊗P(M) se
-    analiza una vez por grado, en orden por incógnita con los nodos
-    invertidos (`cheb_coupled_node_major` restaura el orden por nodo).
-  - `cheb_h_freeze` (apagado): mantener H si el crecimiento propuesto
-    está en [1, X], para reutilizar las factorizaciones.
-- **Error y adaptatividad:**
-  - el error es la cola |a_{N−1}| + |a_N| de los coeficientes de
-    Chebyshev, en la norma ponderada de las diferenciales;
-  - H sigue la regla err ∝ H^{N+1};
-  - N se mueve de a 2 entre los límites, según la tasa de decaimiento
-    observada de los coeficientes.
-- **Salida densa** con la serie de Chebyshev (Clenshaw). La misma serie
-  localiza las raíces de los eventos.
-- **Reinicio** directo desde el punto consistente. Como el método no
-  es L-estable, se pueden pedir pasos de Euler implícito de
-  amortiguación (`cheb_post_event_be_steps`). Están apagados por
-  defecto: en Kundur, dos pasos de 1 ms fijan un piso de error de
-  8.8e-4 rad.
+  with D the Trefethen differentiation matrix (*Spectral Methods in
+  MATLAB*, 2000), with ascending nodes.
+- **Newton over the whole window.** The matrix is
+  I⊗J + (2/H)·D_sub⊗M.
+  - In the simplified Newton, J is frozen at the start of the window
+    (an exact Kronecker sum) and reused as long as H, N and J do not
+    change.
+  - If it does not converge, J is recomputed and then it switches to
+    Newton with per-node Jacobians.
+  - **Decoupled solve** (`cheb_linear = "schur"`, the default): with
+    the real Schur form D_sub = Q T Qᵀ (Q orthogonal; the eigenvector
+    basis has cond(V) ≈ 7e2 at N = 8 and 7e5 at N = 16), the matrix is
+    transformed into I⊗J + (2/H)·T⊗M, quasi-upper-triangular by nodes.
+    Each 1×1 block is J + (2/H)·t_kk·M, with the BDF pattern, and each
+    complex pair a real 2n×2n system with the copies interleaved:
+    ⌈N/2⌉ builtin LUs per window, analyzed once (`SymbolicCache`) and
+    refactorized when H or J change. It is the idea of RADAU5 (Hairer
+    and Wanner, §IV.8).
+  - **Coupled window** (`cheb_linear = "coupled"`, and always in the
+    Newton with per-node Jacobians): the pattern I⊗P(J) ∪ D_sub⊗P(M)
+    is analyzed once per degree, in order by unknown with the nodes
+    reversed (`cheb_coupled_node_major` restores the node order).
+  - `cheb_h_freeze` (off): keep H if the proposed growth is in [1, X],
+    to reuse the factorizations.
+- **Error and adaptivity:**
+  - the error is the tail |a_{N−1}| + |a_N| of the Chebyshev
+    coefficients, in the weighted norm of the differential variables;
+  - H follows the rule err ∝ H^{N+1};
+  - N moves by 2 between the limits, according to the observed decay
+    rate of the coefficients.
+- **Dense output** with the Chebyshev series (Clenshaw). The same
+  series locates the event roots.
+- **Restart** directly from the consistent point. Since the method is
+  not L-stable, damping implicit Euler steps can be requested
+  (`cheb_post_event_be_steps`). They are off by default: in Kundur,
+  two 1 ms steps set an error floor of 8.8e-4 rad.
 
-**Costo frente a A.**
+**Cost compared with A.**
 
-- Por ventana se resuelve un sistema de N·n incógnitas, con fill-in de
-  bloques densos N×N por cada incógnita diferencial.
-- A cambio, una ventana de grado N avanza un H equivalente a muchos
-  pasos BDF y las evaluaciones son por nodo (paralelizables).
-- La comparación medida (iteraciones de Newton, factorizaciones,
-  ventanas, tiempo) está en `docs/validacion-dae.md`.
+- Per window a system of N·n unknowns is solved, with fill-in of dense
+  N×N blocks for each differential unknown.
+- In exchange, a window of degree N advances an H equivalent to many
+  BDF steps and the evaluations are per node (parallelizable).
+- The measured comparison (Newton iterations, factorizations, windows,
+  time) is in `docs/dae-validation.md`.
 
-**Trabajo futuro:**
+**Future work:**
 
-- desacoplar el sistema por autovalores de D (RADAU5 / Butcher), que es
-  seguro sólo hasta unos 8–10 nodos por el condicionamiento de los
-  autovectores;
-- correcciones diferidas espectrales (SDC) como alternativa de orden
-  alto con sistemas del tamaño de un paso.
+- decoupling the system by the eigenvalues of D (RADAU5 / Butcher),
+  which is safe only up to about 8–10 nodes because of the
+  conditioning of the eigenvectors;
+- spectral deferred corrections (SDC) as a high-order alternative with
+  systems the size of one step.

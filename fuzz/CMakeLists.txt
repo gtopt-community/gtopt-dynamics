@@ -1,4 +1,4 @@
-# Fuzz harnesses of gtopt-dynamics (docs/validacion-entradas.md), the
+# Fuzz harnesses of gtopt-dynamics (docs/input-validation.md), the
 # pattern of gtopt's fuzz/.  Two builds of the same harness sources:
 #
 # - GTOPT_STABILITY_BUILD_FUZZERS=ON (clang, ASan + UBSan in

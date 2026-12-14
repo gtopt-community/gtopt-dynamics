@@ -117,7 +117,7 @@ be generated from the repository's cases (never drawn by hand):
 
 Until these are generated, the corresponding evidence is reported as
 tables (`tab:accuracy`, `tab:reecb`, `tab:tgov5`) taken from the
-validation record `docs/validacion-dae.md` and the case READMEs.
+validation record `docs/dae-validation.md` and the case READMEs.
 
 ## Notes for Collaborators
 

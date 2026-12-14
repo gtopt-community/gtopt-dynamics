@@ -427,4 +427,4 @@ the ABI (`gtopt_oracle_ops` in the gtopt repository,
 `include/gtopt/oracle_plugin.h`), the integration plan
 (`docs/gtopt-integration.md`, development repository), the model
 declarations ([`model-blocks.md`](model-blocks.md)) and the validation
-record ([`validacion-dae.md`](validacion-dae.md)).
+record ([`dae-validation.md`](dae-validation.md)).

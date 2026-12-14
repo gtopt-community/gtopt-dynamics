@@ -12,7 +12,7 @@
  * (lower case, in PSS/E CON order) and units (per unit on the machine
  * base `mbase`, seconds), so a `.dyr` record maps 1:1 onto an element.
  * One array per model (instead of the tagged variant sketched in
- * docs/estado-del-arte.md §5.3) keeps every contract a plain
+ * docs/state-of-the-art.md §5.3) keeps every contract a plain
  * daw_json_link member list.  The schema (version 2) is shared with the
  * importers of gtopt (`pf2gtopt`, `psse2gtopt`): docs/dyn-json.md.
  */

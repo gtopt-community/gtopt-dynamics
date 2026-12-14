@@ -12,7 +12,7 @@
  *    Chebyshev degree sweep on a fixed window.
  *
  * Every case prints one table row (solver, errors, wall time, Newton
- * iterations, steps / windows) used by docs/validacion-dae.md.
+ * iterations, steps / windows) used by docs/dae-validation.md.
  */
 #include <array>
 #include <cmath>
@@ -575,7 +575,7 @@ namespace
 {
 
 /// The smallest wall time of `reps` identical runs (the timing tables
-/// of docs/validacion-dae.md; the trajectories are identical).
+/// of docs/dae-validation.md; the trajectories are identical).
 Run run_min(const std::string& net,
             const std::string& dyn,
             const SimulationOptions& o,

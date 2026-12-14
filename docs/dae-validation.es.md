@@ -1,3 +1,5 @@
+[English](dae-validation.md) | Español
+
 # Validación del núcleo DAE
 
 Resultados de `test/source/test_validation.cpp` (doctest; cada caso

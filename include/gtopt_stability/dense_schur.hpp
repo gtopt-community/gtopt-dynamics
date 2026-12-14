@@ -11,7 +11,7 @@
  * I⊗J + s·D⊗M with a similarity of the N×N differentiation matrix D.
  * An eigen-decomposition D = V Λ V⁻¹ would decouple it completely, but
  * the eigenvectors of the spectral D grow ill-conditioned with N
- * (`eigenvector_condition`, measured in docs/validacion-dae.md).  The
+ * (`eigenvector_condition`, measured in docs/dae-validation.md).  The
  * real Schur form D = Q T Qᵀ uses an orthogonal Q instead (cond 1 at
  * every N): T is quasi upper triangular, so the window becomes a block
  * back-substitution over N/2..N systems of the BDF matrix's size.

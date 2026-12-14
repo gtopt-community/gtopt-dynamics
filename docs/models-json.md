@@ -1,108 +1,107 @@
-# `models.json` — formato `gtopt-stab-models/1`
+English | [Español](models-json.es.md)
 
-Contrato entre los archivos de modelos de estabilidad y el cargador
-`ModelLoader` (`include/gtopt_stability/models/model_loader.hpp`,
-contratos daw-json-link en `include/gtopt_stability/json/json_models.hpp`).
-**El cargador es la definición del formato**: lo que acepta con sus
-validaciones es el formato; este documento lo describe.  El análisis es
-estricto (`StrictParsePolicy`, mapeo exacto): un miembro desconocido o
-mal escrito es un error, nunca se ignora.  Todo corre antes de que algo
-llegue al motor: el grafo compilado es **bit-idéntico** con o sin las
-extensiones de este documento.
+# `models.json` — `gtopt-stab-models/1` format
 
-Un archivo define un registro de modelos declarativos: el mismo grafo
-de bloques que producen las tablas compiladas (`GraphDecl<P>` en
-`controller_graphs.cpp`), escrito como datos.  Formato raíz:
+Contract between the stability model files and the `ModelLoader` loader
+(`include/gtopt_stability/models/model_loader.hpp`, daw-json-link
+contracts in `include/gtopt_stability/json/json_models.hpp`).  **The
+loader is the definition of the format**: what it accepts with its
+validations is the format; this document describes it.  Parsing is
+strict (`StrictParsePolicy`, exact mapping): an unknown or misspelled
+member is an error, never ignored.  Everything runs before anything
+reaches the engine: the compiled graph is **bit-identical** with or
+without the extensions of this document.
 
-| Miembro | Tipo | Contenido |
+A file defines a registry of declarative models: the same block graph
+that the compiled tables produce (`GraphDecl<P>` in
+`controller_graphs.cpp`), written as data.  Root format:
+
+| Member | Type | Content |
 |---|---|---|
-| `format` | texto | `gtopt-stab-models/1` (otro valor: error) |
-| `model_array` | arreglo | un registro por modelo; nombres únicos (en el archivo y contra los ya cargados: no hay *shadowing*) |
+| `format` | text | `gtopt-stab-models/1` (any other value: error) |
+| `model_array` | array | one record per model; unique names (within the file and against those already loaded: there is no *shadowing*) |
 
-## Definición de un modelo
+## Model definition
 
-| Miembro | Tipo | Contenido |
+| Member | Type | Content |
 |---|---|---|
-| `model` | texto | nombre único del modelo (p. ej. `sexs`) |
-| `reference` | texto | contra qué se validó el modelo (biblioteca/manual).  Obligatorio en un modelo que declara sus bloques; un modelo derivado puede omitirlo (hereda el del base) o poner el suyo |
-| `base` | texto | opcional: nombre de otro modelo del que este se deriva (sección «Modelos derivados») |
-| `target` | texto | `machine` (omitted) o `converter`; un derivado no lo declara: se hereda del base |
-| `inputs` / `outputs` | arreglo | señales del modelo (id, `label`, `unit`, `endpoint`, `optional`, `param`, `select`/`choices`, `bus`, `branch`, `init_fallback`); un derivado puede **añadir** señales |
-| `blocks` | arreglo | bloques del grafo (id, `kernel`, `params`, `limit`/`lim_min`/`lim_max`, `state`, `signs`, `label`, `init_state`, `init_from`); un derivado puede **añadir** bloques |
-| `edges` | arreglo | cables: `{"from": "<entrada>\|<bloque>.out\|<inst>.<puerto>", "to": "<salida>\|<bloque>.in<k>\|<inst>.<puerto>", "state": ...}` |
-| `instances` | arreglo | instancias de otros modelos dentro de este (sección «Instancias de modelos») |
-| `param_overrides` | objeto | solo con `base`: overrides de parámetros por bloque |
-| `layout` | objeto | la capa gráfica (sección «Capa gráfica»); puramente declarativa |
-| `fanout` / `init_finish` | texto | *hooks* nativos: ninguno soportado aún; cualquier valor es error de carga |
+| `model` | text | unique name of the model (e.g. `sexs`) |
+| `reference` | text | what the model was validated against (library/manual).  Mandatory in a model that declares its blocks; a derived model may omit it (inherits the base's) or set its own |
+| `base` | text | optional: name of another model this one is derived from (section "Derived models") |
+| `target` | text | `machine` (omitted) or `converter`; a derived model does not declare it: it is inherited from the base |
+| `inputs` / `outputs` | array | model signals (id, `label`, `unit`, `endpoint`, `optional`, `param`, `select`/`choices`, `bus`, `branch`, `init_fallback`); a derived model may **add** signals |
+| `blocks` | array | graph blocks (id, `kernel`, `params`, `limit`/`lim_min`/`lim_max`, `state`, `signs`, `label`, `init_state`, `init_from`); a derived model may **add** blocks |
+| `edges` | array | wires: `{"from": "<entrada>\|<bloque>.out\|<inst>.<puerto>", "to": "<salida>\|<bloque>.in<k>\|<inst>.<puerto>", "state": ...}` |
+| `instances` | array | instances of other models inside this one (section "Model instances") |
+| `param_overrides` | object | only with `base`: per-block parameter overrides |
+| `layout` | object | the graphics layer (section "Graphics layer"); purely declarative |
+| `fanout` / `init_finish` | text | native *hooks*: none supported yet; any value is a load error |
 
-Vocabularios cerrados (error con el nombre del modelo y la razón):
-kernels en `kernel_from_name` (`runtime_graph.hpp`), límites
-`windup | nonwindup | output`, endpoints fuente/pozo según `target`.
-Límites duros del cargador: 64 bloques (`k_graph_max_blocks`), 16
-señales por lado (`k_model_max_signals`).  Las reglas estructurales del
-grafo son `visit_runtime_graph_problems` (el espejo runtime de
+Closed vocabularies (error with the model name and the reason): kernels
+in `kernel_from_name` (`runtime_graph.hpp`), limits
+`windup | nonwindup | output`, source/sink endpoints according to
+`target`.  Hard limits of the loader: 64 blocks (`k_graph_max_blocks`),
+16 signals per side (`k_model_max_signals`).  The structural rules of
+the graph are `visit_runtime_graph_problems` (the runtime mirror of
 `static_assert(graph_ok(...))`).
 
-## Modelos derivados (`base` + extensiones + `param_overrides`)
+## Derived models (`base` + extensions + `param_overrides`)
 
-Un modelo puede definirse **a partir de otro**: una biblioteca base
-(p. ej. un gobernador genérico) y derivados por unidad real que
-reajustan `R` y las constantes de tiempo.  El derivado **hereda el
-grafo resuelto del base** y puede, encima:
+A model can be defined **from another one**: a base library (e.g. a
+generic governor) and derived models per real unit that retune `R` and
+the time constants.  The derived model **inherits the resolved graph of
+the base** and can, on top of it:
 
-- **`param_overrides`**: rebinda parámetros de bloques (heredados o
-  añadidos), por bloque: `{"<block-id>": {"<param>": <CON o número>}}` —
-  el mismo vocabulario de valores que `params` de un bloque declarado
-  (nombre de CON del registro, o literal).  El bloque debe existir
-  (error con candidatos ante un posible typo: *"did you mean 'exc'?"*)
-  y el parámetro debe ser uno del kernel del bloque (igual con
-  candidatos).  La existencia del CON se resuelve por registro en la
-  compilación, como siempre.
-- **extender la topología**: declarar `blocks`/`edges`/`inputs`/
-  `outputs` **adicionales**, que se **añaden** sobre la heredada —
-  redeclarar es un error claro que nombra ambos modelos: *"block 'exc'
-  is already declared by the base model 'sexs'"* (igual para aristas,
-  con su par `(from, to)`, y para señales).  Las aristas nuevas pueden
-  colgar de puertos de bloques heredados y de los nuevos (la
-  validación del grafo resuelto revisa ambos lados, como siempre).
-- declarar `instances` adicionales (sección «Instancias de modelos»);
-  repetir un `id` de instancia heredado es el mismo error de
-  redeclaración.
-- llevar un `layout` que se fusiona campo a campo sobre el del base
-  (sección «Capa gráfica»).
+- **`param_overrides`**: rebinds block parameters (inherited or added),
+  per block: `{"<block-id>": {"<param>": <CON o número>}}` — the same
+  value vocabulary as `params` of a declared block (CON name from the
+  registry, or literal).  The block must exist (error with candidates
+  for a possible typo: *"did you mean 'exc'?"*) and the parameter must
+  be one of the block's kernel (same, with candidates).  The existence
+  of the CON is resolved per registry at compilation, as always.
+- **extend the topology**: declare **additional**
+  `blocks`/`edges`/`inputs`/`outputs`, which are **added** on top of the
+  inherited ones — redeclaring is a clear error that names both models:
+  *"block 'exc' is already declared by the base model 'sexs'"* (the same
+  for edges, with their `(from, to)` pair, and for signals).  The new
+  edges can hang from ports of inherited blocks and of new ones (the
+  validation of the resolved graph checks both sides, as always).
+- declare additional `instances` (section "Model instances"); repeating
+  an inherited instance `id` is the same redeclaration error.
+- carry a `layout` that is merged field by field over the base's
+  (section "Graphics layer").
 
-Lo que sigue **prohibido** en un derivado (se hereda del base):
-`target` (*"must not declare a target; it is inherited from the base"*)
-y los *hooks* nativos.  Resolución: el base se resuelve primero → la
-topología declarada se fusiona (heredada + nueva) → se aplican los
-`param_overrides` → se aplana la composición → el layout → la
-validación del grafo.
+What remains **forbidden** in a derived model (inherited from the
+base): `target` (*"must not declare a target; it is inherited from the
+base"*) and the native *hooks*.  Resolution: the base is resolved first
+→ the declared topology is merged (inherited + new) → the
+`param_overrides` are applied → the composition is flattened → the
+layout → the graph validation.
 
-Cadenas permitidas: un derivado puede ser base de otro.  El cargador
-resuelve en **postorden** (el base primero, con memoización) en dos
-pasadas por archivo: primero los modelos planos (un base puede estar
-en cualquier posición del mismo archivo o en uno cargado antes; uno en
-un archivo cargado después es *"unknown base model"* — las cargas son
-secuenciales) y luego los derivados; una instancia o un base pueden
-resolver un def del mismo archivo por demanda (la memoización lo
-comparte).  Un **ciclo** es un error que nombra la cadena:
-*"derivation cycle: a -> b -> a"*.  La profundidad de cadena está
-limitada a **32** (*"derivation chain too deep ... 32 max"*).
+Allowed chains: a derived model can be the base of another.  The loader
+resolves in **postorder** (the base first, with memoization) in two
+passes per file: first the plain models (a base can be at any position
+of the same file or in one loaded earlier; one in a file loaded later
+is *"unknown base model"* — loads are sequential) and then the derived
+ones; an instance or a base can resolve a def of the same file on
+demand (memoization shares it).  A **cycle** is an error that names the
+chain: *"derivation cycle: a -> b -> a"*.  The chain depth is limited
+to **32** (*"derivation chain too deep ... 32 max"*).
 
-Resultado: el mismo `RuntimeGraph` que tendría el modelo escrito a
-mano.  El cache de compilación usa un *fingerprint* del contenido
-resuelto (señales y bloques en orden, aristas sin orden — la
-compilación no depende del orden de los cables —, no el nombre): un
-derivado y su gemelo explícito **comparten** la entrada del cache
-(`compiled_cache_size()` lo expone), y lo mismo ocurre entre un modelo
-compuesto y su gemelo aplanado a mano.
+Result: the same `RuntimeGraph` that the model written by hand would
+have.  The compilation cache uses a *fingerprint* of the resolved
+content (signals and blocks in order, edges unordered — compilation
+does not depend on the order of the wires —, not the name): a derived
+model and its explicit twin **share** the cache entry
+(`compiled_cache_size()` exposes it), and the same happens between a
+composite model and its hand-flattened twin.
 
-## Instancias de modelos (composición)
+## Model instances (composition)
 
-Un modelo puede llevar un arreglo `instances`: bloques cuyo contenido
-es **otro modelo**.  Declaración (miembro de la definición del modelo,
-no de un bloque — `params` de un bloque tiene otra forma, y `kernel`
-sigue siendo obligatorio):
+A model can carry an `instances` array: blocks whose content is
+**another model**.  Declaration (member of the model definition, not of
+a block — `params` of a block has another shape, and `kernel` is still
+mandatory):
 
 ```json
 "instances": [
@@ -111,158 +110,154 @@ sigue siendo obligatorio):
 ]
 ```
 
-- `id`: nombre de la instancia en el modelo padre (sin `.`, único
-  contra bloques, señales e instancias del padre, heredados incluidos:
-  *"instance 'avr1' collides with a block, signal or instance ..."*).
-- `model`: el modelo instanciado.  **Mismas reglas de visibilidad que
-  las bases**: un modelo del mismo archivo (en cualquier posición) o de
-  uno ya cargado; uno de un archivo cargado después es *"unknown model
-  '\<m>' for instance '\<id>'"*.  El submodelo debe ser un modelo
-  válido por sí mismo (usa sus entradas y cablea sus salidas exactamente
-  una vez): esas señales son los **puertos**.
-- `params` (opcional): overrides **por instancia**, con la misma forma
-  y validación que `param_overrides` (bloques y parámetros existentes
-  del modelo instanciado, candidatos ante typo): `{"<bloque del
-  submodelo>": {"<param>": <CON o número>}}`.  Dos instancias del mismo
-  modelo se retunan independientemente.
+- `id`: name of the instance in the parent model (no `.`, unique
+  against blocks, signals and instances of the parent, inherited ones
+  included: *"instance 'avr1' collides with a block, signal or instance
+  ..."*).
+- `model`: the instantiated model.  **Same visibility rules as bases**:
+  a model of the same file (at any position) or of one already loaded;
+  one from a file loaded later is *"unknown model '\<m>' for instance
+  '\<id>'"*.  The submodel must be a valid model on its own (it uses its
+  inputs and wires its outputs exactly once): those signals are the
+  **ports**.
+- `params` (optional): **per-instance** overrides, with the same shape
+  and validation as `param_overrides` (existing blocks and parameters
+  of the instantiated model, candidates for a typo):
+  `{"<bloque del submodelo>": {"<param>": <CON o número>}}`.  Two
+  instances of the same model are retuned independently.
 
-**Puertos.** Las señales del submodelo se referencian desde las aristas
-del padre namespacéadas con punto: `{"from": "avr1.efd", "to": ...}` en
-el lado fuente nombra una **salida** del submodelo; `{"to": "avr1.vref"}`
-en el lado destino, una **entrada**.  Reglas (errores que nombran la
-instancia y el modelo):
+**Ports.** The submodel's signals are referenced from the parent's
+edges, namespaced with a dot: `{"from": "avr1.efd", "to": ...}` on the
+source side names an **output** of the submodel; `{"to": "avr1.vref"}`
+on the destination side, an **input**.  Rules (errors that name the
+instance and the model):
 
-- El puerto debe existir: *"instance 'avr1' (model 'avr_roe') has no
-  input port 'vrefs' (did you mean 'vref'?)"*.
-- La dirección debe calzar: *"'vref' is an input port of instance
+- The port must exist: *"instance 'avr1' (model 'avr_roe') has no input
+  port 'vrefs' (did you mean 'vref'?)"*.
+- The direction must match: *"'vref' is an input port of instance
   'avr1' (model 'avr_roe'); an instance source must name one of its
   output ports"*.
-- Cada puerto de entrada se cablea **exactamente una vez** (el
-  *fan-out* a los destinos internos ocurre dentro de la instancia):
-  *"input port 'vs' of instance 'avr1' ... is wired 0 times (exactly
-  once)"*.  Cada puerto de salida se usa **al menos una vez**:
-  *"output port 'efd' ... is not wired (every instance output must be
-  used)"*.
+- Each input port is wired **exactly once** (the *fan-out* to the
+  internal destinations happens inside the instance): *"input port 'vs'
+  of instance 'avr1' ... is wired 0 times (exactly once)"*.  Each output
+  port is used **at least once**: *"output port 'efd' ... is not wired
+  (every instance output must be used)"*.
 
-**Aplanado (flattening).** El cargador resuelve la instancia **en el
-grafo del padre**: el `RuntimeGraph` almacenado (y el
-`CompiledGraph` resultante) es el **grafo plano equivalente**:
+**Flattening.** The loader resolves the instance **in the parent's
+graph**: the stored `RuntimeGraph` (and the resulting `CompiledGraph`)
+is the **equivalent flat graph**:
 
-- Los bloques del submodelo entran como `"<instancia>$<bloque>"` (p. ej.
-  `avr1$exc`); los `state` e `init_from` se namespacéan igual
-  (`avr1$efd`): dos instancias del mismo modelo no colisionan en
-  nombres de variable del DAE.  Un modelo compuesto es **bit-idéntico**
-  a su gemelo escrito a mano aplanado — mismo orden de bloques: orden
-  de declaración de las instancias, orden de bloques dentro de cada
-  submodelo —, y **comparte con él la entrada del cache** de
-  compilación.
-- Las aristas internas del submodelo se conservan (referencias
-  namespacéadas); las aristas del submodelo que tocaban sus señales
-  (los *stubs* de puerto) se absorben y las aristas del padre que
-  nombraban puertos se reescriben sobre los bloques internos (con
-  *fan-out* 1→N si la señal del submodelo alimenta varios puertos
-  internos).
+- The submodel's blocks enter as `"<instancia>$<bloque>"` (e.g.
+  `avr1$exc`); the `state` and `init_from` are namespaced the same way
+  (`avr1$efd`): two instances of the same model do not collide in DAE
+  variable names.  A composite model is **bit-identical** to its
+  hand-written flattened twin — same block order: declaration order of
+  the instances, block order within each submodel —, and **shares the
+  compilation cache entry with it**.
+- The submodel's internal edges are kept (namespaced references); the
+  submodel's edges that touched its signals (the port *stubs*) are
+  absorbed and the parent's edges that named ports are rewritten onto
+  the internal blocks (with *fan-out* 1→N if the submodel's signal feeds
+  several internal ports).
 
-Anidamiento: un submodelo puede a su vez llevar instancias (el aplanado
-es recursivo; los ids se componen: `w1$avr1$sum`).  Un **ciclo de
-instanciación** (a instancia b y b instancia a, incluida la
-autoinstancia) es *"instantiation cycle: a -> b -> a"*; el anidamiento
-está limitado a **32** (*"instance nesting too deep ... 32 max"*).
+Nesting: a submodel can in turn carry instances (flattening is
+recursive; ids compose: `w1$avr1$sum`).  An **instantiation cycle** (a
+instantiates b and b instantiates a, self-instantiation included) is
+*"instantiation cycle: a -> b -> a"*; nesting is limited to **32**
+(*"instance nesting too deep ... 32 max"*).
 
-**Layout.** La instancia es una **entrada de layout normal del padre**
-(`layout.blocks[]` con su `id`, `x/y/w/h/icon/label/color`); el ícono
-por defecto es `generic` salvo que la entrada lo fije (el submodelo no
-declara ícono representativo: la entrada del padre es el mecanismo).
-El **layout interno** del submodelo aplica al renderizar expandido, con
-convención de coordenadas anidadas: **el origen del sub-lienzo es la
-esquina superior izquierda de la caja de la instancia, escala 1:1** (un
-bloque del submodelo en `(x, y)` dibuja en `(caja.x + x, caja.y + y)`;
-una instancia anidada compone el mismo desplazamiento).  Las entradas
-`layout.edges[]` del padre nombran las aristas **declaradas**: el cable
-`{"from": "vt", "to": "avr1.vt"}` sigue pudiendo llevar *waypoints* y
-`label` aunque el aplanado lo haya reescrito a `avr1$sum.in2`.
+**Layout.** The instance is a **normal layout entry of the parent**
+(`layout.blocks[]` with its `id`, `x/y/w/h/icon/label/color`); the
+default icon is `generic` unless the entry sets it (the submodel does
+not declare a representative icon: the parent's entry is the
+mechanism).  The submodel's **internal layout** applies when rendering
+expanded, with a nested-coordinates convention: **the origin of the
+sub-canvas is the top-left corner of the instance box, scale 1:1** (a
+submodel block at `(x, y)` draws at `(caja.x + x, caja.y + y)`; a
+nested instance composes the same offset).  The parent's
+`layout.edges[]` entries name the **declared** edges: the wire
+`{"from": "vt", "to": "avr1.vt"}` can still carry *waypoints* and
+`label` even though flattening has rewritten it to `avr1$sum.in2`.
 
-## Capa gráfica (`layout`)
+## Graphics layer (`layout`)
 
-Diagrama de bloques de la definición, consumido por el exportador
-`tools/draw_models` (`python -m tools.draw_models model.json -o
-model.svg`, stdlib-only).  El motor no la lee jamás.
+Block diagram of the definition, consumed by the `tools/draw_models`
+exporter (`python -m tools.draw_models model.json -o model.svg`,
+stdlib-only).  The engine never reads it.
 
-Por bloque o instancia (`layout.blocks[]`, `id` = un bloque del modelo
-resuelto **o una instancia suya**):
+Per block or instance (`layout.blocks[]`, `id` = a block of the
+resolved model **or one of its instances**):
 
-| Miembro | Tipo | Contenido |
+| Member | Type | Content |
 |---|---|---|
-| `x`, `y` | número | posición de la caja (esquina sup. izq.), unidades del canvas |
-| `w`, `h` | número | tamaño de la caja (omitted: 72×56 del exportador) |
-| `icon` | texto | clave del registro canónico de íconos (sección siguiente); string libre en el cargador — el exportador dibuja `generic` y lista los desconocidos al final del SVG |
-| `label` | texto | etiqueta que dibuja la caja (omitted: el id del bloque) |
-| `color` | texto | `#rrggbb` o un color de la paleta nombrada |
-| `rot` | entero | rotación del glifo: `0`, `90`, `180` o `270` |
+| `x`, `y` | number | position of the box (top-left corner), canvas units |
+| `w`, `h` | number | size of the box (omitted: the exporter's 72×56) |
+| `icon` | text | key of the canonical icon registry (next section); free string in the loader — the exporter draws `generic` and lists the unknown ones at the end of the SVG |
+| `label` | text | label drawn by the box (omitted: the block id) |
+| `color` | text | `#rrggbb` or a color from the named palette |
+| `rot` | integer | glyph rotation: `0`, `90`, `180` or `270` |
 
-Por arista (`layout.edges[]`, `from`/`to` = una arista del modelo):
+Per edge (`layout.edges[]`, `from`/`to` = an edge of the model):
 
-| Miembro | Tipo | Contenido |
+| Member | Type | Content |
 |---|---|---|
-| `points` | arreglo | *waypoints* `{"x","y"}` de la polilínea (máx. **1024**); omitted: ruteo ortogonal automático |
-| `label` | texto | etiqueta de la arista |
+| `points` | array | polyline *waypoints* `{"x","y"}` (max. **1024**); omitted: automatic orthogonal routing |
+| `label` | text | edge label |
 
-Por modelo: `layout.canvas = {"w", "h", "grid"}` (tamaño del plano y
-retícula del auto-posicionamiento; omitted: el exportador calcula uno).
+Per model: `layout.canvas = {"w", "h", "grid"}` (size of the plane and
+grid for auto-positioning; omitted: the exporter computes one).
 
-Validación (en el cargador, errores que nombran el modelo y el campo):
-coordenadas y *waypoints* finitos con `|v| <= 1e6`; `color` con regex
-`#rrggbb` o paleta; `rot` en el conjunto; `label` de hasta **256**
-bytes; `icon` de 1..**64** bytes; `canvas.w/h/grid` positivos y dentro
-del rango; entradas `blocks`/`edges` de `layout` que no correspondan a
-un bloque, instancia o arista **declarada** del modelo resuelto son
-error (con candidatos ante un posible typo — la caja de una instancia
-es candidato); entradas repetidas también.
+Validation (in the loader, errors that name the model and the field):
+finite coordinates and *waypoints* with `|v| <= 1e6`; `color` with regex
+`#rrggbb` or palette; `rot` in the set; `label` of up to **256** bytes;
+`icon` of 1..**64** bytes; `canvas.w/h/grid` positive and within range;
+`layout` `blocks`/`edges` entries that do not correspond to a block,
+instance or **declared** edge of the resolved model are an error (with
+candidates for a possible typo — an instance box is a candidate);
+repeated entries too.
 
-**Herencia de layout (derivados × capa gráfica):** un modelo derivado
-**hereda el layout completo del base**; sus entradas declaradas se
-**fusionan campo a campo** sobre él: una entrada de bloque se empareja
-por `id` (los campos presentes ganan, los ausentes heredan; un `id`
-nuevo se agrega), una de arista por su par `(from, to)`, y el canvas
-campo por campo.  Un derivado sin `layout` dibuja exactamente como su
-base.
+**Layout inheritance (derived models × graphics layer):** a derived
+model **inherits the full layout of the base**; its declared entries are
+**merged field by field** over it: a block entry is matched by `id`
+(present fields win, absent ones inherit; a new `id` is added), an edge
+entry by its `(from, to)` pair, and the canvas field by field.  A
+derived model without `layout` draws exactly like its base.
 
-**Renderizado de instancias (colapsado / expandido):** por defecto el
-exportador dibuja una instancia como **caja colapsada** (su entrada de
-layout; ícono `generic` salvo que la entrada fije otro).  `--expand
-<instancia>` (repetible; ids compuestos como `w1$avr1` para anidados)
-abre esa instancia: dibuja el contenido del submodelo recursivamente
-sobre su propio layout, con el origen del sub-lienzo en la esquina de
-la caja y escala 1:1; `--expand-all` abre todas.  Expander una
-instancia anidada abre también sus ancestros.  Los nombres de
-`--expand` que no sean instancias del modelo son error que lista las
-disponibles.
+**Rendering of instances (collapsed / expanded):** by default the
+exporter draws an instance as a **collapsed box** (its layout entry;
+`generic` icon unless the entry sets another).  `--expand <instancia>`
+(repeatable; composite ids such as `w1$avr1` for nested ones) opens that
+instance: it draws the submodel's content recursively over its own
+layout, with the origin of the sub-canvas at the box corner and scale
+1:1; `--expand-all` opens them all.  Expanding a nested instance also
+opens its ancestors.  `--expand` names that are not instances of the
+model are an error that lists the available ones.
 
-## Registro canónico de íconos
+## Canonical icon registry
 
-Constante en el exportador (`tools/draw_models/registry.py:ICONS`),
-glifos SVG propios dibujados a mano, escalables y rotables:
+Constant in the exporter (`tools/draw_models/registry.py:ICONS`), custom
+hand-drawn SVG glyphs, scalable and rotatable:
 
-`machine_round` (M en círculo), `machine_salient` (M, polos
-salientes), `machine_cls` (G en círculo), `turbine_steam`,
-`turbine_hydro`, `turbine_gas`, `turbine_wind` (trapecio de turbina
-con vapor/gotita/llama/aspa), `governor` (R% en círculo), `exciter` (E
-en rectángulo), `avr` (+V en rectángulo), `pss` (triángulo con ~),
-`bus` (barra), `line` (Z), `transformer` (doble círculo), `breaker`
-(x en cuadrado), `load` (flecha a caja), `motor` (M en círculo),
-`svc` (ΔQ), `inverter` (puente H), `battery` (celda con bornes),
-`solar` (panel en cuadrícula), `generic` (caja con ?).  Cualquier otra
-clave cae a `generic` y se lista al final del SVG como *"unknown
-icons"*.  Paleta nombrada: `red`, `orange`, `yellow`, `green`, `cyan`,
-`blue`, `purple`, `magenta`, `gray`, `black`, `white`.
+`machine_round` (M in a circle), `machine_salient` (M, salient poles),
+`machine_cls` (G in a circle), `turbine_steam`, `turbine_hydro`,
+`turbine_gas`, `turbine_wind` (turbine trapezoid with
+steam/droplet/flame/blade), `governor` (R% in a circle), `exciter` (E in
+a rectangle), `avr` (+V in a rectangle), `pss` (triangle with ~), `bus`
+(bus bar), `line` (Z), `transformer` (double circle), `breaker` (x in a
+square), `load` (arrow to a box), `motor` (M in a circle), `svc` (ΔQ),
+`inverter` (H bridge), `battery` (cell with terminals), `solar` (panel
+in a grid), `generic` (box with ?).  Any other key falls back to
+`generic` and is listed at the end of the SVG as *"unknown icons"*.
+Named palette: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`,
+`purple`, `magenta`, `gray`, `black`, `white`.
 
-## Ejemplo completo
+## Complete example
 
-`examples/models/tgov1_family.json` (cargado por un test del binario
-doctest): biblioteca base TGOV1 con layout e íconos, y dos unidades
-derivadas — una solo reajusta constantes, la otra además recoloca y
-recolorea un bloque.  El JSON es el archivo, salvo que aquí se
-abrevian las aristas del layout (las 7 completas están en el repo):
+`examples/models/tgov1_family.json` (loaded by a test of the doctest
+binary): TGOV1 base library with layout and icons, and two derived
+units — one only retunes constants, the other also moves and recolors a
+block.  The JSON is the file, except that the layout edges are
+abbreviated here (all 7 are in the repo):
 
 ```json
 {
@@ -342,20 +337,20 @@ abrevian las aristas del layout (las 7 completas están en el repo):
 }
 ```
 
-`u1` hereda el layout entero (dibuja como el base); `u2` mueve y
-recolorea solo `droop`.  `examples/models/sexs.json` es el modelo real
-del repo (SEXS) con su SVG de referencia, regenerable con
+`u1` inherits the whole layout (draws like the base); `u2` moves and
+recolors only `droop`.  `examples/models/sexs.json` is the repo's real
+model (SEXS) with its reference SVG, regenerable with
 `DRAW_MODELS_REGEN=1 pytest tools/draw_models/tests`.
 
-## Ejemplo de composición
+## Composition example
 
-`examples/models/unit_andina.json` (también cargado por el doctest):
-la biblioteca `machine_roe` / `avr_roe` / `gov_tgov` (submodelos con su
-propio layout), el modelo plano `gen_roe_gov`, un derivado
-**extendido** `gen_roe_gov_andina` (reajusta `gvalve`/`gturbine` y
-**añade** el PSS `pss_w` + `pss_g` con su salida `vstab`, todo colgado
-de la señal heredada `dw`), y el modelo compuesto `unit_andina` que
-**instancia** `gov1` + `mach1` + `avr1` con overrides por instancia:
+`examples/models/unit_andina.json` (also loaded by the doctest): the
+`machine_roe` / `avr_roe` / `gov_tgov` library (submodels with their own
+layout), the plain model `gen_roe_gov`, an **extended** derived model
+`gen_roe_gov_andina` (retunes `gvalve`/`gturbine` and **adds** the PSS
+`pss_w` + `pss_g` with its output `vstab`, all hanging from the
+inherited signal `dw`), and the composite model `unit_andina` that
+**instantiates** `gov1` + `mach1` + `avr1` with per-instance overrides:
 
 ```json
 "instances": [
@@ -378,20 +373,19 @@ de la señal heredada `dw`), y el modelo compuesto `unit_andina` que
 ]
 ```
 
-El archivo completo (con el layout de cada submodelo y las cajas de
-instancia) está en el repo, con sus SVG de referencia colapsado
-(`unit_andina.svg`) y expandido (`unit_andina_expanded.svg`,
-`--expand-all`).
+The complete file (with the layout of each submodel and the instance
+boxes) is in the repo, with its collapsed (`unit_andina.svg`) and
+expanded (`unit_andina_expanded.svg`, `--expand-all`) reference SVGs.
 
-## Límites
+## Limits
 
-| Límite | Valor |
+| Limit | Value |
 |---|---|
-| bloques por modelo | 64 (`k_graph_max_blocks`), contados tras el aplanado |
-| señales por lado | 16 (`k_model_max_signals`) |
-| profundidad de cadena de derivación | 32 (`k_max_model_derivation_depth`) |
-| profundidad de anidamiento de instancias | 32 (`k_max_model_instantiation_depth`) |
-| coordenada / waypoint | finito, `|v| <= 1e6` (`k_layout_coord_max`) |
-| waypoints por arista | 1024 (`k_layout_max_points`) |
-| `label` de bloque/arista | 256 bytes (`k_layout_max_label`) |
+| blocks per model | 64 (`k_graph_max_blocks`), counted after flattening |
+| signals per side | 16 (`k_model_max_signals`) |
+| derivation chain depth | 32 (`k_max_model_derivation_depth`) |
+| instance nesting depth | 32 (`k_max_model_instantiation_depth`) |
+| coordinate / waypoint | finite, `|v| <= 1e6` (`k_layout_coord_max`) |
+| waypoints per edge | 1024 (`k_layout_max_points`) |
+| block/edge `label` | 256 bytes (`k_layout_max_label`) |
 | `icon` | 64 bytes (`k_layout_max_icon`) |
