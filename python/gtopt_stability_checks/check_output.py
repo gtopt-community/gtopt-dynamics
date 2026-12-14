@@ -193,7 +193,7 @@ def _check_frequency(ctx: OutputCtx) -> Iterator[Finding]:
             "frequency",
             Severity.NOTE,
             "frequency criteria not checked: no frequency_metrics.csv "
-            "(run gtopt_stab with --protection-out DIR)",
+            "(run gtopt_dyn with --protection-out DIR)",
         )
         return
     nadir = ctx.metrics.get("nadir_hz")
@@ -211,7 +211,7 @@ def _check_frequency(ctx: OutputCtx) -> Iterator[Finding]:
                 "frequency",
                 _sev(rmax),
                 f"{sig}: RoCoF {rocof[k]:.3f} Hz/s beyond {rmax['value']:g} Hz/s "
-                f"(engine window: gtopt_stab --rocof-window, criterion window "
+                f"(engine window: gtopt_dyn --rocof-window, criterion window "
                 f"{rmax.get('window_s')} s; {rmax['source']})",
             )
 
@@ -385,12 +385,12 @@ def load_criteria(profile: str, table: Path | None = None) -> dict[str, Any]:
 
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog=TOOL, description=__doc__.split("\n", 1)[0])
-    p.add_argument("--trajectory", type=Path, help="gtopt_stab --out CSV")
-    p.add_argument("--report", type=Path, help="gtopt_stab --report JSON")
+    p.add_argument("--trajectory", type=Path, help="gtopt_dyn --out CSV")
+    p.add_argument("--report", type=Path, help="gtopt_dyn --report JSON")
     p.add_argument(
         "--protection-out",
         type=Path,
-        help="gtopt_stab --protection-out DIR (frequency_metrics.csv)",
+        help="gtopt_dyn --protection-out DIR (frequency_metrics.csv)",
     )
     p.add_argument(
         "--profile", default="generic", help="criteria profile (generic | cen)"

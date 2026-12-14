@@ -9,7 +9,7 @@ dynamic side-car `*.dyn.json`).  Design and decisions:
   Parquet), comparisons.
 - `web/`: React 19 + TypeScript + Vite frontend; forms, tables and
   diagrams are generated from the engine's schema registry
-  (`gtopt_stab --dump-schema`, committed as `schema/registry.json`).
+  (`gtopt_dyn --dump-schema`, committed as `schema/registry.json`).
 
 Everything binds to 127.0.0.1 and talks only to the local backend: no
 external services, no telemetry, no map tiles.
@@ -18,7 +18,7 @@ external services, no telemetry, no map tiles.
 
 ```bash
 # once: engine, backend venv, frontend
-cmake --build build                      # builds build/standalone/gtopt_stab
+cmake --build build                      # builds build/standalone/gtopt_dyn
 bash gui/server/setup_env.sh             # uv venv + gtopt_shared + stabgui
 # (gtopt as for the C++ build: GTOPT_SOURCE_DIR, else the gtopt.lock commit)
 (cd gui/web && npm ci && npm run build)  # gui/web/dist
@@ -27,9 +27,9 @@ bash gui/server/setup_env.sh             # uv venv + gtopt_shared + stabgui
 cd gui/server && .venv/bin/python -m stabgui      # http://127.0.0.1:8765
 ```
 
-- Engine: `GTOPT_STAB_BIN`, else `build*/standalone/gtopt_stab` of the
+- Engine: `GTOPT_DYN_BIN`, else `build*/standalone/gtopt_dyn` of the
   checkout, else the self-contained install prefix
-  `$GTOPT_STABILITY_PREFIX/bin/gtopt_stab` (default
+  `$GTOPT_STABILITY_PREFIX/bin/gtopt_dyn` (default
   `~/opt/gtopt-stability`, one directory; nothing is installed into
   `~/.local` or `/usr/local`), never `PATH`.  Every run starts under `ulimit -c unlimited`;
   `STABGUI_NICE=10` adds `nice -n 10`.
@@ -135,7 +135,7 @@ Frontend development with hot reload: run the backend as above, then
   out of service removed with their models, demands, line status and
   taps, slack); the workspace documents stay as they are.  The
   fingerprint is gtopt's (`gtopt-network-v1`), and only
-  the engine computes it: `gtopt_stab --case NET --fingerprint` on the
+  the engine computes it: `gtopt_dyn --case NET --fingerprint` on the
   case's network.  The GUI builds no rows and has no hash of its own;
   an engine without `--fingerprint` leaves the case's fingerprint
   unknown (said in the picker), so no point can be verified and every
@@ -149,7 +149,7 @@ Frontend development with hot reload: run the backend as above, then
   `V1.zero_impedance`).  The GUI recomputes none of them; without a
   report each row says it needs one.
 - **Same verdict as the engine**: on open, save and run the merged case
-  is also judged by `gtopt_stab --check` (when the build has it; same
+  is also judged by `gtopt_dyn --check` (when the build has it; same
   report format as gtopt's validation framework), on
   the documents as the engine would load the files (arrays concatenated,
   identical repeats dropped), so the GUI never accepts what the engine

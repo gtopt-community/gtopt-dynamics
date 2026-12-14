@@ -27,7 +27,7 @@ sets.  OpenIPSL does not mark `ElectricalController.REECB1` as
 python make_cases.py
 OPENIPSL=<checkout> WORK=<scratch> reference/run_openmodelica.sh
 python reference/select_columns.py <WORK> reference
-gtopt_stab --case openipsl_reecb1.json --dyn CurrentLimitQ.dyn.json \
+gtopt_dyn --case openipsl_reecb1.json --dyn CurrentLimitQ.dyn.json \
   --t-end 6 --dt 0.001 --out out.csv
 ```
 

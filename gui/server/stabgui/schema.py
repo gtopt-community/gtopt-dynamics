@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
 """Schema registry of the engine's input contracts and its JSON Schema form.
 
-The registry comes from ``gtopt_stab --dump-schema`` (walked at compile
+The registry comes from ``gtopt_dyn --dump-schema`` (walked at compile
 time from the daw_json_link contracts) or, without an engine, from the
 committed ``schema/registry.json``.  ``json_schema`` turns one document
 of it into a draft 2020-12 JSON Schema with ``x-`` extensions (unit, role,
@@ -112,7 +112,7 @@ ENGINE_HELP_TIMEOUT_S = 120
 
 @lru_cache(maxsize=8)
 def engine_flags(engine: str) -> frozenset[str]:
-    """The ``--flags`` that ``gtopt_stab --help`` lists (empty on failure)."""
+    """The ``--flags`` that ``gtopt_dyn --help`` lists (empty on failure)."""
     try:
         out = subprocess.run(
             [engine, "--help"],
@@ -127,7 +127,7 @@ def engine_flags(engine: str) -> frozenset[str]:
 
 
 def dump_schema(engine: Path) -> str:
-    """``gtopt_stab --dump-schema`` (raises on failure)."""
+    """``gtopt_dyn --dump-schema`` (raises on failure)."""
     return subprocess.run(
         [str(engine), "--dump-schema"],
         capture_output=True,
@@ -256,8 +256,8 @@ def json_schema(doc: SchemaDocument) -> JsonDict:
         )
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": f"gtopt-stability.{doc.name}",
-        "title": f"gtopt-stability {doc.name} ({doc.suffix})",
+        "$id": f"gtopt-dynamics.{doc.name}",
+        "title": f"gtopt-dynamics {doc.name} ({doc.suffix})",
         "type": "object",
         # Root scalars (dyn.json v2 "version", "planning", "network") are not
         # models; unknown arrays / objects are still rejected.

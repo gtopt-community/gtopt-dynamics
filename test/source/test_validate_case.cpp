@@ -555,7 +555,7 @@ TEST_CASE("validate_case runs on gtopt's check registry")  // NOLINT
   CHECK(line);
 }
 
-TEST_CASE("gtopt_stab --check: the report and the exit code")  // NOLINT
+TEST_CASE("gtopt_dyn --check: the report and the exit code")  // NOLINT
 {
   SUBCASE("a valid case: ok, exit 0")
   {

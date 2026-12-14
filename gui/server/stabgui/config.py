@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
 """Settings of the GUI backend, from the environment.
 
-Closed by default: the engine is an explicit ``GTOPT_STAB_BIN``, else the
+Closed by default: the engine is an explicit ``GTOPT_DYN_BIN``, else the
 checkout's own build, else the self-contained install prefix
 (``GTOPT_STABILITY_PREFIX``, default ``~/opt/gtopt-stability``; never
-``~/.local`` or ``/usr/local``), never a ``gtopt_stab`` found on ``PATH``;
+``~/.local`` or ``/usr/local``), never a ``gtopt_dyn`` found on ``PATH``;
 cases are opened only below the configured roots.
 """
 
@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-ENGINE_NAME = "gtopt_stab"
+ENGINE_NAME = "gtopt_dyn"
 #: the one directory an install of gtopt-dynamics lives in (owner rule)
 DEFAULT_PREFIX = "~/opt/gtopt-stability"
 
@@ -48,8 +48,8 @@ class Settings:
 
 
 def find_engine(repo_root: Path, env: Mapping[str, str]) -> Path | None:
-    """The engine binary: ``GTOPT_STAB_BIN``, a build of this checkout, the prefix."""
-    explicit = env.get("GTOPT_STAB_BIN", "").strip()
+    """The engine binary: ``GTOPT_DYN_BIN``, a build of this checkout, the prefix."""
+    explicit = env.get("GTOPT_DYN_BIN", "").strip()
     if explicit:
         path = Path(explicit).expanduser()
         return path if path.is_file() else None

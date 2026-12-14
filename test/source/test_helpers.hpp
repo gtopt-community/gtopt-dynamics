@@ -25,7 +25,7 @@ namespace gtopt::stab::test
 
 inline std::filesystem::path case_path(const std::string& rel)
 {
-  return std::filesystem::path {GTOPT_STAB_CASES_DIR} / rel;
+  return std::filesystem::path {GTOPT_DYN_CASES_DIR} / rel;
 }
 
 struct LoadedCase

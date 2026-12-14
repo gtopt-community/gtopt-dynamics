@@ -70,7 +70,7 @@ jcs::JsonNode cf_only(const jcs::JsonNode& doc,
 
 TEST_CASE("case files: gtopt's shared merge_by_uid fixture")  // NOLINT
 {
-  const auto fixture = cf_read(fs::path {GTOPT_STAB_GTOPT_FIXTURES_DIR}
+  const auto fixture = cf_read(fs::path {GTOPT_DYN_GTOPT_FIXTURES_DIR}
                                / "merge_by_uid" / "cases.json");
   const auto* cases = fixture.find("cases");
   REQUIRE(cases != nullptr);

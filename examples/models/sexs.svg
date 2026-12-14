@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="220" viewBox="0 0 480 220" font-family="sans-serif" font-size="11">
+<defs>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker>
+</defs>
+<style>
+.glyph{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.glyph-thick{fill:none;stroke:currentColor;stroke-width:9}
+.glyph-fill{fill:currentColor;stroke:none}
+.glyph-label{fill:currentColor;stroke:none;font-size:30px;font-weight:bold;text-anchor:middle}
+.wire{fill:none;stroke:#333;stroke-width:1.6}
+</style>
+<text x="24" y="28" font-size="15" font-weight="bold">sexs</text>
+<text x="24" y="44" fill="#666">PSS/E SEXS (simplified excitation system), PSS/E Model Library</text>
+<path class="wire" d="M31 105 L65.5 105 L65.5 114 L100 114" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 77 L65.5 77 L65.5 114 L100 114" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 181 L65.5 181 L65.5 114 L100 114" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M156 114 L190 114 L210 114" marker-end="url(#arrowhead)"/>
+<text x="194" y="110" fill="#555">ve</text>
+<path class="wire" d="M282 114 L300 114 L330 114" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M410 114 L430 114 L449 105" marker-end="url(#arrowhead)"/>
+<g transform="translate(100 90)">
+<rect width="56" height="48" rx="6" fill="#fff" stroke="#3060c0" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#3060c0" transform="translate(10 4) scale(0.36)"><rect x="18" y="18" width="64" height="64" rx="10"/><text x="50" y="60" class="glyph-label">?</text></g>
+<text x="28" y="43" text-anchor="middle" fill="#222">sum</text>
+</g>
+<g transform="translate(210 90)">
+<rect width="72" height="48" rx="6" fill="#fff" stroke="#7f7f7f" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#7f7f7f" transform="translate(18 4) scale(0.36)"><rect x="18" y="18" width="64" height="64" rx="10"/><text x="50" y="60" class="glyph-label">?</text></g>
+<text x="36" y="43" text-anchor="middle" fill="#222">lead-lag</text>
+</g>
+<g transform="translate(330 82)">
+<rect width="80" height="64" rx="6" fill="#fff" stroke="#2ca02c" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#2ca02c" transform="translate(14 4) scale(0.52) rotate(90 50 50)"><rect x="16" y="28" width="68" height="44"/><text x="50" y="57" class="glyph-label">E</text></g>
+<text x="40" y="59" text-anchor="middle" fill="#222">SEXS</text>
+</g>
+<circle cx="24" cy="77" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="66" text-anchor="middle" fill="#222">|Vt|</text>
+<circle cx="24" cy="105" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="94" text-anchor="middle" fill="#222">Vref</text>
+<circle cx="24" cy="181" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="170" text-anchor="middle" fill="#222">Vs</text>
+<circle cx="456" cy="105" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="456" y="94" text-anchor="middle" fill="#222">Efd</text>
+</svg>

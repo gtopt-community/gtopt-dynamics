@@ -1,4 +1,4 @@
-"""Compare gtopt_stab IEEE 39 UFLS runs with Li et al. 2020, Fig. 12.
+"""Compare gtopt_dyn IEEE 39 UFLS runs with Li et al. 2020, Fig. 12.
 
 Reference: fig12_830mw_stage.csv (digitize_fig12.py), the COI frequency
 of the 830 MW trip (generator 38) with the stage-by-stage scheme and no

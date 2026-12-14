@@ -255,7 +255,7 @@ struct GtoptCase
 /// "s,t,b" → the block key (nullopt: not three integers).
 [[nodiscard]] std::optional<OpKey> parse_op_key(std::string_view text);
 
-/// `gtopt_stab ... --fingerprint`: which network to hash.
+/// `gtopt_dyn ... --fingerprint`: which network to hash.
 struct FingerprintRequest
 {
   std::string case_path {};  ///< `--case NET.json` (a stability case)

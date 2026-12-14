@@ -440,7 +440,18 @@ ChebyshevSolver::window(double h)
   m_last_err_ = err;
   m_last_rho_ =
       err_lo > 0.0 ? std::clamp(std::sqrt(err / err_lo), 0.05, 0.99) : 0.5;
-  if (err > 1.0 && !m_opts_.cheb_fixed) {
+  // !(err <= 1.0): a NaN tail (a contaminated window) is rejected like an
+  // error above 1; cheb_fixed keeps its "accept every window" semantics
+  if (!(err <= 1.0) && !m_opts_.cheb_fixed) {
+    return WindowResult::error_fail;
+  }
+  // a state the Newton iterations left non-finite is garbage under any
+  // error test, cheb_fixed included
+  if (!std::ranges::all_of(
+          std::span<const double> {x}.subspan(
+              static_cast<std::ptrdiff_t>((un - 1) * m_n_)),
+          [](double v) { return std::isfinite(v); }))
+  {
     return WindowResult::error_fail;
   }
   // accept
@@ -560,8 +571,11 @@ std::expected<AdvanceResult, std::string> ChebyshevSolver::advance(
         m_h_ = h * 0.5;
       } else if (*r == WindowResult::error_fail) {
         ++m_stats_.rejected_error;
-        if (m_opts_.cheb_adapt_degree && n + 2 <= m_opts_.cheb_max_degree
-            && m_last_rho_ < 0.8)
+        if (!std::isfinite(m_last_err_)) {
+          m_h_ = h * 0.5;  // garbage estimate: shrink blindly
+        } else if (m_opts_.cheb_adapt_degree
+                   && n + 2 <= m_opts_.cheb_max_degree
+                   && m_last_rho_ < 0.8)
         {
           m_deg_ = n + 2;
           m_h_ = h;

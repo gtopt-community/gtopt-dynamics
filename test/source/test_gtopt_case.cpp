@@ -56,7 +56,7 @@ namespace
 /// The coh3 fixture (a function: no static path that may throw).
 std::filesystem::path coh3_dir()
 {
-  return std::filesystem::path {GTOPT_STAB_CASES_DIR} / "gtopt_coh3";
+  return std::filesystem::path {GTOPT_DYN_CASES_DIR} / "gtopt_coh3";
 }
 
 /// `fingerprint_command` that must recognise the command line.
@@ -357,7 +357,7 @@ TEST_CASE(
 
 TEST_CASE("gtopt case: --fingerprint of a stability case")  // NOLINT
 {
-  const auto net = (std::filesystem::path {GTOPT_STAB_CASES_DIR}
+  const auto net = (std::filesystem::path {GTOPT_DYN_CASES_DIR}
                     / "ieee9_classical" / "ieee9.json")
                        .string();
   const auto r = fingerprint({"--case", net, "--fingerprint"});

@@ -3,7 +3,7 @@
 ulimit -c unlimited
 source ~/tmp/tanda7-check/nsv002_cmake_args.sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-B=${GTOPT_STAB:-$HOME/tmp/stab-bench-rel/standalone/gtopt_stab}
+B=${GTOPT_DYN:-$HOME/tmp/stab-bench-rel/standalone/gtopt_dyn}
 R=${BENCH_DIR:-$HOME/tmp/stab-bench}; A=$R/acc; mkdir -p $A
 raw() { case $1 in kundur) echo kundur.raw;; ieee14a) echo ieee14.raw;; wecc179) echo wecc.raw;; wecc240) echo wecc240.raw;; esac; }
 fbus() { case $1 in kundur) echo 7;; ieee14a) echo 9;; wecc179) echo 47;; wecc240) echo 4005;; cenp8) echo 2240;; esac; }

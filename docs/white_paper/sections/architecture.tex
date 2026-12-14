@@ -1,0 +1,178 @@
+% ============================================================================
+% Section V: Software Architecture
+% ============================================================================
+
+\section{Software Architecture}
+\label{sec:architecture}
+
+\subsection{Design Principles}
+
+The software architecture of \gtdyn{} is organized around four core
+principles:
+
+\begin{enumerate}
+  \item \textbf{One numerical core, two doors.}  The \texttt{gtopt\_dyn}
+    standalone binary and the \texttt{libgtopt\_oracle\_stability.so}
+    oracle plugin link the identical engine: the initialization power
+    flow is \gtopt's own \texttt{acpf::solve}, the DAE is assembled and
+    integrated by the same code, and the same event system drives
+    switching, limiter mode changes and protection operation.  A result
+    reproducible in the standalone program is, bit for bit, what the
+    oracle reports inside the optimization.
+  \item \textbf{Files by content, merged by \texttt{uid}.}  Inputs are
+    split by content, not by name, and merged under \gtopt's multi-file
+    rules, so the optimizer and the simulator read one truth.
+  \item \textbf{Models as data.}  A model the library does not have yet
+    is a JSON file, not a release (Section~\ref{sec:models}).
+  \item \textbf{Closed by default, reproducible by default.}  Plugins
+    load only from \gtopt's own install tree unless the operator opts
+    in, and a study pins its exact dependency set
+    (Section~\ref{sec:trust}).
+\end{enumerate}
+
+\subsection{System Architecture}
+
+Fig.~\ref{fig:arch_layers} illustrates the layered architecture.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+    >=Stealth,
+    layer/.style={draw, thick, rounded corners=3pt, text width=7.6cm,
+      minimum height=0.98cm, align=center, inner sep=3pt},
+    arr/.style={->, thick, gray!70},
+  ]
+    \node[layer, fill=green!12] (data) at (0,0)
+      {\small\textbf{Case Layer}\\[1pt]
+       \scriptsize\color{black!65}network JSON \quad $\vert$ \quad
+       \texttt{*.dyn.json} side-car \quad $\vert$ \quad
+       \texttt{models.json}};
+    \node[layer, fill=blue!10, above=0.4cm of data] (merge)
+      {\small\textbf{Merge by \texttt{uid}}\\[1pt]
+       \scriptsize\color{black!65}\gtopt{} multi-file rules \quad
+       $\vert$ \quad content split \quad $\vert$ \quad
+       network fingerprint};
+    \node[layer, fill=orange!12, above=0.4cm of merge] (engine)
+      {\small\textbf{\gtdyn{} Engine}\\[1pt]
+       \scriptsize\color{black!65}\texttt{acpf::solve} \quad
+       steady-state init \quad DAE assembly (block graphs)\\
+       \scriptsize\color{black!65}BDF $\vert$ trapezoid $\vert$
+       Chebyshev \quad events \quad criteria \quad gradients};
+    \node[layer, fill=red!10, above=0.4cm of engine] (doors)
+      {\small\textbf{Two Doors} (identical core)\\[1pt]
+       \scriptsize\color{black!65}\texttt{gtopt\_dyn} (standalone
+       studies) \quad $\vert$ \quad
+       \texttt{libgtopt\_oracle\_stability.so} (oracle ABI 1)};
+    \draw[arr] (data.north) -- (merge.south);
+    \draw[arr] (merge.north) -- (engine.south);
+    \draw[arr] (engine.north) -- (doors.south);
+  \end{tikzpicture}
+  \caption{\gtdyn{} layered architecture: one case layer, one merge,
+    one numerical engine, and the two doors---standalone analyzer and
+    oracle plugin---that execute it.}
+  \label{fig:arch_layers}
+\end{figure}
+
+In the \textbf{standalone role}, \texttt{gtopt\_dyn} reads a case (a
+\texttt{*.json} network plus its \texttt{*.dyn.json} dynamic side-car,
+or a \gtopt{} planning case plus an emitted operating point), runs the
+initialization AC power flow, integrates the DAE through events, and
+writes trajectories (CSV/Parquet), a run report and frequency
+metrics---nadir, RoCoF, quasi-steady-state deviation---with verdicts
+against selectable criteria.  This is the DIgSILENT / NEPLAN /
+PSS\textregistered E role: case in, trajectories and metrics out.
+
+In the \textbf{oracle role}, the same engine is wrapped as
+\texttt{libgtopt\_oracle\_stability.so}, a run-time plugin implementing
+the C operations table \texttt{gtopt\_oracle\_ops} of the oracle ABI
+published by \gtopt{}.  No trajectory is written; the result is margins
+and gradients, sized for living inside a MIP callback.
+
+\subsection{ABI Stability}
+\label{sec:abi}
+
+The boundary is designed to survive different build paces and different
+C++ runtimes on the two sides:
+
+\begin{itemize}
+  \item every options struct carries \texttt{abi} and \texttt{struct\_size},
+        so a newer host can call an older plugin and vice versa; a
+        mismatch is a status code, never a crash
+        (\texttt{GTOPT\_ORACLE\_E\_ABI});
+  \item no entry point throws---failures are \texttt{gtopt\_oracle\_status}
+        codes plus a NUL-terminated message in the caller's buffer;
+  \item the plugin never frees host memory nor hands out its own:
+        result and gradient arrays are caller-owned;
+  \item one environment is used by one thread at a time; distinct
+        environments run concurrently, so the master can evaluate
+        blocks and contingencies in parallel across plugin instances;
+  \item units are fixed in the ABI: powers in p.u. of the case's
+        \texttt{s\_base}, times in seconds, every margin in its
+        criterion's unit.
+\end{itemize}
+
+The normative definition is the header \texttt{include/gtopt/oracle\_plugin.h}
+in the \gtopt{} repository; this paper follows that document.
+
+\subsection{The Model Layer: Models as Data}
+\label{sec:models}
+
+Every dynamic model in the library---synchronous machines (GENCLS,
+GENROU, GENSAL, sixth-order), exciters (SEXS, IEEET1, ESAC7B, ESST4B),
+turbine--governors (TGOV1, TGOV5, IEEEG1, HYGOV, GGOV1, PIDGOV),
+stabilizers (STAB1, IEEEST, PSS1A, PSS2A), loads (ZIP, exponential,
+motors) and the WECC IBR family (REGC/REEC/REPC)---is a directed block
+graph: standard kernels wired by edges, with parameters named exactly
+as the side-car schema names them.  The vocabulary follows IEEE Std
+421.5-2016 for excitation systems~\cite{ieee421_5_2016} and the
+PSS\textregistered E model library and WECC guides for governors and
+IBR~\cite{ieee_pstr1_2013,wecc2014_solar,wecc2014_wind}, so a data
+sheet or a system-operator parameter table maps one-to-one onto the
+declaration.  The consequence: a model the library does not have yet is
+a \texttt{models.json} file, not a release.  A vendor model or a
+researcher's controller ships as \texttt{models.json} next to the case,
+is validated by the same graph checker that validates the compiled
+tables (schema, closed vocabularies, hard caps on blocks and signals per
+model, no shadowing of a library name), and compiles to the same
+internal graph the built-in models produce.
+
+Two extensions are in development on the modelling branch:
+\textbf{derived models}---a declaration that names a base model and
+overrides selected parameters, so a fleet of units sharing a structure
+is one graph plus a table of deltas, and a base fix propagates
+automatically---and \textbf{layout}---iconography and drawing hints per
+block and port, so the same declaration that the engine executes is
+also the diagram a reviewer reads, rendered automatically and exported
+to SVG.  The loader (\texttt{ModelLoader}: schema check $\rightarrow$
+graph validation $\rightarrow$ compile $\rightarrow$ cache) exists on
+that branch; until it merges, models ship compiled into the library and
+the case side-car, per the current schema.
+
+The design goal is an open, inspectable model library in the spirit of
+OpenIPSL~\cite{vanfretti2016,openipsl_repo}---equations that can be
+read, cases that can be rerun---but centered on the optimizer's needs:
+every model initializes from the same AC power flow the optimizer uses,
+every parameter has a declared unit and base, and every model that can
+be validated against a reference is
+(Section~\ref{sec:validation}).
+
+\subsection{Pinned Integration and Security}
+\label{sec:trust}
+
+A study is a file set plus a pinned dependency.  \texttt{gtopt.lock}
+fixes the exact \gtopt{} commit the engine builds against; the
+standalone program prints a network fingerprint
+(\texttt{-{}-fingerprint}) that the optimizer's run manifest can
+compare; and every case directory carries its source, its event list
+and its exact command.  Rerunning a number from a paper is a command,
+not a request to the authors.
+
+An optimizer that calls an external engine per block is an attack
+surface, and the ABI is drawn accordingly: plugins load race-free and
+only from \gtopt's own install tree unless the operator opts in; every
+input---case files, \texttt{models.json}, operating points, contingency
+lists---is untrusted, schema-checked, capped (graph size, signal count,
+string lengths) and validated \emph{before} any of it reaches the
+engine; no entry point throws across the boundary; and the shared-memory
+backend planned for ABI~v2 will put an address-space wall between the
+master and any crash the slave can produce.

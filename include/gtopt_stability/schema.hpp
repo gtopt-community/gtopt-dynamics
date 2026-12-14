@@ -16,7 +16,7 @@
  * per-model overrides); a model or field the table does not know still
  * appears, typed, so a new model is editable without GUI changes.
  *
- * `gtopt_stab --dump-schema` prints the registry (pretty JSON through
+ * `gtopt_dyn --dump-schema` prints the registry (pretty JSON through
  * daw_json_link); the committed copy `schema/registry.json` is checked
  * against it by the doctest suite (`test_schema.cpp`).
  */

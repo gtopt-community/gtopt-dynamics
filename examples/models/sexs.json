@@ -1,0 +1,53 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "sexs",
+      "reference": "PSS/E SEXS (simplified excitation system), PSS/E Model Library",
+      "target": "machine",
+      "inputs": [
+        {"id": "vt", "label": "|Vt|", "unit": "p.u.", "endpoint": "machine.vt"},
+        {"id": "vref", "label": "Vref", "unit": "p.u.", "endpoint": "init"},
+        {"id": "vs", "label": "Vs", "unit": "p.u.", "endpoint": "slot.pss.vs",
+         "optional": true}
+      ],
+      "outputs": [
+        {"id": "efd", "label": "Efd", "unit": "p.u.", "endpoint": "machine.efd"}
+      ],
+      "blocks": [
+        {"id": "sum", "kernel": "sum", "signs": "+-+"},
+        {"id": "leadlag", "kernel": "lead_lag",
+         "params": {"t2": "tb", "ratio": "ta_tb"}, "state": "x1"},
+        {"id": "exc", "kernel": "lag", "params": {"k": "k", "t": "te"},
+         "limit": "nonwindup", "lim_min": "emin", "lim_max": "emax",
+         "state": "efd"}
+      ],
+      "edges": [
+        {"from": "vref", "to": "sum.in"},
+        {"from": "vt", "to": "sum.in2"},
+        {"from": "vs", "to": "sum.in3"},
+        {"from": "sum.out", "to": "leadlag.in"},
+        {"from": "leadlag.out", "to": "exc.in"},
+        {"from": "exc.out", "to": "efd"}
+      ],
+      "layout": {
+        "canvas": {"w": 480, "h": 220, "grid": 20},
+        "blocks": [
+          {"id": "sum", "x": 100, "y": 90, "w": 56, "h": 48, "icon": "generic",
+           "color": "#3060c0"},
+          {"id": "leadlag", "x": 210, "y": 90, "w": 72, "h": 48,
+           "icon": "generic", "color": "gray", "label": "lead-lag"},
+          {"id": "exc", "x": 330, "y": 82, "w": 80, "h": 64, "icon": "exciter",
+           "label": "SEXS", "color": "green", "rot": 90}
+        ],
+        "edges": [
+          {"from": "sum.out", "to": "leadlag.in",
+           "points": [{"x": 190, "y": 114}], "label": "ve"},
+          {"from": "leadlag.out", "to": "exc.in",
+           "points": [{"x": 300, "y": 114}]},
+          {"from": "exc.out", "to": "efd", "points": [{"x": 430, "y": 114}]}
+        ]
+      }
+    }
+  ]
+}

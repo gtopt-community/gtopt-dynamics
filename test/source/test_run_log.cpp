@@ -146,7 +146,7 @@ TEST_CASE("setup_stderr_logger: level names")  // NOLINT
     CAPTURE(name);
     REQUIRE(setup_stderr_logger(name).has_value());
     CHECK(spdlog::default_logger()->level() == lv);
-    CHECK(spdlog::default_logger()->name() == "gtopt_stab");
+    CHECK(spdlog::default_logger()->name() == "gtopt_dyn");
   }
   spdlog::set_default_logger(old);
 }

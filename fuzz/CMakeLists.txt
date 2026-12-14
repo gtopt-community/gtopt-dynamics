@@ -47,7 +47,7 @@ foreach(_t IN LISTS GTOPT_STAB_FUZZ_TARGETS)
   endif()
   target_link_libraries(${_exe} PRIVATE gtopt_stability::gtopt_stability)
   target_compile_definitions(${_exe}
-    PRIVATE GTOPT_STAB_CASES_DIR="${CMAKE_CURRENT_LIST_DIR}/../cases")
+    PRIVATE GTOPT_DYN_CASES_DIR="${CMAKE_CURRENT_LIST_DIR}/../cases")
   add_test(NAME ${_name}
            COMMAND ${_exe} ${_args} "${CMAKE_CURRENT_LIST_DIR}/corpus/${_t}")
   set_tests_properties(${_name} PROPERTIES LABELS fuzz TIMEOUT 300)

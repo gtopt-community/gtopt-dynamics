@@ -11,7 +11,7 @@ on gtopt)::
                       "uid": "3", "name": "g3", "field": "pmax",
                       "value": "-1", "message": "..."}]}
 
-``gtopt_stab --check`` writes the same shape (until validate_case is
+``gtopt_dyn --check`` writes the same shape (until validate_case is
 ported to the framework), and so does gtopt's coherence validator
 (rules ``V1.kvl_reclassified``, ``V2.dc_link``, ...).
 """

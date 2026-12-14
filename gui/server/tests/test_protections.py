@@ -269,7 +269,7 @@ def test_run_writes_protection_outputs(
 ) -> None:
     """A real run of kundur_edac sheds load and reports the meters."""
     if "--protection-out" not in engine_flags(str(engine)):
-        pytest.skip("gtopt_stab has no --protection-out yet")
+        pytest.skip("gtopt_dyn has no --protection-out yet")
     need_case(settings, "kundur_edac")
     ws = open_case(client, settings, "kundur_edac")
     r = client.post(f"/api/workspaces/{ws}/runs", json={"t_end": 5.0})

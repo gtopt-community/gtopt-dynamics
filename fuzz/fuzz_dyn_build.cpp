@@ -25,7 +25,7 @@ const gtopt::stab::NetworkCase& fuzz_network()
 {
   static const auto net = []
   {
-    auto n = gtopt::stab::load_network_case(std::string {GTOPT_STAB_CASES_DIR}
+    auto n = gtopt::stab::load_network_case(std::string {GTOPT_DYN_CASES_DIR}
                                             + "/psd_three_bus/three_bus.json");
     if (!n) {
       std::abort();

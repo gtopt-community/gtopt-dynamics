@@ -22,7 +22,7 @@ Estudio de la etapa M5 de protecciones (docs/protections.md §8).
 - `make_case.py` regenera los archivos `.json`.
 
 ```bash
-gtopt_stab --case ../pf2gtopt_ieee39/IEEE_39.net.json \
+gtopt_dyn --case ../pf2gtopt_ieee39/IEEE_39.net.json \
   --dyn ieee39_ufls.dyn.json --t-end 60 --out traj.csv \
   --protection-out salida --t-event 1.0
 ```

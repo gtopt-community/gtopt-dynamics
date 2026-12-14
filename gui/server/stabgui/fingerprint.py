@@ -2,7 +2,7 @@
 """Network fingerprints, from the engine only.
 
 gtopt's network fingerprint (``gtopt-network-v1``) is
-computed by ``gtopt_stab --case NET --fingerprint`` (which builds the
+computed by ``gtopt_dyn --case NET --fingerprint`` (which builds the
 rows the way gtopt does); the GUI never builds rows or hashes itself
 (docs/gtopt-integration-review.md, DUP-2).  An engine without the flag
 is an explicit "cannot verify", never a substitute hash.
@@ -61,16 +61,16 @@ def _engine_fingerprint(engine: str, text: str) -> str:
             )
             out = json.loads(res.stdout)
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
-            raise FingerprintError(f"gtopt_stab --fingerprint failed: {exc}") from exc
+            raise FingerprintError(f"gtopt_dyn --fingerprint failed: {exc}") from exc
     if res.returncode != 0 or not isinstance(out, dict) or "network" not in out:
         errors = out.get("errors") if isinstance(out, dict) else None
         msg = errors[0].get("message") if isinstance(errors, list) and errors else ""
-        raise FingerprintError(f"gtopt_stab --fingerprint: {msg or res.stderr.strip()}")
+        raise FingerprintError(f"gtopt_dyn --fingerprint: {msg or res.stderr.strip()}")
     return f"{out.get('algorithm', GTOPT_ALGO)}:sha256:{out['network']}"
 
 
 class Fingerprinter:
-    """The case's fingerprint from ``gtopt_stab --fingerprint``."""
+    """The case's fingerprint from ``gtopt_dyn --fingerprint``."""
 
     def __init__(self, engine: Path | None) -> None:
         self.engine = engine
@@ -79,7 +79,7 @@ class Fingerprinter:
     def missing(self) -> str | None:
         """Why no fingerprint can be computed, or None."""
         if self.engine is None or not self.engine.is_file():
-            return "gtopt_stab not found: build the checkout or set GTOPT_STAB_BIN"
+            return "gtopt_dyn not found: build the checkout or set GTOPT_DYN_BIN"
         if "--fingerprint" not in engine_flags(str(self.engine)):
             return (
                 f"{self.engine} has no --fingerprint "

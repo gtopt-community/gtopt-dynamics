@@ -91,12 +91,12 @@ ENGINE_CHECK_TIMEOUT_S = 120
 
 
 def engine_has_check(engine: str) -> bool:
-    """Whether ``gtopt_stab`` has ``--check`` (newer builds)."""
+    """Whether ``gtopt_dyn`` has ``--check`` (newer builds)."""
     return "--check" in engine_flags(engine)
 
 
 class EngineInputChecker:
-    """``gtopt_stab --check``: the engine's own verdict on the documents.
+    """``gtopt_dyn --check``: the engine's own verdict on the documents.
 
     The GUI's merge and schema checks are a second implementation of the
     rules; running the engine on what it would load makes the GUI accept
@@ -135,7 +135,7 @@ class EngineInputChecker:
                 )
                 data = json.loads(res.stdout)
             except (OSError, subprocess.SubprocessError, ValueError) as exc:
-                msg = f"gtopt_stab --check failed: {exc}"
+                msg = f"gtopt_dyn --check failed: {exc}"
                 return InputReport(
                     checker="engine",
                     issues=[Issue(document="dynamic", path="", message=msg)],
@@ -173,7 +173,7 @@ def engine_issues(data: Any, network: JsonDict, dynamic: JsonDict) -> list[Issue
             Issue(
                 document=document,
                 path="/".join(parts),
-                message=f"{d.message} [{d.rule}] (gtopt_stab)",
+                message=f"{d.message} [{d.rule}] (gtopt_dyn)",
                 severity=d.severity,
                 element=element or None,
                 field=d.field or None,

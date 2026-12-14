@@ -294,7 +294,14 @@ std::expected<BdfSolver::TryResult, std::string> BdfSolver::try_step(double h)
       const double err =
           lte_factor(k, t_new, hist_t) * wrms_norm(m_dz_, m_w_, m_err_mask_);
       m_last_err_ = err;
-      if (err > 1.0) {
+      // !(err <= 1.0): a NaN error estimate is a rejection, not an
+      // acceptance — an accepted NaN would stay in the history forever;
+      // the same for a state the Newton iterations left non-finite in a
+      // component the error test does not weigh
+      if (!(err <= 1.0)
+          || !std::ranges::all_of(
+              z, [](double v) { return std::isfinite(v); }))
+      {
         return TryResult::error_fail;
       }
       // accept
@@ -461,7 +468,10 @@ std::expected<AdvanceResult, std::string> BdfSolver::advance(
     if (*r == TryResult::error_fail) {
       ++m_stats_.rejected_error;
       const double err = m_last_err_;
-      double f = std::max(0.2, 0.9 * std::pow(err, -1.0 / (m_k_ + 1)));
+      // a non-finite estimate has no order information: shrink blindly
+      double f = std::isfinite(err)
+          ? std::max(0.2, 0.9 * std::pow(err, -1.0 / (m_k_ + 1)))
+          : 0.2;
       if (m_fail_count_ >= 2) {
         m_k_ = 1;
         m_steps_at_k_ = 0;

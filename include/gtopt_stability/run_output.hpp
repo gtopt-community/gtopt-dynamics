@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
 /**
  * @file      run_output.hpp
- * @brief     Machine-readable summary of one run (`gtopt_stab --report`)
+ * @brief     Machine-readable summary of one run (`gtopt_dyn --report`)
  * @date      2026-12-06
  * @copyright Copyright (c) 2026 Marcelo Matus. Dual-licensed,
  *            see LICENSING.md
@@ -64,7 +64,7 @@ struct RootEventOut
   Int duplicates {0};  ///< `RunReport::root_duplicates`
 };
 
-/// Wall time of the phases of one `gtopt_stab` run [s]: reading the
+/// Wall time of the phases of one `gtopt_dyn` run [s]: reading the
 /// case files, building the DAE and its consistent initial point
 /// (load flow included), integrating (`Simulation::run`: switching,
 /// restarts and the output projection included), and writing the

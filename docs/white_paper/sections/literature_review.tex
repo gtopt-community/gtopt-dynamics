@@ -1,0 +1,104 @@
+% ============================================================================
+% Section II: Literature Review and State of the Art
+% ============================================================================
+
+\section{Literature Review}
+\label{sec:literature}
+
+\subsection{RMS Time-Domain Simulation}
+
+Electromechanical stability is assessed with RMS (phasor) time-domain
+simulation: the network is kept at quasi-steady state while the
+synchronous machines, their controls and the loads integrate their
+differential--algebraic equations (DAE) through events such as faults,
+switching and protection
+operation~\cite{kundur1994,anderson2003,machowski2008}.  In industrial
+practice the simulation role is played by commercial tools:
+DIgSILENT PowerFactory~\cite{powerfactory}, NEPLAN~\cite{neplan} and
+Siemens PSS\textregistered E~\cite{psse} are the de~facto standard for
+RMS studies of transmission systems, and they also define the data
+formats in which dynamic data circulate (\texttt{.dyr} side-cars,
+proprietary databases, DSL/DGS exports).  The model vocabulary of these
+tools follows IEEE Std 421.5-2016 for excitation
+systems~\cite{ieee421_5_2016}, the PES-TR1 report for
+turbine--governors~\cite{ieee_pstr1_2013} and the WECC guides for
+inverter-based resources~\cite{wecc2014_solar,wecc2014_wind}, so that a
+manufacturer data sheet or a system operator's parameter table maps
+one-to-one onto the model declaration.  Milano provides an academic
+treatment of component modelling and scripting for such
+tools~\cite{milano2010}.
+
+\subsection{Open-Source Dynamic Simulation}
+
+Open-source alternatives have matured on several stacks.  The Modelica
+ecosystem~\cite{modelica_spec} hosts the OpenIPSL library (descended
+from iPSL~\cite{vanfretti2016}), a phasor library whose models are
+documented as validated against PSS\textregistered E and PSAT, with
+reference trajectories reproducible in OpenModelica.  ANDES combines a
+hybrid symbolic-numeric framework with a complete model library and
+native PSS\textregistered E \texttt{raw}/\texttt{dyr}
+reading~\cite{andes2021}.  PowerSimulationsDynamics.jl provides
+PSS\textregistered E-grade reference trajectories of modern systems
+with inverter-based resources~\cite{psdynamics2023}.  TOPS, the Tiny
+Open Power System Simulator, is an educational Python RMS simulator
+with a PowerFactory-validated Kundur two-area
+case~\cite{tops2024}.  Dynawo compiles Modelica models into a C++
+time-domain suite aimed at system operators~\cite{dynawo}.  None of
+these tools, however, consumes the case files of an expansion planner:
+their networks are their own truth, which is precisely the gap that a
+coherence problem lives in.
+
+\subsection{Stability-Constrained Optimization}
+
+Embedding transient stability in optimization has been pursued along
+two routes.  The \emph{simultaneous} route discretizes the DAE inside
+the optimal power flow (transient stability constrained OPF,
+TSC-OPF)~\cite{chen2002}; the resulting nonlinear program is exact in
+principle but research-scale in practice, and the discretization must
+be revisited for every event and every model change.  The
+\emph{decomposition} route treats the time-domain simulation as an
+evaluator and builds margins from its results: the extended equal-area
+criterion and its single-machine-equivalent (SIME) successors reduce a
+contingency to an energy margin~\cite{xue1988,pavella2000}, and
+trajectory sensitivities propagate parameter changes through the
+hybrid simulation~\cite{hiskens2000}.  Gradient estimation of
+simulation-based performance measures is classical in the discrete-event
+literature~\cite{glasserman1991}.  \gtdyn{} follows the decomposition
+route: the simulator, not a surrogate, is the source of every margin,
+and the margins enter the planner as rows rather than as a co-optimized
+discretization.
+
+\subsection{Multi-Stage Stochastic Planning}
+
+Long-term expansion planning under uncertainty is solved with
+stochastic dual dynamic programming (SDDP), introduced by Pereira and
+Pinto for hydrothermal scheduling~\cite{pereira1991sddp}, with
+convergence analysis by Shapiro~\cite{shapiro2011} and risk-averse
+extensions by Philpott and de~Matos~\cite{philpott2012}; open
+implementations include SDDP.jl~\cite{dowson2021}.  The \gtopt{}
+optimizer implements this class of methods over one energy-system
+formulation from minutes to decades~\cite{gtoptwhitepaper}, and the
+continuous-time side of its time representation follows the Chebyshev
+approach of Matus et al.~\cite{matus2015chebyshev}.  A structural
+constraint of SDDP is that its cuts must be \emph{valid everywhere}:
+supporting hyperplanes of a convex value function.  A stability margin
+coming from a time-domain simulation is a local, non-smooth
+object---a nadir is a minimum over a trajectory, a critical clearing
+time is a threshold---so simulation-based rows cannot be admitted into
+the long-term policy without silently corrupting it.  This constraint
+shapes the master--slave decomposition of
+Section~\ref{sec:formulation}: the full oracle loop runs at the
+operation level, around the unit-commitment forward passes, while the
+long-term model keeps aggregated dynamic filters.
+
+\subsection{Positioning}
+
+The works above leave a practical gap.  On one side, the planner
+\gtopt{}~\cite{gtoptwhitepaper}; on the other, RMS simulators from
+PowerFactory to OpenIPSL.  Between them there is today only a manual,
+error-prone data exchange---the divergence described in
+Section~\ref{sec:introduction}.  \gtdyn{} is positioned exactly in
+that gap: an open-source RMS simulator that reads the planner's own
+case files and can answer the planner's questions in
+milliseconds, so that a stability constraint is priced where it is
+decided.

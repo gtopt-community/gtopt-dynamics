@@ -81,7 +81,7 @@ modelo de 20–60 mrad con una de las dos herramientas (§6).
 
 | Herramienta | Versión | Build / entorno | Opciones |
 |---|---|---|---|
-| gtopt-dynamics | `0f22649` (rama `feat/review-refactor`) + temporizadores de fase en µs en `gtopt_stab` | g++ 15.2, `Release` `-O3 -DNDEBUG -g`, gtopt `d13ef0b` (`gtopt.lock`); LU builtin de gtopt (la única usada) | BDF: rtol 1e-4, atol 1e-6, h_max 0.1 s (valores por defecto). Trapecio: paso fijo ½ ciclo (8.33 ms a 60 Hz, 10 ms a 50 Hz), tolerancia de Newton 1e-3. Chebyshev: `--cheb-linear schur`, N inicial 8, ventana inicial 20 ms, rtol 1e-4. Salida cada 10 ms, con y sin proyección consistente (`--consistent-output 1/0`) |
+| gtopt-dynamics | `0f22649` (rama `feat/review-refactor`) + temporizadores de fase en µs en `gtopt_dyn` | g++ 15.2, `Release` `-O3 -DNDEBUG -g`, gtopt `d13ef0b` (`gtopt.lock`); LU builtin de gtopt (la única usada) | BDF: rtol 1e-4, atol 1e-6, h_max 0.1 s (valores por defecto). Trapecio: paso fijo ½ ciclo (8.33 ms a 60 Hz, 10 ms a 50 Hz), tolerancia de Newton 1e-3. Chebyshev: `--cheb-linear schur`, N inicial 8, ventana inicial 20 ms, rtol 1e-4. Salida cada 10 ms, con y sin proyección consistente (`--consistent-output 1/0`) |
 | ANDES | 2.0.0 (CPython 3.12.13, NumPy 2.5.5, SciPy 1.18.1, kvxopt 1.3.3.4, numba 0.68.1) | venv con uv | trapecio de paso fijo ½ ciclo (`fixt=1`, `shrinkt=1`, `honest=0`, KLU), con y sin `Runtime.numba=1`; `qndf` (orden variable, `reltol=1e-4`, `abstol=1e-6`); `PV.pv2pq=1` en las mediciones de este informe (límites de Q); el arnés toma ahora `ANDES_PV2PQ` (por defecto 0, como la carga de flujo de gtopt-dynamics sin `--lf-q-limits 1`), porque un límite de Q que solo ANDES aplica parece una diferencia de inicialización (unidad 3731 de WECC 240, `cases/psid_wecc240/README.md`); carga PQ → impedancia constante (por defecto) |
 | PowerSimulationsDynamics.jl (PSD) | 0.16.2 (PowerSystems 5.12.5, PowerNetworkMatrices 0.20.0, OrdinaryDiffEq 6.111.0, Sundials 6.3.0), Julia 1.11.9 | entorno privado, `-t 1` | `ResidualModel` + IDA (rtol 1e-4, atol 1e-6); `MassMatrixModel` + `Trapezoid` de paso fijo ½ ciclo; `MassMatrixModel` + `Rodas5P` (rtol 1e-4, atol 1e-6); `saveat = 0.01`; cargas a impedancia constante; la primera repetición de cada proceso (compilación JIT) se descarta |
 | Dynaωo | 1.8.0 (binario Linux oficial) | `dynawo.sh jobs` | ejemplos DynaSwing incluidos (IDA orden 2 de Dynaωo); 10 s |
@@ -680,10 +680,10 @@ Los guiones están en `tools/tds_bench/` (rutas por defecto
 - `run_acc.sh`, `compare.py`, `compare_cen.py`: trayectorias y
   errores de §6. `run_perf.sh` y `perf_cat.py`: perfil de §5.
   `make_tables.py`: tablas de §3.2.
-- El binario es `standalone/gtopt_stab` de un build `Release` en el
+- El binario es `standalone/gtopt_dyn` de un build `Release` en el
   árbol de build (no instalado). Las fases salen de la línea
   `phases [s]: load L, build+init B, integrate I, write W` de
-  `gtopt_stab` (los mismos cronómetros que `"phases"` del JSON de
+  `gtopt_dyn` (los mismos cronómetros que `"phases"` del JSON de
   `--report`); los scripts las pasan a ms.
 
 Entornos de terceros usados (en el host de medición, fuera del repo):

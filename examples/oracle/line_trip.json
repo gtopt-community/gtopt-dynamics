@@ -1,0 +1,126 @@
+{
+  "format": "gtopt-stab-oracle/1",
+  "models_file": "models.json",
+  "system": {
+    "options": {
+      "s_base": 100,
+      "f_base": 50
+    },
+    "bus_array": [
+      {
+        "uid": 1,
+        "name": "b1",
+        "type": "slack",
+        "vm": 1.0,
+        "va_deg": 0.0
+      },
+      {
+        "uid": 2,
+        "name": "b2"
+      },
+      {
+        "uid": 3,
+        "name": "b3"
+      }
+    ],
+    "line_array": [
+      {
+        "uid": 11,
+        "name": "l12",
+        "bus_a": 1,
+        "bus_b": 2,
+        "r": 0.02,
+        "x": 0.1
+      },
+      {
+        "uid": 12,
+        "name": "l23",
+        "bus_a": 2,
+        "bus_b": 3,
+        "r": 0.02,
+        "x": 0.12
+      },
+      {
+        "uid": 13,
+        "name": "l13",
+        "bus_a": 1,
+        "bus_b": 3,
+        "r": 0.02,
+        "x": 0.15
+      }
+    ],
+    "generator_array": [
+      {
+        "uid": 21,
+        "name": "g1",
+        "bus": 1,
+        "pgen": 20,
+        "v_set": 1.0
+      },
+      {
+        "uid": 22,
+        "name": "g2",
+        "bus": 2,
+        "pgen": 60,
+        "v_set": 1.0
+      }
+    ],
+    "demand_array": [
+      {
+        "uid": 31,
+        "name": "d1",
+        "bus": 3,
+        "p": 80,
+        "q": 10
+      }
+    ]
+  },
+  "dynamics": {
+    "gencls_array": [
+      {
+        "uid": 41,
+        "name": "m1",
+        "generator": 21,
+        "h": 2.5,
+        "d": 0.5,
+        "xdp": 0.3
+      },
+      {
+        "uid": 42,
+        "name": "m2",
+        "generator": 22,
+        "h": 3.0,
+        "d": 0.5,
+        "xdp": 0.25
+      }
+    ]
+  },
+  "model_instance_array": [
+    {
+      "uid": 51,
+      "name": "g2_gov",
+      "generator": 22,
+      "model": "tgov1",
+      "role": "governor",
+      "params": {
+        "r": 0.05,
+        "t1": 0.3,
+        "t2": 0.1,
+        "t3": 0.4,
+        "dt": 0.02,
+        "vmin": 0.1,
+        "vmax": 1.1
+      }
+    }
+  ],
+  "contingency": [
+    {
+      "uid": 61,
+      "name": "trip_l13",
+      "time": 0.1,
+      "type": "line_trip",
+      "line": 13
+    }
+  ],
+  "horizon_t": 10.0
+}

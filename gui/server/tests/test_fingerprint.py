@@ -24,7 +24,7 @@ HEX = "ab" * 32
 
 
 def _engine(tmp_path: Path, body: str, flags: str = "--case --fingerprint") -> Path:
-    """A fake gtopt_stab: ``--help`` lists ``flags``, else runs ``body``."""
+    """A fake gtopt_dyn: ``--help`` lists ``flags``, else runs ``body``."""
     exe = tmp_path / "fake_stab"
     exe.write_text(
         f'#!/bin/sh\nif [ "$1" = "--help" ]; then echo "{flags}"; exit 0; fi\n{body}\n',
@@ -48,7 +48,7 @@ def test_normalize_and_compare() -> None:
 
 
 def test_engine_fingerprint(tmp_path: Path) -> None:
-    """The case's fingerprint is what gtopt_stab --fingerprint prints."""
+    """The case's fingerprint is what gtopt_dyn --fingerprint prints."""
     out = json.dumps({"algorithm": GTOPT_ALGO, "network": HEX})
     fpr = Fingerprinter(_engine(tmp_path, f"echo '{out}'"))
     assert fpr.missing is None

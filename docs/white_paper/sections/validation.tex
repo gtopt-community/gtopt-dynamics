@@ -1,0 +1,198 @@
+% ============================================================================
+% Section VI: Validation
+% ============================================================================
+
+\section{Validation}
+\label{sec:validation}
+
+The engine is validated where the industry keeps its reference
+trajectories.  The corpus comprises: PSS\textregistered E references
+via PowerSimulationsDynamics.jl~\cite{psdynamics2023} (the OMIB and
+three-bus GENROU/SEXS cases); a PowerFactory RMS reference of the
+Kundur two-area system via TOPS~\cite{tops2024,kundur1994}; an
+independent integrator for the classical IEEE 9-bus
+system~\cite{anderson2003}; ANDES references for load, motor and REGC
+cases~\cite{andes2021}; and the OpenIPSL library~\cite{vanfretti2016,
+openipsl_repo}, whose reference trajectories are generated with
+OpenModelica 1.27.1 (DASSL, tolerance $10^{-9}$) from the same Modelica
+models a user can rerun.  Every case directory carries its source, its
+event list and its exact command.  Errors are measured on the
+reference's own time grid, interpolating the output every
+\SI{5}{\milli\second}.
+
+\subsection{Accuracy Against the References}
+
+Table~\ref{tab:accuracy} reports the maximum and mean errors of the
+three integrators against the references.  Three findings matter.
+First, \emph{against PSS\textregistered E the three integrators give
+the same error}: the residual difference is of the model or of the
+reference, not of the integration---the GENROU case only matches when
+the saturation curve is set exactly as PSS\textregistered E does
+($S(1.0) = 0$ switches saturation off; the match is \SI{6e-5}{\radian}
+where the naive setting leaves \SI{6e-2}{\radian}).  Second, the Kundur
+gap with respect to PowerFactory is also of the model, not of the
+integration: TOPS, which publishes the reference, reports
+\SI{5.26e-2}{\radian} maximum and \SI{1.30e-2}{\radian} mean against
+PowerFactory, and \gtdyn{} reproduces the TOPS model to
+\SI{6e-3}{\radian} on its worst machine.  Third, \emph{against an exact
+reference} (IEEE 9-bus against an independent Kron-reduced RK4
+integration at $h = 10^{-4}$) the Chebyshev integrator reaches
+\SI{4e-8}{\radian}, where BDF at its engineering tolerance reaches
+\SI{6e-5}{\radian} and the fixed-step trapezoid \SI{3e-3}{\radian}.
+The validation also earns its keep as review: it exposed and fixed a
+wiring error in the Kundur case (the PSS left disconnected), now
+guarded by a regression test.
+
+\begin{table*}[t]
+  \centering
+  \footnotesize
+  \caption{Accuracy and Cost Against Reference Trajectories.
+    Errors in \si{\radian} (rotor angle $\delta$), \si{\pu} (voltage
+    $V$, field voltage $E_{fd}$).  Wall times on one core,
+    RelWithDebInfo build; Steps are accepted steps (windows for
+    Chebyshev).}
+  \label{tab:accuracy}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Case (signal, horizon) & Solver & Max err.\ & Mean err.\
+      & Wall [ms] & Steps \\
+    \midrule
+    OMIB, PSS\textregistered E ($\delta$, \SI{20}{\second})
+      & BDF & 9.95e-4 & 4.16e-4 & 2 & 761 \\
+      & Trap & 1.32e-3 & 5.81e-4 & 5 & 4000 \\
+      & Cheb & 1.10e-3 & 4.81e-4 & 4 & 111 \\
+    GENROU sat., PSS\textregistered E ($\delta$, \SI{20}{\second})
+      & BDF & 6.23e-5 & 1.29e-5 & 2 & 469 \\
+      & Trap & 7.86e-5 & 1.66e-5 & 9 & 4000 \\
+      & Cheb & 6.42e-5 & 1.33e-5 & 6 & 109 \\
+    GENROU $+$ SEXS, PSS\textregistered E ($V$/$E_{fd}$)
+      & BDF & 1.80e-4/3.15e-4 & 2.2e-6/6.8e-6 & 2 & 466 \\
+      & Cheb & 1.80e-4/3.15e-4 & 2.2e-6/6.8e-6 & 6 & 109 \\
+    Kundur 2-area, PowerFactory (worst $\delta$, \SI{10}{\second})
+      & BDF & 5.35e-2 & 1.53e-2 & 9 & 740 \\
+      & Trap & 4.72e-2 & 1.27e-2 & 28 & 2016 \\
+      & Cheb & 5.35e-2 & 1.53e-2 & 48 & 110 \\
+    IEEE 9, independent RK4 ($\delta_{ij}$, \SI{3}{\second})
+      & BDF & 5.65e-5 & 1.09e-5 & 1 & 180 \\
+      & Trap & 3.01e-3 & 1.02e-3 & 3 & 601 \\
+      & Cheb & 3.92e-8 & 7.81e-9 & 9 & 27 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{Consistent Dense Output}
+
+The interpolant of an integrator controls the error of the
+differential variables, but between steps it leaves a residual in the
+algebraic equations (the current balance).  By default each output
+sample is projected onto the algebraic manifold with the differential
+states held.  On the Kundur fault case (\SIrange{0}{3}{\second},
+relative tolerance $10^{-6}$) the maximum algebraic residual at the
+samples falls from $4.7\times10^{-7}$ (BDF), $5.6\times10^{-3}$
+(trapezoid) and $5.5\times10^{-9}$ (Chebyshev) to below
+$1.0\times10^{-10}$ with projection, at a cost of about one Newton
+iteration per sample.
+
+\subsection{OpenIPSL REEC\_A and REEC\_B Against OpenModelica}
+
+The WECC IBR electrical controls are validated model by model against
+OpenIPSL~\cite{openipsl_repo}, with the reference trajectories
+generated from OpenIPSL's own Modelica sources in OpenModelica: REEC\_A
+on its eight SMIB unit tests and REEC\_B on the corresponding plant
+tests.  Table~\ref{tab:reecb} reports the REEC\_B comparison.  The four
+tests that do not exercise the PI loops---current limiting in its
+three modes and the dip freeze with injection hold---match OpenIPSL to
+$2\times10^{-4}$~\si{\pu} at the default tolerance and to
+$2\times10^{-8}$--$4\times10^{-6}$~\si{\pu} at tight tolerance, where
+the current limit, the dip freeze and the always-on $I_q$ injection all
+match.  The remaining four tests expose \emph{documented differences in
+the reference itself}, not in the engine: OpenIPSL's REEC\_B has no
+anti-windup (a plain integrator followed by an output limiter, with
+the same symptoms OpenIPSL reworked for REEC\_A in its issues
+\#467/\#476), and \gtdyn{} follows the non-windup PI of
+PSS\textregistered E; with the controller swapped to REEC\_A data,
+\gtdyn{}'s REEC\_B equals \gtdyn{}'s REEC\_A to $10^{-7}$~\si{\pu} in
+those tests.  The VoltageDipInjection test, finally, does not start at
+a steady state in OpenIPSL ($V_{\text{ref}0} = 1.05$~\si{\pu}
+$\neq V_0$, and its $T_{iq}$ lag initialized inconsistently), and its
+\SI{8.8e-3}{\pu} drift over \SI{6}{\second} is reproduced analytically;
+\gtdyn{} solves the steady state.  A comparable $T_{aw}$ overshoot
+floor in OpenIPSL's variable-limit PI blocks the REEC\_A
+voltage-control tests at $7\times10^{-5}$~\si{\pu} and is shown, by
+rerunning OpenModelica with $T_{aw}$ swept to $10^{-5}$~\si{\second}
+and below, to belong to the reference.  Every such case is labelled in
+the registry (\texttt{openipsl-unverified} where OpenIPSL itself does
+not mark the model verified), so the validation record states its own
+limits.
+
+\begin{table}[t]
+  \centering
+  \caption{REEC\_B vs.\ OpenIPSL (OpenModelica reference), maximum
+    deviation over \SI{6}{\second} in \si{\pu}, away from event
+    instants.  Default: BDF, relative tolerance $10^{-6}$; tight:
+    $10^{-8}$ with $h_{\max} = \SI{1}{\milli\second}$.}
+  \label{tab:reecb}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    & \multicolumn{3}{c}{Default} & \multicolumn{3}{c}{Tight} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Test & $V_t$ & $I_{qcmd}$ & $I_{pcmd}$ & $V_t$ & $I_{qcmd}$
+      & $I_{pcmd}$ \\
+    \midrule
+    CurrentLimitP      & 2.1e-4 & 6.2e-4 & 1.9e-4
+                       & 5.6e-8 & 2.0e-7 & 4.0e-8 \\
+    CurrentLimitQ      & 1.5e-4 & 1.4e-4 & 1.9e-3
+                       & 1.9e-7 & 1.9e-7 & 3.4e-6 \\
+    CurrentLimitCircle & 4.8e-5 & 2.8e-5 & 1.6e-4
+                       & 2.2e-8 & 1.2e-8 & 4.5e-8 \\
+    VoltageDipTiqHold  & 4.8e-5 & 3.0e-5 & 2.1e-4
+                       & 2.4e-8 & 1.8e-8 & 3.5e-8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Convergence and Work-Precision}
+
+On smooth windows the Chebyshev error decays geometrically with the
+polynomial degree---divided by $30$--$60$ each time $N$ increases by
+$2$, down to the floor of a $10^{-8}$ reference---while BDF tracks its
+tolerance one order of magnitude per decade between $10^{-4}$ and
+$10^{-6}$, and the trapezoid degrades to first order across events.
+At equal high accuracy on the Kundur case ($\approx 10^{-8}$~\si{\radian})
+Chebyshev with Schur decoupling uses four times fewer Newton iterations
+and twelve times fewer steps than BDF at its tightest tolerance, at
+$2.7\times$ the wall time; for production tolerances ($10^{-3}$ to
+$10^{-4}$) with frequent events, BDF is the correct integrator, and the
+Chebyshev path serves as its verification reference.
+
+\subsection{Coherence Validators}
+\label{sec:validators}
+
+The coherence promise is enforced, not asserted.  Validators V1--V7
+run on both sides of the boundary:
+
+\begin{itemize}
+  \item \textbf{V1 network}: every active AC branch has the same
+        $(r, x, b, \text{tap}, \text{shift})$ in physical units on both
+        sides ($10^{-9}$ relative); repairs only as declared;
+  \item \textbf{V2 topology}: same buses, branches and islands, and the
+        stability slack is \gtopt's reference of that island;
+  \item \textbf{V3 machines}: machine base and inertia constant match
+        the planning's rated values; every committed unit has a model
+        (or an explicit \texttt{unmodeled\_generator}); no
+        out-of-service unit simulates;
+  \item \textbf{V4 operating point}: unit $P$ equals the LP solution to
+        $10^{-6}$~\si{\mega\watt}; DC--AC losses reported;
+  \item \textbf{V5 Q and V}: setpoints and $Q$ limits consistent in both
+        power flows;
+  \item \textbf{V6 costs}: the stability path never touches cost data
+        (hash-checked);
+  \item \textbf{V7 schema}: the Python mirror equals
+        \texttt{-{}-dump-schema}.
+\end{itemize}
+
+A stability run whose network hash differs from the one the optimizer
+registered for that block \emph{refuses to run}, unless the operator
+explicitly allows the mismatch: declared, never silent.

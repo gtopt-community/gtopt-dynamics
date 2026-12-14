@@ -1,0 +1,39 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "tgov1",
+      "reference": "PSS/E TGOV1 (steam turbine-governor), PSS/E Model Library",
+      "target": "machine",
+      "inputs": [
+        {"id": "dw", "label": "Δω", "unit": "p.u.", "endpoint": "machine.dw"},
+        {"id": "pref", "label": "Pref", "unit": "p.u.", "endpoint": "init"}
+      ],
+      "outputs": [
+        {"id": "pm", "label": "Pm", "unit": "p.u.", "endpoint": "machine.pm"}
+      ],
+      "blocks": [
+        {"id": "sum1", "kernel": "sum", "signs": "+-"},
+        {"id": "droop", "kernel": "gain_inv", "params": {"den": "r"}},
+        {"id": "valve", "kernel": "lag", "params": {"t": "t1"},
+         "limit": "nonwindup", "lim_min": "vmin", "lim_max": "vmax",
+         "state": "x1"},
+        {"id": "turbine", "kernel": "lead_lag_inc",
+         "params": {"t1": "t2", "t2": "t3"}, "state": "x2"},
+        {"id": "damp", "kernel": "gain", "params": {"k": "dt"}},
+        {"id": "sum2", "kernel": "sum", "state": "pm", "signs": "+-"}
+      ],
+      "edges": [
+        {"from": "pref", "to": "sum1.in"},
+        {"from": "dw", "to": "sum1.in2"},
+        {"from": "sum1.out", "to": "droop.in"},
+        {"from": "droop.out", "to": "valve.in"},
+        {"from": "valve.out", "to": "turbine.in"},
+        {"from": "turbine.out", "to": "sum2.in"},
+        {"from": "dw", "to": "damp.in"},
+        {"from": "damp.out", "to": "sum2.in2"},
+        {"from": "sum2.out", "to": "pm"}
+      ]
+    }
+  ]
+}

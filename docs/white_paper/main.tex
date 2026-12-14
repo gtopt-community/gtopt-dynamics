@@ -1,0 +1,197 @@
+% pdfTeX / arXiv: force PDF output.  NOT under XeTeX (tectonic, the CI
+% builder): tectonic defines \pdfoutput, and setting it makes iftex report
+% pdfTeX, so hyperref loads hpdftex.def and stops at an undefined
+% \Hy@pdfmajorversion.
+\ifdefined\XeTeXversion\else\pdfoutput=1\fi
+% ============================================================================
+% gtopt-dynamics: open-source RMS simulation for power-system planning
+% and operation -- the stability oracle
+%
+% Preprint.  Template: IEEEtran (journal mode).
+%
+% Overleaf-compatible: upload this entire directory as a project.
+% To compile locally: latexmk -pdf main.tex
+% ============================================================================
+
+\documentclass[journal]{IEEEtran}
+
+% ---- Encoding ----
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% ---- Math ----
+\usepackage{amsmath,amssymb,amsfonts}
+
+% ---- Graphics and tables ----
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+
+% ---- Typography ----
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\DeclareSIUnit{\pu}{p.u.}
+
+% ---- Code listings ----
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  captionpos=b,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  xleftmargin=2em,
+  framexleftmargin=1.5em,
+}
+
+% ---- Hyperlinks (load last among standard packages) ----
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue,hypertexnames=false]{hyperref}
+\usepackage{cite}
+\usepackage{xurl}
+
+% ---- TikZ ----
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,patterns,decorations.pathreplacing}
+
+% ---- Algorithms ----
+\usepackage{algorithmic}
+\usepackage{algorithm}
+
+% ---- Custom commands ----
+\newcommand{\gtopt}{GTOpt}
+\newcommand{\gtdyn}{\texttt{gtopt-dynamics}}
+\newcommand{\gtdyneng}{gtopt-dynamics}
+\newif\ifjournalversion
+\journalversiontrue
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\setS}{\mathcal{S}}
+\newcommand{\setT}{\mathcal{T}}
+\newcommand{\setB}{\mathcal{B}}
+\newcommand{\setN}{\mathcal{N}}
+\newcommand{\setG}{\mathcal{G}}
+\newcommand{\setD}{\mathcal{D}}
+\newcommand{\setL}{\mathcal{L}}
+\newcommand{\setC}{\mathcal{C}}
+\newcommand{\setK}{\mathcal{K}}
+\newcommand{\setU}{\mathcal{U}}
+
+% ---- Graphics path ----
+\graphicspath{{figures/}{diagrams/}}
+
+% ============================================================================
+\begin{document}
+
+\title{%
+  \gtdyneng{}: Open-Source RMS Simulation for Power-System Planning\\
+  and Operation---The Stability Oracle%
+}
+
+\author{%
+  Marcelo~Matus~A.,~\IEEEmembership{Member,~IEEE,}
+  \thanks{Preprint, December 2026.  \gtdyneng{} is the RMS (phasor)
+    time-domain simulator of the \gtopt{} ecosystem.  Source code,
+    data and documentation:
+    \url{https://github.com/gtopt-community/gtopt-dynamics}.}%
+  \thanks{M.~Matus~A. is with Black Bear Engineering SpA, Santiago,
+    Chile (\url{https://www.blackbeareng.cl}), and is a Fellow of
+    Centro Enlace, Santiago, Chile (\url{https://centroenlace.org/})
+    (e-mail: mmatus@blackbeareng.cl).}% % port-hygiene: ok
+  % \thanks{Digital Object Identifier: 10.1109/TPWRS.20XX.XXXXXXX}%
+}
+
+% --- Create title and author block ---
+\markboth{Preprint}%
+  {Matus~A.: \gtdyneng{}, the Stability Oracle}
+
+\maketitle
+
+% ========== Abstract ==========
+\begin{abstract}
+Planning studies and stability studies of the same power system
+usually begin from the same grid and then keep diverging: different
+file formats, different base conventions, different repairs and a
+stability run that quietly re-balances the planner's dispatch, so that
+the stability check certifies a system that is not the one the
+optimizer chose.  This paper presents \gtdyn{}, the open-source
+RMS (phasor) time-domain simulator of the \gtopt{} ecosystem, which
+removes the second copy: it consumes the same case files as the
+optimizer, merged by \texttt{uid} under the same rules, and it plays
+both the standalone analysis role of the classical RMS tools
+(DIgSILENT PowerFactory, NEPLAN, PSS\textregistered E) and a run-time
+oracle role inside the optimization.  A master--slave decomposition is
+proposed in which the \gtopt{} planner asks, per operating block and
+contingency, which dynamic criteria are violated by what signed
+margin and how each margin moves with generator output; the oracle
+answers from a bit-identical numerical core---the initialization AC
+power flow of the optimizer itself, a DAE assembled as block graphs
+and integrated by variable-order BDF, fixed-step trapezoid or windowed
+Chebyshev collocation---and violated margins return to the master as
+monotone requirements, trust-region sensitivity cuts or combinatorial
+no-good constraints.  The engine is validated against PSS\textregistered
+E reference trajectories (via PowerSimulationsDynamics.jl) to
+\SI{6e-5}{\radian}, against PowerFactory RMS on the Kundur two-area
+system (via TOPS) to the precision of the reference, against ANDES and
+OpenIPSL model by model, and against the official dynamic study of the
+Chilean system operator (the TGOV5 of TER Andina U1, parameterized
+from the CEN's NTSyCS implementation report).  Coherence validators
+make any remaining divergence between planner and simulator a
+declared, named error instead of a silent assumption.
+\end{abstract}
+
+% ========== Keywords ==========
+\begin{IEEEkeywords}
+RMS simulation, phasor time-domain analysis, electromechanical
+stability, transient stability, transient stability constrained
+optimal power flow, stochastic dual dynamic programming, generation
+and transmission expansion planning, master--slave decomposition,
+oracle plugin, dynamic security, open-source software.
+\end{IEEEkeywords}
+
+% ========== Sections ==========
+\input{sections/introduction}
+\input{sections/literature_review}
+\input{sections/formulation}
+\input{sections/solution_methods}
+\input{sections/architecture}
+\input{sections/validation}
+\input{sections/case_studies}
+\input{sections/conclusions}
+
+% ========== Code availability ==========
+\section*{Code and Data Availability}
+\gtdyneng{} is developed by the \gtopt{} Community at
+\url{https://github.com/gtopt-community/gtopt-dynamics} and is released
+under the same dual licence as \gtopt{}: the GNU Affero General Public
+License v3.0 or later, or a commercial licence (see \texttt{LICENSING.md}
+in the repository root).  The repository contains the source code, the
+oracle ABI consumer documentation, the validation cases of
+Section~\ref{sec:validation} and the case studies of
+Section~\ref{sec:cases}, each with its source, event list and exact
+reproduction command.  The companion optimizer \gtopt{} is published at
+\url{https://github.com/gtopt-community/gtopt} with its own white paper
+\cite{gtoptwhitepaper}.  To cite this paper and the software, see
+\texttt{PUBLICATIONS.md} in the repository
+root~\cite{matus2026gtoptdynamics}.
+
+% ========== Acknowledgments ==========
+\section*{Acknowledgments}
+The author thanks the Coordinador El\'ectrico Nacional (CEN) for
+publishing the dynamic-study data of the Chilean national system under
+the NTSyCS framework, including the Infot\'ecnica generator records and
+the implementation report of the CTA unit on which
+Section~\ref{sec:cases} is based.
+
+% ========== References ==========
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+% ========== Biographies (journal version) ==========
+% Set \journalversiontrue to include the IEEE author biographies.
+\ifjournalversion
+  \input{sections/biographies}
+\fi
+
+\end{document}

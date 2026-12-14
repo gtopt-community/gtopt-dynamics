@@ -6,7 +6,9 @@ cmake_minimum_required(VERSION 3.31.6)
 
 project(BuildAllStability LANGUAGES CXX)
 
-option(GTOPT_STABILITY_BUILD_STANDALONE "Build the gtopt_stab binary" ON)
+option(GTOPT_STABILITY_BUILD_STANDALONE "Build the gtopt_dyn binary" ON)
+option(GTOPT_STABILITY_BUILD_ORACLE
+       "Build the gtopt_oracle stability-oracle prototype" ON)
 option(GTOPT_STABILITY_BUILD_TESTS "Build the doctest suite" ON)
 
 enable_testing()
@@ -15,6 +17,10 @@ add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/.. ${CMAKE_BINARY_DIR}/gtopt_stabilit
 if(GTOPT_STABILITY_BUILD_STANDALONE)
   add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../standalone
                    ${CMAKE_BINARY_DIR}/standalone)
+endif()
+if(GTOPT_STABILITY_BUILD_ORACLE)
+  add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../oracle
+                   ${CMAKE_BINARY_DIR}/oracle)
 endif()
 if(GTOPT_STABILITY_BUILD_TESTS)
   add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../test ${CMAKE_BINARY_DIR}/test)

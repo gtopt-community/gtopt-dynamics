@@ -1,0 +1,121 @@
+% ============================================================================
+% Section IV: Solution Methods
+% ============================================================================
+
+\section{Solution Methods}
+\label{sec:methods}
+
+This section describes how a dynamic analysis is executed, from the
+operating point to the margins and gradients of
+Section~\ref{sec:formulation}.  The same pipeline serves the standalone
+program and the oracle; nothing in it branches on the role.
+
+\subsection{Initialization from the Optimizer's Own Power Flow}
+\label{sec:methods_init}
+
+Every evaluation starts from an AC power flow.  The initialization is
+\gtopt's own \texttt{acpf::solve}---a Newton method on \gtopt's sparse
+LU---so the steady state from which the DAE departs is, by
+construction, the one the optimizer uses.  Each dynamic model then
+performs its steady-state initialization against that solution
+(generator terminal conditions, exciter setpoints, governor valve
+positions, IBR commanded currents), with residuals verified per model
+below $10^{-13}$.  Because the same network equations solve both the
+planner's check and the simulator's initialization, there is no slack
+bus, no repair and no base conversion to disagree about.
+
+The \texttt{OracleOptions} fix how each point starts its load flow:
+from the case's own reference (order-independent), cold, or from the
+previous point (order-dependent, faster inside a MIP neighborhood
+search).  The defaults are the reference, order-independent path:
+inside an optimizer, the reproducible default must also be the safe
+one.
+
+\subsection{DAE Assembly as Block Graphs}
+\label{sec:dae}
+
+The simulation model is a differential--algebraic system
+\begin{equation}
+\label{eq:dae}
+F\bigl(t, z(t), \dot{z}(t); \hat{x}\bigr) = 0,
+\qquad z = (x, y),
+\end{equation}
+with differential states $x$ (machine rotors, exciters, governors, IBR
+controls) and algebraic variables $y$ (network voltages and currents).
+Every dynamic model is a directed block graph over standard kernels
+(\texttt{Lag}, \texttt{LeadLag}, \texttt{Washout}, non-windup lags and
+PIs, rate limiters, clamps, algebraic functions, saturation), so the
+assembled Jacobian has the block structure of the model library, and
+the same assembly serves the standalone run and the oracle.  The event
+system drives switching, limiter mode changes and protection operation
+through consistent reinitialization: at each event the algebraic
+constraints are re-solved with the differential states held, and
+integration resumes without the artificial damping steps that
+fixed-step simulators insert after discontinuities.
+
+\subsection{Integrators}
+
+Three integrators cross-validate each other on every case.  The
+default production integrator is a variable-order, variable-step BDF
+method~\cite{byrne1975,hindmarsh2005}, with the built-in sparse LU of
+\gtopt{} as the reference linear solver and KLU~\cite{davis2010klu},
+Eigen and SuperLU available as run-time plugin alternatives.  A
+fixed-step trapezoid integrator reproduces the classical RMS simulators
+(step sizes of \SIrange{1}{10}{\milli\second}); the nominal second
+order degrades to first order across events and limiter mode changes,
+which is the known behaviour of fixed-step tools.  The high-precision
+integrator integrates windowed Chebyshev collocation: on each window
+the residual is collocated at Chebyshev--Gauss--Lobatto nodes, in the
+continuous-time spirit of the planning side of \gtopt{}
+\cite{matus2015chebyshev}.  Following the RADAU5 construction of Hairer
+and Wanner~\cite{hairer1996}, the coupled collocation matrix
+$I \otimes J + (2/H)\, D \otimes M$ is decoupled by the real Schur form
+$D = Q T Q^{\top}$ rather than by diagonalization, because the
+eigenvector matrix of the Chebyshev differentiation matrix loses about
+$0.35$ digits per degree (cond${}_1(V) \approx 4.5$ at $N{=}2$ growing
+to $6.7 \times 10^{5}$ at $N{=}16$) while the Schur factor $Q$ is
+orthogonal; the price---a block backward substitution per window---is
+negligible against the LU factorizations, and each Schur block is a
+system of the size of one BDF step, so a window costs
+$\lceil N/2 \rceil$ factorizations instead of one dense $Nn \times Nn$
+factorization.  The two paths agree to $10^{-9}$~rad.
+
+Between integration steps, each output sample is projected onto the
+algebraic manifold $\phi_{\text{alg}} = 0$ with the differential states
+held (\texttt{AlgebraicProjector}), so the reported trajectory
+satisfies the current-balance equations to the projection tolerance
+rather than to the interpolant's residual
+(Section~\ref{sec:validation}).
+
+\subsection{Economic Signals and the OPF AC Bridge}
+\label{sec:opf_bridge}
+
+Economic signals flow one way.  The master's \texttt{ac\_check} emits
+each block's operating point (generator $P$/$Q$ and in-service status,
+demands, branch states, taps, voltage setpoints) from the LP/MIP
+solution; the oracle's setters install it as the evaluation point, and
+the initialization power flow of Section~\ref{sec:methods_init} is the
+same AC network the optimizer checks against.  Where the study needs an
+AC optimal power flow---a reference dispatch or marginal prices for
+post-processing---\gtopt's AC OPF plugins answer on the identical
+network model, so the economic bridge adds no second grid either.
+
+\subsection{Margins, Gradients and Early Stopping}
+\label{sec:gradients}
+
+With gradients enabled, the oracle fills caller-owned arrays with
+$\partial\, \text{margin} / \partial p$ for the generators registered
+via \texttt{set\_gradient\_generators}: finite-difference perturbations
+in [margin unit/p.u.], each perturbation followed by a \emph{rebind} so
+the rebuilt DAE stays bit-identical to the base evaluation; plus
+$\partial\, \text{margin} / \partial\, \text{status}$ (margin with the
+unit out minus in service), which prices the \emph{commitment} decision
+directly.  Early stopping (loss of synchronism, frequency band, damping
+window) is guaranteed never to change the verdict nor the margins, so a
+stopped run reports the same answer as a run to the end of the
+horizon---a prerequisite for using the evaluator inside a MIP callback.
+
+The result also reports what the evaluation cost---steps, Newton
+iterations, factorizations, peak numeric memory---and how much defense
+the case needed: shed and tripped MW.  A master that pays per oracle
+call can budget; a researcher can reproduce.

@@ -68,7 +68,7 @@ def test_no_engine(tmp_path: Path) -> None:
     rep = check_input.run(_args(tmp_path))
     assert rep.exit_code() == 1
     assert any(
-        f.check_id == "tier1" and "GTOPT_STAB_BIN" in f.message for f in rep.findings
+        f.check_id == "tier1" and "GTOPT_DYN_BIN" in f.message for f in rep.findings
     )
 
 
@@ -173,11 +173,11 @@ def test_bad_json(tmp_path: Path, fake_engine: Callable[..., Path]) -> None:
         check_input.run(["--case", str(bad), "--dyn", K2A_DYN[0]])
 
 
-@pytest.mark.skipif(real_engine() is None, reason="GTOPT_STAB_REAL_BIN not set")
+@pytest.mark.skipif(real_engine() is None, reason="GTOPT_DYN_REAL_BIN not set")
 def test_real_engine_kundur(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     engine = real_engine()
     assert engine is not None
-    monkeypatch.setenv("GTOPT_STAB_BIN", str(engine))
+    monkeypatch.setenv("GTOPT_DYN_BIN", str(engine))
     rep = check_input.run(_args(tmp_path))
     assert rep.tier1 is not None and rep.tier1["ok"] is True
     assert not [f for f in rep.findings if f.check_id == "fingerprint"]

@@ -2,7 +2,7 @@
 # perf profiles of the two largest cases (fault, bdf + trap), core $CORE
 ulimit -c unlimited
 source ~/tmp/tanda7-check/nsv002_cmake_args.sh
-B=${GTOPT_STAB:-$HOME/tmp/stab-bench-rel/standalone/gtopt_stab}
+B=${GTOPT_DYN:-$HOME/tmp/stab-bench-rel/standalone/gtopt_dyn}
 R=${BENCH_DIR:-$HOME/tmp/stab-bench}; P=$R/perf; mkdir -p $P; W=$HOME/tmp/stab-bench-perf; mkdir -p $W
 CORE=${CORE:-36}
 for c in wecc240 cenp8; do

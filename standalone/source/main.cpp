@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
 /**
  * @file      main.cpp
- * @brief     gtopt_stab: time-domain simulation of a case + side-car
+ * @brief     gtopt_dyn: time-domain simulation of a case + side-car
  * @date      2026-12-06
  * @copyright Copyright (c) 2026 Marcelo Matus. Dual-licensed,
  *            see LICENSING.md
@@ -37,8 +37,8 @@ namespace
 void stab_usage()
 {
   std::println(
-      "usage: gtopt_stab --case NET.json --dyn NET.dyn.json [options]\n"
-      "       gtopt_stab --gtopt-case PLANNING.json --operating-point DIR\n"
+      "usage: gtopt_dyn --case NET.json --dyn NET.dyn.json [options]\n"
+      "       gtopt_dyn --gtopt-case PLANNING.json --operating-point DIR\n"
       "                  --block s,t,b --dyn NET.dyn.json [options]\n"
       "                           (the network and the state of block\n"
       "                           s,t,b from gtopt's AC operating point)\n"

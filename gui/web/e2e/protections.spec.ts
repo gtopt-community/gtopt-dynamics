@@ -41,7 +41,7 @@ test("kundur_edac: EDAC stages, an override, the protection results", async ({ p
     async ([id, run]) => (await fetch(`/api/workspaces/${id}/runs/${run}/protection`)).status,
     [ws, runs[0]?.id ?? ""],
   );
-  test.skip(status === 404, "gtopt_stab has no --protection-out yet");
+  test.skip(status === 404, "gtopt_dyn has no --protection-out yet");
   const res = page.getByRole("region", { name: "Protection results" });
   await expect(res.locator(".vtile")).toHaveCount(4);
   await expect(res.getByText("Frequency nadir")).toBeVisible();

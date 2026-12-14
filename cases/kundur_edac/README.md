@@ -24,6 +24,6 @@ los umbrales durante unos 13 ms; el retardo de 0.1 s lo filtra (los
 escalones arrancan y se reponen sin disparar).
 
 ```bash
-gtopt_stab --case ../kundur_k2a/k2a.json --dyn k2a_edac.dyn.json \
+gtopt_dyn --case ../kundur_k2a/k2a.json --dyn k2a_edac.dyn.json \
   --t-end 20 --out traj.csv --protection-out salida --t-event 1.0
 ```

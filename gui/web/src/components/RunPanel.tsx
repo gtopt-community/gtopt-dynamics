@@ -166,7 +166,7 @@ export function RunPanel() {
             {dirty ? "Save and run" : "Run"}
           </button>
           {errors > 0 && <span className="msg error">{errors} input errors block the run</span>}
-          {!health?.engine && <span className="msg error">No gtopt_stab engine found (set GTOPT_STAB_BIN)</span>}
+          {!health?.engine && <span className="msg error">No gtopt_dyn engine found (set GTOPT_DYN_BIN)</span>}
         </div>
       </form>
 

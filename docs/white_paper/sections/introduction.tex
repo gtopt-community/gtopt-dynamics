@@ -1,0 +1,128 @@
+% ============================================================================
+% Section I: Introduction
+% ============================================================================
+
+\section{Introduction}
+\label{sec:introduction}
+
+\gtopt{} was built around one idea: \emph{one consistent model, from
+minutes to decades}---the same elements and the same formulation of the
+energy system carry a dispatch, an SDDP policy and a 30-year expansion
+plan, so that results stay consistent across time
+scales~\cite{gtoptwhitepaper}.  This paper extends that idea to the
+last scale that today lives outside the optimizer:
+\emph{electromechanical dynamics}.
+
+The situation addressed here is familiar to every planning engineer.
+The expansion study and the stability study start from the same grid,
+and then each keeps its own copy: different file formats, different
+base conventions, different repairs, different slack buses, and a
+dispatch that the stability run quietly re-balances.  By the time the
+expansion plan is ``checked'' against stability, the two networks have
+diverged, and the check certifies a system that is not the one the
+optimizer chose.  The divergence is silent---nothing in either tool
+complains.
+
+There is a second, less visible cost to the classical workflow.
+Stability screening in expansion validation is a \emph{manual} task in
+practice: an engineer drives DIgSILENT PowerFactory, NEPLAN or
+PSS\textregistered E through interactive projects, one contingency at a
+time.  Their interfaces are built for interactive use, not for scripted,
+parallel execution over large contingency sets, so screening is reduced
+to the handful of critical points a human can develop within the
+project calendar and the available licences.  The full envelope of
+credible disturbances---every N-1, every stressed transfer corridor,
+every seasonal boundary condition---is never exercised, and unstable
+operating regions can survive the study simply because no one had the
+hours to work through them.
+
+None of this diminishes the role of the classical tools: they remain
+where the system engineer's expertise lives, modelling the full network
+and validating its dynamic data.  The goal is not to replace that
+effort but to \emph{leverage} it.  Once a network and its dynamic
+models have been modelled and validated, the oracle lets that validated
+description flow into the planning loop \emph{automatically}: the same
+electromechanical analysis runs programmatically, in parallel, on the
+optimizer's own cases.  Compute is the easy resource---more cores buy
+more of it.  What the oracle removes are the two hard constraints of
+the manual workflow: scarce engineer-hours and per-seat licences.
+
+This paper presents \gtdyn{}, the RMS (phasor) time-domain simulator
+of the \gtopt{} ecosystem, which removes the second copy.  In the
+classical workflow, the role of the dynamics tool is played by
+DIgSILENT PowerFactory~\cite{powerfactory}, NEPLAN~\cite{neplan} or
+PSS\textregistered E~\cite{psse}; \gtdyn{} plays that role within the
+\gtopt{} ecosystem and consumes \emph{the same case files as the
+optimizer}, merged by \texttt{uid} under the same rules.  Economic
+signals flow one way (the optimizer's operating point is the
+simulator's initial condition), and dynamic constraints flow the other
+(violated stability margins return to the optimization as rows and
+cuts).  A set of coherence validators and fingerprints makes any
+remaining divergence a \emph{declared, named error} instead of a
+silent assumption.
+
+The engine is the same in both directions.  The \texttt{gtopt\_dyn}
+standalone program is a complete RMS study tool---case in, trajectories
+and metrics out---and the same numerical core is wrapped as a run-time
+oracle plugin that answers, inside the optimization and in
+milliseconds, the question \emph{which dynamic criteria are violated at
+this operating point, by what signed margin, and how does each margin
+move if generator $p$ changes?}  One simulator, two roles.
+
+The main contributions of this work are:
+
+\begin{enumerate}
+  \item A coherence principle for planning and dynamics
+    (Section~\ref{sec:introduction}): one case file set, merged by
+    \texttt{uid}, consumed identically by the optimizer and by the
+    simulator, with validators V1--V7 that turn any residual
+    divergence into a declared error (Sections~\ref{sec:architecture}
+    and~\ref{sec:validation}).
+
+  \item A master--slave decomposition that embeds an RMS evaluator in a
+    planner (Section~\ref{sec:formulation}).  The \gtopt{} master owns
+    the planning and operation problem; the \gtdyn{} slave evaluates
+    signed stability margins and sensitivities at the master's
+    operating points.  Three row types close the loop---monotone
+    requirements, trust-region local sensitivity cuts and
+    combinatorial no-good constraints---with finite termination and a
+    reported per-block price of the stability constraints.
+
+  \item An oracle interface designed as a product contract
+    (Sections~\ref{sec:formulation} and~\ref{sec:architecture}): a
+    plain C operations table (\texttt{gtopt\_oracle\_ops}, ABI~1) with
+    versioned structures, status codes instead of exceptions,
+    caller-owned memory and fixed units, sized for living inside a MIP
+    callback.
+
+  \item A model layer in which models are data
+    (Section~\ref{sec:architecture}): every dynamic model is a directed
+    block graph over standard kernels; a missing model ships as a
+    \texttt{models.json} declaration beside the case, not as a code
+    release.  Derived models (base plus parameter overrides),
+    composition with instances and ports, and automatic layout with
+    iconography are developed on the same declaration the engine
+    executes.
+
+  \item Validation against the references the industry keeps its
+    trajectories on (Section~\ref{sec:validation}): PSS\textregistered E
+    via PowerSimulationsDynamics.jl to \SI{6e-5}{\radian}, PowerFactory
+    RMS on the Kundur two-area system via TOPS to the precision of the
+    reference, ANDES and OpenIPSL model by model---including the
+    REEC\_B and REEC\_A electrical controls of the WECC IBR family
+    against OpenIPSL trajectories generated with
+    OpenModelica---and the official dynamic study of the Chilean system
+    operator (Section~\ref{sec:cases}).
+\end{enumerate}
+
+The remainder of this paper is organized as follows.
+Section~\ref{sec:literature} reviews the state of the art in RMS
+time-domain simulation, open-source dynamic simulators,
+stability-constrained optimization and multi-stage stochastic planning.
+Section~\ref{sec:formulation} presents the master--slave formulation
+and the oracle interface.  Section~\ref{sec:methods} describes how the
+dynamic analysis is executed, and Section~\ref{sec:architecture} the
+software architecture.  Section~\ref{sec:validation} presents the
+validation methodology and results, and Section~\ref{sec:cases} the
+case studies on the Chilean system operator's data.
+Section~\ref{sec:conclusions} concludes and outlines the roadmap.

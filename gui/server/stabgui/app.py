@@ -129,7 +129,7 @@ class State:
         )
         self.runs = RunManager(settings.engine, settings.nice)
         self.input_checker = input_checker or SchemaInputChecker(registry)
-        #: the engine's own verdict (gtopt_stab --check), when it has one
+        #: the engine's own verdict (gtopt_dyn --check), when it has one
         self.fingerprints = Fingerprinter(settings.engine)
         self.engine_checker = (
             EngineInputChecker(settings.engine) if settings.engine else None

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
-"""Run outputs of ``gtopt_stab`` read through pyarrow / json."""
+"""Run outputs of ``gtopt_dyn`` read through pyarrow / json."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def read_trajectory(path: Path) -> Table:
     """A ``--out`` trajectory: ``t`` and every unknown."""
     table, _ = read_csv(path)
     if "t" not in table.columns:
-        raise ValueError(f"{path}: no 't' column (not a gtopt_stab trajectory)")
+        raise ValueError(f"{path}: no 't' column (not a gtopt_dyn trajectory)")
     return table
 
 

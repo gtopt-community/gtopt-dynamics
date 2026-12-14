@@ -1,0 +1,96 @@
+% ============================================================================
+% Section VIII: Conclusions and Roadmap
+% ============================================================================
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+This paper has presented \gtdyn{}, the open-source RMS time-domain
+simulator of the \gtopt{} ecosystem, and the stability-oracle
+architecture that embeds it in energy-system optimization.  The main
+conclusions are:
+
+\begin{enumerate}
+  \item \textbf{Coherence can be a principle, not a hope.}  Removing
+    the second copy of the grid---one case file set, merged by
+    \texttt{uid}, consumed by optimizer and simulator alike---removes
+    the silent divergence between the expansion study and the stability
+    study.  What cannot be removed is made explicit: validators V1--V7
+    turn any residual mismatch into a declared, named error.
+
+  \item \textbf{One engine, two roles.}  The standalone analyzer and
+    the oracle plugin link the identical numerical core: the
+    optimizer's own AC power flow for initialization, one DAE assembly
+    and one event system.  A result reproducible in the standalone
+    program is, bit for bit, what the oracle reports inside the
+    optimization---which is what makes the oracle's numbers defensible
+    in a planning process.
+
+  \item \textbf{The decomposition is honest about its cuts.}  The
+    master--slave loop installs monotone requirements, trust-region
+    local sensitivity cuts verified by re-simulation, and combinatorial
+    no-goods; it never admits simulation-based rows into the SDDP
+    policy, keeping aggregated inertia, reserve and fault-level filters
+    in the long-term model instead.  Termination is finite, and the
+    stability constraints carry a per-block price.
+
+  \item \textbf{Models are data.}  Every dynamic model is a directed
+    block graph over standard kernels; a model the library lacks ships
+    as a \texttt{models.json} declaration beside the case, validated by
+    the same graph checker as the compiled tables, with derived models,
+    composition and automatic layout on the same declaration.
+
+  \item \textbf{Validation is against the industry's references, with
+    its limits labelled.}  The engine matches PSS\textregistered E
+    references to \SI{6e-5}{\radian}, a PowerFactory RMS reference to
+    the precision of the reference itself, OpenIPSL's REEC\_A and
+    REEC\_B trajectories (generated with OpenModelica) to
+    $2\times10^{-8}$~\si{\pu} where the reference is steady and
+    conservative, and the differences attributable to the reference
+    itself are documented as such; and it is parameterized from the
+    official dynamic study of the Chilean system operator, with the
+    reproducible scope of that study reported exactly.
+\end{enumerate}
+
+\subsection{Roadmap}
+\label{sec:roadmap}
+
+The order of construction, in the open:
+
+\begin{enumerate}
+  \item \textbf{Loader to build wiring} (in development): the
+    \texttt{models.json} loader of Section~\ref{sec:models} merges into
+    the DAE factory, so runtime model declarations become first-class
+    citizens of the simulation build and the compiled library shrinks
+    to the validated core.
+  \item \textbf{The \gtopt{} consumer} (in development to planned): the
+    \texttt{stability\_oracle} option, with
+    \texttt{-{}-emit-operating-points} delivering block operating
+    points from \texttt{ac\_check} and the master--slave loop of
+    Section~\ref{sec:where} around the PCP.  Until it lands, the
+    standalone program already reads a planning case and its emitted
+    operating point directly (\texttt{-{}-gtopt-case},
+    \texttt{-{}-operating-point}, \texttt{-{}-block}).
+  \item \textbf{ABI v2} (planned): per-contingency margin detail in the
+    result, and a cancellation channel so a MIP stop or a timeout
+    aborts a batch of evaluations cleanly.
+  \item \textbf{Shared-memory backend} (planned): the oracle behind a
+    shared-memory transport instead of in-process calls, so that a
+    crash in the simulator becomes a failed evaluation the master can
+    retry or refuse, never a lost optimization---the same isolation
+    argument that justifies the plugin architecture, one level up.
+  \item \textbf{Applications} (planned): the coherence loop is the
+    enabler for work that today is manual---EDAC/UFLS stage design
+    (choosing thresholds, delays and shed fractions that minimize
+    expected unserved energy subject to a nadir criterion the oracle
+    returns together with its sensitivities), security-constrained
+    commitment with dynamic margins, and, as power markets move from
+    audited costs to bids, market clearing that already prices the
+    stability constraints it must live with.  The Chilean ECF context
+    (generic mandatory models per the NTSyCS) is the first deployment;
+    the pattern is not Chile-specific.
+\end{enumerate}
+
+\gtdyn{} is intended to make the stability check of an expansion plan
+as reproducible as the plan itself: one case, one engine, every margin
+traceable to a simulation that anyone can rerun.

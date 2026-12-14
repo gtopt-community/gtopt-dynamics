@@ -18,6 +18,7 @@
 #include <numbers>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
@@ -2373,9 +2374,74 @@ std::expected<void, std::string> Simulation::apply_event(const Event& ev)
       std::format("event '{}': unknown type '{}'", ev.name, ev.type));
 }
 
+void validate(const DaeOptions& dae, const SimulationOptions& sim)
+{
+  const auto bad = [](const char* field)
+  { throw std::invalid_argument(std::string {field} + " must be > 0"); };
+  if (!(dae.rtol > 0.0)) {
+    bad("DaeOptions.rtol");
+  }
+  if (!(dae.atol > 0.0)) {
+    bad("DaeOptions.atol");
+  }
+  if (!(dae.h_min > 0.0)) {
+    bad("DaeOptions.h_min");
+  }
+  if (!(dae.h_max > 0.0)) {
+    bad("DaeOptions.h_max");
+  }
+  if (dae.h_min > dae.h_max) {
+    throw std::invalid_argument("DaeOptions.h_min must be <= h_max");
+  }
+  if (!(dae.h_init > 0.0)) {
+    bad("DaeOptions.h_init");
+  }
+  if (!(dae.h_fixed > 0.0)) {
+    bad("DaeOptions.h_fixed");
+  }
+  if (!(dae.newton_tol > 0.0)) {
+    bad("DaeOptions.newton_tol");
+  }
+  if (!(dae.trap_newton_tol > 0.0)) {
+    bad("DaeOptions.trap_newton_tol");
+  }
+  if (!(dae.cheb_newton_tol > 0.0)) {
+    bad("DaeOptions.cheb_newton_tol");
+  }
+  if (!(dae.cheb_window > 0.0)) {
+    bad("DaeOptions.cheb_window");
+  }
+  if (!(dae.cheb_window_max > 0.0)) {
+    bad("DaeOptions.cheb_window_max");
+  }
+  if (!(dae.cheb_be_step > 0.0)) {
+    bad("DaeOptions.cheb_be_step");
+  }
+  if (!(dae.cheb_h_freeze >= 1.0)) {
+    throw std::invalid_argument("DaeOptions.cheb_h_freeze must be >= 1");
+  }
+  if (!(dae.reinit.tol > 0.0)) {
+    bad("ReinitOptions.tol");
+  }
+  if (!(dae.reinit.step_tol > 0.0)) {
+    bad("ReinitOptions.step_tol");
+  }
+  if (!(sim.output_dt > 0.0)) {
+    bad("SimulationOptions.output_dt");
+  }
+  if (!(sim.t_end > 0.0)) {
+    bad("SimulationOptions.t_end");
+  }
+}
+
 std::expected<RunReport, std::string> Simulation::run(
     const SimulationOptions& opts, Trajectory& out)
 {
+  try {
+    validate(opts.dae, opts);
+  } catch (const std::invalid_argument& e) {
+    return std::unexpected(std::string {"invalid options: "} + e.what());
+  }
   if (!m_ready_) {
     return std::unexpected(
         std::string {"Simulation::run: reset() before running again"});
@@ -2406,8 +2472,25 @@ std::expected<RunReport, std::string> Simulation::run(
   // time of each root's last hit (duplicate detection)
   std::vector<double> last_hit(rep.root_hits.size(),
                                -std::numeric_limits<double>::infinity());
-  const auto count_hit = [&](RootIdx k, double t)
+  // a device that crosses at every step (a runaway limiter) would spin
+  // the event loop for the whole simulated time: a global budget of root
+  // handlings ends the run with an error instead (the per-instant cascade
+  // cap in restart() only covers one instant)
+  const auto root_budget = static_cast<std::size_t>(
+      std::max(10000.0, 1000.0 * opts.t_end));
+  std::size_t roots_total = 0;
+  // empty return: ok; otherwise the error that ends the run
+  const auto count_hit = [&](RootIdx k, double t) -> std::string
   {
+    if (++roots_total > root_budget) {
+      return std::format(
+          "root budget exceeded at t = {}: {} crossings of {} budget "
+          "(max(10000, 1000 * t_end)): a device that crosses at every step; "
+          "check its model",
+          t,
+          roots_total,
+          root_budget);
+    }
     const auto i = k.pos();
     ++rep.root_hits[i];
     if (t - last_hit[i] < k_root_duplicate_window) {
@@ -2422,6 +2505,7 @@ std::expected<RunReport, std::string> Simulation::run(
           t - last_hit[i]);
     }
     last_hit[i] = t;
+    return {};
   };
   auto solver = make_dae_solver(opts.solver);
   if (!solver) {
@@ -2561,6 +2645,17 @@ std::expected<RunReport, std::string> Simulation::run(
   };
   const auto restart = [&](double t) -> std::expected<void, std::string>
   {
+    // the events / root handlings / switching just applied to z: a device
+    // that wrote NaN/Inf must fail here, with the cause, not inside the
+    // re-initialisation Newton (a confusing "step below h_min")
+    if (!std::ranges::all_of(
+            z, [](double v) { return std::isfinite(v); }))
+    {
+      return std::unexpected(std::format(
+          "t = {}: non-finite state after applying the events: a device "
+          "wrote NaN or Inf",
+          t));
+    }
     // a protection may operate inside the re-initialisation (a measure
     // that jumped across its threshold, zero delay): apply and repeat
     constexpr int k_max_cascade = 100;
@@ -2627,11 +2722,15 @@ std::expected<RunReport, std::string> Simulation::run(
       if (r->root) {
         const auto zm = solver->state_mut();
         (void)m_problem_.on_root(r->root_index.value(), t, zm);
-        count_hit(r->root_index.value(), t);
+        if (auto e = count_hit(r->root_index.value(), t); !e.empty()) {
+          return std::unexpected(e);
+        }
         if (opts.simultaneous_roots) {
           for (const RootIdx k : r->also_roots) {
             (void)m_problem_.on_root(k, t, zm);
-            count_hit(k, t);
+            if (auto e = count_hit(k, t); !e.empty()) {
+              return std::unexpected(e);
+            }
           }
         }
         z.assign(zm.begin(), zm.end());

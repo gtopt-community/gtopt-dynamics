@@ -337,8 +337,12 @@ TEST_CASE("REEC_B: the trace log names the block of each root")  // NOLINT
   }
   const auto piv = std::ranges::find_if(
       lines,
-      [](const std::string& l)
+      [](std::string_view l)
       {
+        // last_formatted() keeps the sink's end of line
+        while (l.ends_with('\n') || l.ends_with('\r')) {
+          l.remove_suffix(1);
+        }
         return l.starts_with("trace|reecb 'RenewableController': root ")
             && l.contains("= block 'piv' root 0 at t = 2.0")
             && l.ends_with("modes before 0 0");

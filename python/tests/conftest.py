@@ -41,7 +41,7 @@ CLEAN_CHECK: dict[str, Any] = {
 
 @pytest.fixture
 def fake_engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., Path]:
-    """Write a fake ``gtopt_stab`` and point GTOPT_STAB_BIN at it."""
+    """Write a fake ``gtopt_dyn`` and point GTOPT_DYN_BIN at it."""
 
     def make(
         check: dict[str, Any] | None = None,
@@ -60,7 +60,7 @@ def fake_engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[...
         }
         spec = tmp_path / "engine.json"
         spec.write_text(json.dumps(data), encoding="utf-8")
-        script = tmp_path / "gtopt_stab"
+        script = tmp_path / "gtopt_dyn"
         script.write_text(
             f"#!{sys.executable}\n"
             "import json, sys\n"
@@ -76,7 +76,7 @@ def fake_engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[...
             encoding="utf-8",
         )
         script.chmod(script.stat().st_mode | stat.S_IEXEC)
-        monkeypatch.setenv("GTOPT_STAB_BIN", str(script))
+        monkeypatch.setenv("GTOPT_DYN_BIN", str(script))
         return script
 
     return make
@@ -85,7 +85,7 @@ def fake_engine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[...
 @pytest.fixture
 def no_engine(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """No engine anywhere (an explicit path that does not exist)."""
-    monkeypatch.setenv("GTOPT_STAB_BIN", str(tmp_path / "missing"))
+    monkeypatch.setenv("GTOPT_DYN_BIN", str(tmp_path / "missing"))
 
 
 def write_json(path: Path, data: object) -> Path:
@@ -95,6 +95,6 @@ def write_json(path: Path, data: object) -> Path:
 
 
 def real_engine() -> Path | None:
-    """The engine for integration tests (an explicit GTOPT_STAB_BIN)."""
-    p = os.environ.get("GTOPT_STAB_REAL_BIN", "")
+    """The engine for integration tests (an explicit GTOPT_DYN_BIN)."""
+    p = os.environ.get("GTOPT_DYN_REAL_BIN", "")
     return Path(p) if p and Path(p).is_file() else None

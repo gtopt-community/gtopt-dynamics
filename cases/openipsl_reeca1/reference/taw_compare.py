@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
-"""Compare a gtopt_stab REEC_A trajectory with an OpenModelica REECA1 run.
+"""Compare a gtopt_dyn REEC_A trajectory with an OpenModelica REECA1 run.
 
 Usage: taw_compare.py GTOPT_CSV OM_RES_CSV
 
-GTOPT_CSV: gtopt_stab --out-signals all --dt 0.001 --out.
+GTOPT_CSV: gtopt_dyn --out-signals all --dt 0.001 --out.
 OM_RES_CSV: a <test>_res.csv of run_openmodelica.mos or
 run_taw_sweep.mos.  Prints max |gtopt - OpenIPSL|
 [p.u.] of Vt, Iqcmd, the PIV state and the PIQ output on the 1 ms grid,

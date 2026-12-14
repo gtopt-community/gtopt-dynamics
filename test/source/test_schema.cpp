@@ -307,15 +307,15 @@ TEST_CASE(
 TEST_CASE("Committed schema/registry.json matches the contracts")  // NOLINT
 {
   // Fails when a contract changes and the registry is not regenerated:
-  //   build/standalone/gtopt_stab --dump-schema > schema/registry.json
-  const std::ifstream in(GTOPT_STAB_SCHEMA_FILE, std::ios::binary);
-  REQUIRE_MESSAGE(static_cast<bool>(in), "missing " GTOPT_STAB_SCHEMA_FILE);
+  //   build/standalone/gtopt_dyn --dump-schema > schema/registry.json
+  const std::ifstream in(GTOPT_DYN_SCHEMA_FILE, std::ios::binary);
+  REQUIRE_MESSAGE(static_cast<bool>(in), "missing " GTOPT_DYN_SCHEMA_FILE);
   std::ostringstream ss;
   ss << in.rdbuf();
   const bool same = ss.str() == dump_schema_json();
   CHECK_MESSAGE(same,
                 "schema/registry.json is stale: regenerate it with "
-                "'gtopt_stab --dump-schema > schema/registry.json'");
+                "'gtopt_dyn --dump-schema > schema/registry.json'");
 }
 
 TEST_CASE("Run summary: AC operating point and progress")  // NOLINT

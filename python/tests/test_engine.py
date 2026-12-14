@@ -21,13 +21,13 @@ def _exe(path: Path) -> Path:
 
 
 def test_explicit_env(tmp_path: Path) -> None:
-    exe = _exe(tmp_path / "x" / "gtopt_stab")
-    assert find_engine({"GTOPT_STAB_BIN": str(exe)}, tmp_path) == exe
-    assert find_engine({"GTOPT_STAB_BIN": str(tmp_path / "nope")}, tmp_path) is None
+    exe = _exe(tmp_path / "x" / "gtopt_dyn")
+    assert find_engine({"GTOPT_DYN_BIN": str(exe)}, tmp_path) == exe
+    assert find_engine({"GTOPT_DYN_BIN": str(tmp_path / "nope")}, tmp_path) is None
 
 
 def test_checkout_build(tmp_path: Path) -> None:
-    exe = _exe(tmp_path / "build-rel" / "standalone" / "gtopt_stab")
+    exe = _exe(tmp_path / "build-rel" / "standalone" / "gtopt_dyn")
     assert exe in build_candidates(tmp_path)
     assert find_engine({}, tmp_path) == exe
 
@@ -35,7 +35,7 @@ def test_checkout_build(tmp_path: Path) -> None:
 def test_path_only_with_opt_in(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    exe = _exe(tmp_path / "bin" / "gtopt_stab")
+    exe = _exe(tmp_path / "bin" / "gtopt_dyn")
     repo = tmp_path / "repo"
     repo.mkdir()
     monkeypatch.setenv("PATH", str(exe.parent))

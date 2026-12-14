@@ -333,6 +333,6 @@ cmake -S all -B build-rel -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build-rel -j4 --target gtopt_stabilityTests gtopt_stabilityStandalone
 ulimit -c unlimited
 build-rel/test/gtopt_stabilityTests            # imprime las tablas
-build-rel/standalone/gtopt_stab --case cases/kundur_k2a/k2a.json \
+build-rel/standalone/gtopt_dyn --case cases/kundur_k2a/k2a.json \
   --dyn cases/kundur_k2a/k2a.dyn.json --solver cheb --out k2a.csv
 ```

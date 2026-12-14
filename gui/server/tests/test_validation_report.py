@@ -53,7 +53,7 @@ def test_readme_network_case(tmp_path: Path) -> None:
     (case / "x.dyn.json").write_text("{}", encoding="utf-8")
     assert describe_case(case) is None
     (case / "README.md").write_text(
-        "gtopt_stab --case ../n/net.json\n", encoding="utf-8"
+        "gtopt_dyn --case ../n/net.json\n", encoding="utf-8"
     )
     assert describe_case(case) is None
     (tmp_path / "n").mkdir()

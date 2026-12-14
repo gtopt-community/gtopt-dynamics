@@ -30,13 +30,21 @@ add_executable(${PROJECT_NAME} ${sources})
 target_set_warnings(${PROJECT_NAME})
 target_link_libraries(${PROJECT_NAME} PRIVATE doctest::doctest
                                               gtopt_stability::gtopt_stability)
+# The oracle e2e (test_oracle.cpp) runs the built gtopt_oracle on the
+# example case when this build has the target (the all/ super-project;
+# a tests-only configure skips it).
+if(TARGET gtopt_oracle)
+  target_compile_definitions(
+    ${PROJECT_NAME}
+    PRIVATE GTOPT_DYN_ORACLE_BIN="$<TARGET_FILE:gtopt_oracle>")
+endif()
 # Cases and reference trajectories are read from the source tree.
 target_compile_definitions(
   ${PROJECT_NAME}
-  PRIVATE GTOPT_STAB_CASES_DIR="${CMAKE_CURRENT_LIST_DIR}/../cases"
-          GTOPT_STAB_SCHEMA_FILE="${CMAKE_CURRENT_LIST_DIR}/../schema/registry.json"
+  PRIVATE GTOPT_DYN_CASES_DIR="${CMAKE_CURRENT_LIST_DIR}/../cases"
+          GTOPT_DYN_SCHEMA_FILE="${CMAKE_CURRENT_LIST_DIR}/../schema/registry.json"
           # gtopt's shared merge_by_uid fixture (the lock's source)
-          GTOPT_STAB_GTOPT_FIXTURES_DIR="${GTOPT_STABILITY_GTOPT_DIR}/test/fixtures")
+          GTOPT_DYN_GTOPT_FIXTURES_DIR="${GTOPT_STABILITY_GTOPT_DIR}/test/fixtures")
 
 enable_testing()
 add_test(NAME gtopt_stabilityTests COMMAND ${PROJECT_NAME})

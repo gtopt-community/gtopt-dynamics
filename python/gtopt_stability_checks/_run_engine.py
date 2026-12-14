@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
-"""Run ``gtopt_stab`` and read the JSON it prints."""
+"""Run ``gtopt_dyn`` and read the JSON it prints."""
 
 from __future__ import annotations
 

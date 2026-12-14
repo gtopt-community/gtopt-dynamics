@@ -8,7 +8,7 @@ from collections import defaultdict
 
 
 class _Phases:
-    """The phase timers of gtopt_stab's line
+    """The phase timers of gtopt_dyn's line
     "phases [s]: load L, build+init B, integrate I, write W" (the same
     timers as the --report JSON "phases"), as milliseconds: group(1..4) =
     load, init, run, write [ms]."""

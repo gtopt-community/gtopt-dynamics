@@ -9,7 +9,7 @@
 #
 #   tools/bitident_cases.sh BIN OUT_DIR [--compare BASE_DIR]
 #
-# BIN: a gtopt_stab binary (with its runtime environment set);
+# BIN: a gtopt_dyn binary (with its runtime environment set);
 # exit 1 when a run fails or (with --compare) any CSV differs.
 set -uo pipefail
 bin=${1:?usage: bitident_cases.sh BIN OUT_DIR [--compare BASE_DIR]}

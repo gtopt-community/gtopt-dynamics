@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
-"""Engine runs: launch ``gtopt_stab``, follow progress, collect outputs.
+"""Engine runs: launch ``gtopt_dyn``, follow progress, collect outputs.
 
 Each run lives in ``<workspace>/runs/<run id>/``: a frozen copy of the two
 input documents, ``run.json`` (options and status), ``engine.log``
@@ -51,7 +51,7 @@ _ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 class RunOptions(BaseModel):
-    """Engine options exposed by the GUI (``gtopt_stab --help``)."""
+    """Engine options exposed by the GUI (``gtopt_dyn --help``)."""
 
     solver: Literal["bdf", "trap", "cheb"] = "bdf"
     t_end: float = Field(10.0, gt=0)
@@ -206,7 +206,7 @@ class RunManager:
         """Freeze the inputs and launch the engine in a thread."""
         if self.engine is None:
             raise CaseError(
-                "gtopt_stab not found: build the checkout or set GTOPT_STAB_BIN"
+                "gtopt_dyn not found: build the checkout or set GTOPT_DYN_BIN"
             )
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
         run_id = f"{stamp}-{uuid.uuid4().hex[:6]}"
@@ -385,7 +385,7 @@ class RunManager:
 
 
 def engine_help(engine: Path | None) -> str:
-    """``gtopt_stab --help`` (capability probe; empty without an engine)."""
+    """``gtopt_dyn --help`` (capability probe; empty without an engine)."""
     if engine is None:
         return ""
     try:

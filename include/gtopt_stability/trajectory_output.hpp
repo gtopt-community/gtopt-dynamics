@@ -6,7 +6,7 @@
  * @copyright Copyright (c) 2026 Marcelo Matus. Dual-licensed,
  *            see LICENSING.md
  *
- * `gtopt_stab --out FILE --out-format csv|parquet --out-signals
+ * `gtopt_dyn --out FILE --out-format csv|parquet --out-signals
  * all|standard|<list>`.  The selection turns the run's trajectory (every
  * unknown at the output times) into the requested signals: unknowns are
  * copied, the derived signals are computed from each sample:

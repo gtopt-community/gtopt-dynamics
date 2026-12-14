@@ -211,7 +211,7 @@ relé sin acción (`protection.no_action`).
 
 ## 5. Salidas
 
-`gtopt_stab --protection-out DIR` escribe con el escritor CSV de gtopt
+`gtopt_dyn --protection-out DIR` escribe con el escritor CSV de gtopt
 (Arrow):
 
 - `events.csv`: t [s], equipo, escalón, acción (`pickup`, `reset`,
@@ -301,7 +301,7 @@ su modelo tiene Σ H·S ≈ 26 000 MW·s, frente a 78 270 MW·s aquí.  La
 variante `ieee39_ufls_hli.dyn.json` escala todos los H por 0,3324 para
 igualar esa pendiente.  Es una calibración declarada, no un dato.
 
-Resultados (BDF, tolerancias por defecto; errores = gtopt_stab − [7]):
+Resultados (BDF, tolerancias por defecto; errores = gtopt_dyn − [7]):
 
 | | [7] Fig. 12 | H de Athay | error | H × 0,3324 | error |
 |---|---|---|---|---|---|
@@ -357,7 +357,7 @@ Lectura:
 ## 9. Tiempos de cómputo
 
 Build RelWithDebInfo (g++-15, `-O2 -g`), una hebra, LU propio.
-Mediana de 3 corridas de `gtopt_stab`.  Las fases son las que imprime
+Mediana de 3 corridas de `gtopt_dyn`.  Las fases son las que imprime
 `phases [s]` y escribe `--report` (objeto `phases`: `load_s`, `build_s`,
 `integrate_s`, `write_s`).  "Integrar" es `Simulation::run`, que incluye
 la conmutación, el re-inicio tras cada evento y la proyección de

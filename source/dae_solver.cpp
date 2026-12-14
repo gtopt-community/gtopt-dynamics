@@ -12,6 +12,8 @@
 #include <format>
 #include <string_view>
 
+#include <spdlog/spdlog.h>
+
 #include <gtopt_stability/bdf_solver.hpp>
 #include <gtopt_stability/chebyshev_solver.hpp>
 #include <gtopt_stability/dae_solver.hpp>
@@ -173,7 +175,9 @@ double wrms_norm(std::span<const double> v,
   double s = 0.0;
   std::size_t n = 0;
   for (std::size_t i = 0; i < v.size(); ++i) {
-    if (!mask.empty() && mask[i] == 0) {
+    // a mask shorter than v only excludes the components it covers; the
+    // rest stays in the norm (as with no mask), never an out-of-bounds read
+    if (i < mask.size() && mask[i] == 0) {
       continue;
     }
     const double x = v[i] * w[i];
@@ -416,12 +420,31 @@ std::optional<RootHit> locate_root(const DaeProblem& problem,
       fb = fbest;
     }
     int side = 0;
+    bool located = true;
     for (int it = 0; it < 200 && (b - a) > ttol && fb != 0.0; ++it) {
       double c = b - (fb * (b - a) / (fb - fa));
-      if (c <= a || c >= b) {
+      // a secant iterate can overflow to NaN/Inf (huge fa/fb): fall back
+      // to bisection instead of evaluating the interpolant at a garbage
+      // time (a NaN c would escape the bracket and poison the search)
+      if (!std::isfinite(c) || c <= a || c >= b) {
         c = 0.5 * (a + b);
       }
       const double fc = eval(c);
+      if (!std::isfinite(fc)) {
+        // the interpolant or the device returned a non-finite g inside
+        // the bracket: report and treat the root as not crossed rather
+        // than driving the bracket with NaN
+        spdlog::warn(
+            "locate_root: non-finite g({:.6g}) = {:.6g} inside the bracket "
+            "[{:.6g}, {:.6g}] of root {}: crossing not located",
+            c,
+            fc,
+            a,
+            b,
+            k);
+        located = false;
+        break;
+      }
       if (fc * fa > 0.0) {
         a = c;
         fa = fc;
@@ -437,6 +460,9 @@ std::optional<RootHit> locate_root(const DaeProblem& problem,
         }
         side = 1;
       }
+    }
+    if (!located) {
+      continue;
     }
     const double tr = b;  // far side of the crossing
     if (!best || tr < best->t) {

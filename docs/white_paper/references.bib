@@ -1,0 +1,401 @@
+% ============================================================================
+% Bibliography -- gtopt-dynamics white paper (the stability oracle)
+%
+% Every entry is real and verifiable: books and standards cited in the
+% repository's PUBLICATIONS.md, articles with DOIs, and tool pages with
+% URLs checked at the time of writing (December 2026).
+% ============================================================================
+
+% ============================================================================
+% Software under discussion and its ecosystem
+% ============================================================================
+
+@misc{gtoptwhitepaper,
+  author       = {Matus~A., Marcelo and Buitrago~Villada, Mar{\'i}a~del~Pilar
+                  and Sierra~Baeza, Erick and Garc{\'i}a~Bujanda,
+                  Carlos~Enrique and L{\'o}pez, Catalina and
+                  Falcone~Salazar, Marcos and Bustos~Turu, Gonzalo},
+  title        = {{GTOpt}: Open-Source Energy-System Optimization,
+                  Consistent from Minutes to Decades},
+  howpublished = {White paper, \gtopt{} Community},
+  year         = {2026},
+  note         = {\url{https://github.com/gtopt-community/gtopt}},
+}
+
+@misc{matus2026gtoptdynamics,
+  author       = {Matus, Marcelo},
+  title        = {{gtopt-dynamics}: Open-Source {RMS}/Transient
+                  Simulation for Power-System Planning and Operation},
+  year         = {2026},
+  howpublished = {Software, \gtopt{} Community},
+  note         = {\url{https://github.com/gtopt-community/gtopt-dynamics};
+                  Zenodo archive, DOI pending},
+}
+
+% ============================================================================
+% Commercial RMS tools
+% ============================================================================
+
+@misc{powerfactory,
+  author       = {{DIgSILENT GmbH}},
+  title        = {{DIgSILENT PowerFactory}},
+  howpublished = {Product documentation},
+  note         = {\url{https://www.digsilent.de/en/powerfactory.html}},
+}
+
+@misc{neplan,
+  author       = {{NEPLAN AG}},
+  title        = {{NEPLAN} --- Network Planning and Simulation},
+  howpublished = {Product documentation},
+  note         = {\url{https://www.neplan.ch}},
+}
+
+@misc{psse,
+  author       = {{Siemens}},
+  title        = {{PSS} power system simulation and modeling software
+                  ({PSS}{\textregistered}{E})},
+  howpublished = {Product documentation},
+  note         = {\url{https://www.siemens.com/global/en/products/energy/%
+                  grid-software/planning/pss-software.html}},
+}
+
+% ============================================================================
+% Reference books and standards
+% ============================================================================
+
+@book{kundur1994,
+  author    = {Kundur, Prabha},
+  title     = {Power System Stability and Control},
+  publisher = {McGraw-Hill},
+  year      = {1994},
+}
+
+@book{anderson2003,
+  author    = {Anderson, P.~M. and Fouad, A.~A.},
+  title     = {Power System Control and Stability},
+  edition   = {2nd},
+  publisher = {IEEE Press--Wiley},
+  year      = {2003},
+}
+
+@book{machowski2008,
+  author    = {Machowski, Jan and Bialek, Janusz~W. and Bumby, James~R.},
+  title     = {Power System Dynamics: Stability and Control},
+  edition   = {2nd},
+  publisher = {Wiley},
+  year      = {2008},
+}
+
+@book{milano2010,
+  author    = {Milano, Federico},
+  title     = {Power System Modelling and Scripting},
+  publisher = {Springer},
+  year      = {2010},
+}
+
+@techreport{ieee_pstr1_2013,
+  author      = {{IEEE Power \& Energy Society}},
+  institution = {IEEE},
+  title       = {Dynamic Models for Turbine-Governors in Power System
+                 Studies},
+  number      = {PES-TR1},
+  year        = {2013},
+}
+
+@techreport{ieee421_5_2016,
+  author      = {{IEEE}},
+  institution = {IEEE},
+  title       = {{IEEE} Std 421.5-2016: Recommended Practice for
+                 Excitation System Models for Power System Stability
+                 Studies},
+  year        = {2016},
+}
+
+@techreport{wecc2014_solar,
+  author      = {{WECC Modeling and Validation Work Group}},
+  institution = {WECC},
+  title       = {Solar {PV} Power Plant Dynamic Modeling Guide},
+  year        = {2014},
+}
+
+@techreport{wecc2014_wind,
+  author      = {{WECC Modeling and Validation Work Group}},
+  institution = {WECC},
+  title       = {{WECC} Second Generation Wind Turbine Models},
+  year        = {2014},
+}
+
+@manual{modelica_spec,
+  author       = {{Modelica Association}},
+  title        = {Modelica{\textregistered} --- A Unified Object-Oriented
+                  Language for Systems Modeling: Language Specification,
+                  Version 3.6},
+  year         = {2023},
+  note         = {\url{https://specification.modelica.org/}},
+}
+
+% ============================================================================
+% Open-source dynamic simulators
+% ============================================================================
+
+@article{vanfretti2016,
+  author  = {Vanfretti, Luigi and Rabuzin, Tin and Baudette, Maxime and
+             Murad, Mohammed},
+  title   = {{iTesla} Power Systems Library ({iPSL}): A {Modelica}
+             library for phasor time-domain simulations},
+  journal = {SoftwareX},
+  volume  = {5},
+  pages   = {84--88},
+  year    = {2016},
+  doi     = {10.1016/j.softx.2016.05.001},
+}
+
+@misc{openipsl_repo,
+  author       = {{OpenIPSL}},
+  title        = {{OpenIPSL}: Open-Instance Power System Library},
+  howpublished = {GitHub repository, BSD-3-Clause},
+  note         = {\url{https://github.com/OpenIPSL/OpenIPSL}},
+}
+
+@article{andes2021,
+  author  = {Cui, Hantao and Li, Fangxing and Tomsovic, Kevin},
+  title   = {Hybrid Symbolic-Numeric Framework for Power System Modeling
+             and Analysis},
+  journal = {IEEE Trans. Power Syst.},
+  volume  = {36},
+  number  = {2},
+  pages   = {1373--1384},
+  year    = {2021},
+  doi     = {10.1109/TPWRS.2020.3017019},
+}
+
+@misc{psdynamics2023,
+  author = {Lara, Jose~Daniel and Henriquez-Auba, Rodrigo and Bossart,
+            Matthew and Callaway, Duncan~S. and Barrows, Clayton},
+  title  = {{PowerSimulationsDynamics.jl}: An Open Source Modeling
+            Package for Modern Power Systems with Inverter-Based
+            Resources},
+  year   = {2023},
+  note   = {arXiv:2308.02921.
+            \url{https://arxiv.org/abs/2308.02921}},
+}
+
+@misc{tops2024,
+  author       = {Haugdal, H. and others},
+  title        = {{TOPS}: Tiny Open Power System Simulator},
+  howpublished = {GitHub repository, MIT},
+  note         = {\url{https://github.com/hallvar-h/TOPS}},
+}
+
+@misc{dynawo,
+  author       = {{RTE France}},
+  title        = {{Dyna}$\omega$o: An Open Source Tool for Simulating
+                  Power Systems},
+  howpublished = {GitHub repository, MPL-2.0},
+  note         = {\url{https://github.com/dynawo/dynawo}},
+}
+
+% ============================================================================
+% Stability-constrained optimization
+% ============================================================================
+
+@article{chen2002,
+  author  = {Chen, Chao and Tada, Yasuhiro and Okamoto, Hisao and
+             Tanabe, Ryuya and Ono, Hiroshi},
+  title   = {Optimal operation solutions of power systems with transient
+             stability constraints},
+  journal = {IEEE Trans. Circuits Syst. I},
+  volume  = {49},
+  number  = {9},
+  pages   = {1400--1409},
+  year    = {2002},
+}
+
+@article{xue1988,
+  author  = {Xue, Yusheng and Van~Cutsem, Thierry and
+             Ribbens-Pavella, Mania},
+  title   = {A simple direct method for fast transient stability
+             assessment of large power systems},
+  journal = {IEEE Trans. Power Syst.},
+  volume  = {3},
+  number  = {2},
+  pages   = {400--412},
+  year    = {1988},
+}
+
+@book{pavella2000,
+  author    = {Pavella, Mania and Ernst, Damien and Ruiz-Vega, Daniel},
+  title     = {Transient Stability of Power Systems: A Unified Approach
+               to Assessment and Control},
+  publisher = {Kluwer},
+  year      = {2000},
+}
+
+@article{hiskens2000,
+  author  = {Hiskens, Ian~A. and Pai, Mangalore~A.},
+  title   = {Trajectory sensitivity analysis of hybrid systems},
+  journal = {IEEE Trans. Circuits Syst. I},
+  volume  = {47},
+  number  = {2},
+  pages   = {204--220},
+  year    = {2000},
+}
+
+@book{glasserman1991,
+  author    = {Glasserman, Paul},
+  title     = {Gradient Estimation via Perturbation Analysis},
+  publisher = {Kluwer},
+  year      = {1991},
+}
+
+% ============================================================================
+% Multi-stage stochastic planning
+% ============================================================================
+
+@article{pereira1991sddp,
+  author  = {Pereira, Mario~V.~F. and Pinto, Leontina~M.~V.~G.},
+  title   = {Multi-Stage Stochastic Optimization Applied to Energy
+             Planning},
+  journal = {Math. Programming},
+  volume  = {52},
+  pages   = {359--375},
+  year    = {1991},
+  doi     = {10.1007/BF01582895},
+}
+
+@article{shapiro2011,
+  author  = {Shapiro, Alexander},
+  title   = {Analysis of Stochastic Dual Dynamic Programming Method},
+  journal = {Eur. J. Oper. Res.},
+  volume  = {209},
+  number  = {1},
+  pages   = {63--72},
+  year    = {2011},
+  doi     = {10.1016/j.ejor.2010.08.007},
+}
+
+@article{philpott2012,
+  author  = {Philpott, Andy~B. and de~Matos, Vitor~L.},
+  title   = {Dynamic Sampling Algorithms for Multi-Stage Stochastic
+             Programs with Risk Aversion},
+  journal = {Eur. J. Oper. Res.},
+  volume  = {218},
+  number  = {2},
+  pages   = {470--483},
+  year    = {2012},
+  doi     = {10.1016/j.ejor.2011.10.056},
+}
+
+@article{dowson2021,
+  author  = {Dowson, Oscar and Kapelevich, Lea},
+  title   = {{SDDP.jl}: A {Julia} Package for Stochastic Dual Dynamic
+             Programming},
+  journal = {INFORMS J. Comput.},
+  volume  = {33},
+  number  = {1},
+  pages   = {27--33},
+  year    = {2021},
+  doi     = {10.1287/ijoc.2020.0987},
+}
+
+@inproceedings{matus2015chebyshev,
+  author    = {Matus, Marcelo and C{\'a}ceres, Nicol{\'a}s and
+               Puschel-Lovengreen, Sebasti{\'a}n and Moreno, Rodrigo},
+  title     = {Chebyshev Based Continuous Time Power System Operation
+               Approach},
+  booktitle = {Proc. IEEE Power \& Energy Society General Meeting},
+  year      = {2015},
+  pages     = {1--5},
+  doi       = {10.1109/PESGM.2015.7286570},
+}
+
+% ============================================================================
+% Numerical methods
+% ============================================================================
+
+@article{byrne1975,
+  author  = {Byrne, George~D. and Hindmarsh, Alan~C.},
+  title   = {A polyalgorithm for the numerical solution of ordinary
+             differential equations},
+  journal = {ACM Trans. Math. Softw.},
+  volume  = {1},
+  number  = {1},
+  pages   = {71--96},
+  year    = {1975},
+}
+
+@article{hindmarsh2005,
+  author  = {Hindmarsh, Alan~C. and Brown, Peter~N. and Grant, Keith~E.
+             and Lee, Steven~L. and Serban, Radu and Shumaker, Dan~E.
+             and Woodward, Carol~S.},
+  title   = {{SUNDIALS}: Suite of nonlinear and differential/algebraic
+             equation solvers},
+  journal = {ACM Trans. Math. Softw.},
+  volume  = {31},
+  number  = {3},
+  pages   = {363--396},
+  year    = {2005},
+  doi     = {10.1145/1089014.1089020},
+}
+
+@article{davis2010klu,
+  author  = {Davis, Timothy~A. and Natarajan, Ekanathan
+             Palamadai},
+  title   = {Algorithm 907: {KLU}, a direct sparse solver for circuit
+             simulation problems},
+  journal = {ACM Trans. Math. Softw.},
+  volume  = {37},
+  number  = {3},
+  pages   = {36:1--36:17},
+  year    = {2010},
+  doi     = {10.1145/1824801.1824814},
+}
+
+@book{hairer1996,
+  author    = {Hairer, Ernst and Wanner, Gerhard},
+  title     = {Solving Ordinary Differential Equations {II} --- Stiff
+               and Differential-Algebraic Problems},
+  edition   = {2nd},
+  publisher = {Springer},
+  year      = {1996},
+}
+
+% ============================================================================
+% Chilean system-operator data
+% ============================================================================
+
+@misc{cne_ntsycs,
+  author       = {{Comisi{\'o}n Nacional de Energ{\'i}a (Chile)}},
+  title        = {Norma T{\'e}cnica de Seguridad y Calidad de Servicio
+                  ({NTSyCS})},
+  month        = may,
+  year         = {2018},
+  note         = {\url{https://www.cne.cl/wp-content/uploads/2015/06/%
+                  NTSyCS_May18.pdf}},
+}
+
+@misc{cen_modelacion,
+  author       = {{Coordinador El{\'e}ctrico Nacional}},
+  title        = {Modelaci{\'o}n del {SEN}},
+  howpublished = {System-operator data portal},
+  note         = {\url{https://www.coordinador.cl/modelacion-sen/}},
+}
+
+@techreport{cen_cta_report,
+  author      = {{Coordinador El{\'e}ctrico Nacional}},
+  institution = {Coordinador El{\'e}ctrico Nacional, Chile},
+  title       = {Estudio de representaci{\'o}n din{\'a}mica de las
+                 instalaciones de acuerdo a la {NTSyCS}, Entrega N$^o$ 3,
+                 Informe de implementaci{\'o}n de modelos, Unidad {CTA}},
+  number      = {126760},
+  year        = {2022},
+}
+
+@misc{cen_inftecnica,
+  author       = {{Coordinador El{\'e}ctrico Nacional}},
+  title        = {Infot{\'e}cnica --- Unidad generadora 1964 ({TER
+                  ANDINA} {U1})},
+  howpublished = {Generator record, document 126760 data},
+  note         = {\url{https://api-infotecnica.coordinador.cl/v1/%
+                  unidades-generadoras/1964/}},
+}

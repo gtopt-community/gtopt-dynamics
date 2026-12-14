@@ -1,0 +1,115 @@
+% ============================================================================
+% Section VII: Case Studies
+% ============================================================================
+
+\section{Case Studies}
+\label{sec:cases}
+
+\subsection{The CEN Dynamic-Study Data}
+
+The Chilean \emph{Norma T\'ecnica de Seguridad y Calidad de Servicio}
+(NTSyCS) requires generating facilities to provide dynamic models of
+their installations, which the Coordinador El\'ectrico Nacional (CEN)
+implements, reduces and
+publishes~\cite{cne_ntsycs,cen_modelacion}.  These implementation
+reports are the closest thing the industry has to an official dynamic
+truth for the Chilean system: they are written against the
+PSS\textregistered E model library, implemented in DIgSILENT
+PowerFactory, and parameterized from manufacturer data.  This
+repository treats the CEN data as the ceiling of seriousness for
+validation, and the first case built on it is the
+turbine--governor of TER Andina U1 (\texttt{cases/cen\_cta\_tgov5}),
+parameterized from the CEN's implementation report of the CTA unit
+(document 126760, Infot\'ecnica unit 1964)~\cite{cen_cta_report,
+cen_inftecnica}.
+
+\subsection{TGOV5 of TER Andina U1}
+\label{sec:tgov5}
+
+The CEN study implements the PSS\textregistered E TGOV5 model of IEEE
+PES-TR1~\cite[Fig.~2-10]{ieee_pstr1_2013} in DIgSILENT as
+\texttt{CTA\_RAV} (steam turbine plus boiler), with three blocks added
+by the consultant: a no-load/load transfer switch (CVC), a primary
+frequency regulation loop (RPF), and a MW-to-pressure set-point table.
+The \gtdyn{} case implements and checks the \emph{TGOV5 core only}, with
+the parameters of Table~\ref{tab:tgov5} taken from the report's
+Table~12.  Where the report's table does not carry the speed-path gain
+and time constants ($K$, $T_1$, $T_2$), the case follows the
+Infot\'ecnica record ($R = 0.14$, hence $K = 1/R$, and $T_1 = T_2 =
+0$).
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{TGOV5 core parameters of TER Andina U1 (CEN document 126760,
+    Table~12).  The speed path uses $K = 1/R$ with $R = 0.14$ and
+    $T_1 = T_2 = 0$ from the Infot\'ecnica record.}
+  \label{tab:tgov5}
+  \begin{tabular}{@{}llllll@{}}
+    \toprule
+    Par. & Value & Par. & Value & Par. & Value \\
+    \midrule
+    $T_3$      & \SI{0.1}{\second} & $K_{1},K_{3}$ & 0.5, 0.3
+               & $K_I, T_I$ & 0.0227, \SI{1800}{\second} \\
+    $U_O/U_C$  & $1/-5$ \si{\pu\per\second} & $K_{5},K_{7}$ & 0.2, 0
+               & $T_R, T_{R1}$ & \SI{110}{\second}, \SI{5}{\second} \\
+    $V_{MAX}/V_{MIN}$ & $1/-0.039$ & $K_9$ & 0.075
+               & $C_{MAX}/C_{MIN}$ & 1.2, 0 \\
+    $R_{MAX}/R_{MIN}$ & $\pm 0.02$ \si{\pu\per\second} & $K_{10},K_{11}$
+               & 0.05, 0.7431 & $T_D, T_F, T_W$ & 5, 140,
+               \SI{27}{\second} \\
+    $L_{MAX}/L_{MIN}$ & $1/0$ & $\Delta P_E$ & 0.03
+               & $C_B$ & \SI{192.3076}{\second} \\
+    $T_4$--$T_7$ & 0.2, 0.6, 0.8, \SI{1.0}{\second} & $K_L, K_{MW}$
+               & 0, 1 & $T_{MW}$ & \SI{10}{\second} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Three modelling decisions are recorded openly.  First, the added blocks
+are not modelled: the CVC is a PI on the frequency error switched off
+under load; the RPF adds a frequency dead band of $\pm 25$~\si{\milli\hertz},
+a droop of $14\%$ and a contribution limited to $\pm 8$~\si{\mega\watt}
+on the load set point; the set-point table replaces the $K_{13} \cdot
+MW + C_3$ path with its own rate limit ($\pm 5.081\times10^{-5}$
+\si{\pu\per\second}).  Second, the fuel delay $T_D = \SI{5}{\second}$
+is realized as a Pad\'e 2/2 approximation, which is adequate here
+because the fuel path is slow: its break frequency is about
+\SI{1.1}{\milli\hertz} for $T_F = \SI{140}{\second}$, giving
+$\omega T_D \approx 0.036$~rad, far inside the approximation's range.
+Third, the report's validation curves (its Gr\'aficos 59--69) record
+disturbances of the SING system model with the added blocks active;
+they are not reproducible on a single-machine case, and their curves
+are images inside the report's PDF.
+
+The case therefore validates what is reproducible: the closed-form
+steady state of the parameterized model ($K_{13} = K_L = 0$ gives
+$P_{T0} = PSP_0 = C_3$, and the operating point reduces to the model's
+equilibrium, checked against a load step), the $K_{13} \cdot K_L \neq 0$
+variant against the closed-form root, and the reduction of TGOV5 to
+IEEEG1, validated against ANDES~\cite{andes2021}.  The registry entry
+carries the label \texttt{reduction-only}: the comparison of the TGOV5
+core against the CTA curves is pending their digitization and the SING
+operating point, and the paper reports that status rather than
+anticipating it.  This is the intended use of the coherence machinery:
+when the digitized curves arrive, they enter as another reference
+directory, checked by the same test harness and labelled like any
+other.
+
+\subsection{Wider Case Library}
+
+Around the CEN case, the validation corpus of Section~\ref{sec:validation}
+is maintained as a case library, each directory with its source, event
+list and exact command: the PSS\textregistered E references
+(\texttt{psd\_omib}, \texttt{psd\_three\_bus}, \texttt{psd\_pidgov}),
+the Kundur two-area and EDAC studies (\texttt{kundur\_k2a},
+\texttt{kundur\_edac}), the classical IEEE 9-bus system
+(\texttt{ieee9\_classical}), the ANDES references
+(\texttt{andes\_ieee14\_*}, \texttt{andes\_wecc179}) and the OpenIPSL
+electrical-control and governor cases (\texttt{openipsl\_esac7b},
+\texttt{openipsl\_esst4b}, \texttt{openipsl\_ggov1},
+\texttt{openipsl\_reeca1}, \texttt{openipsl\_reecb1},
+\texttt{openipsl\_repca1}).  Together with the CEN case they cover the
+model families the oracle loop of Section~\ref{sec:formulation}
+consumes: machines, excitation systems, turbine--governors, loads and
+the WECC IBR chain.

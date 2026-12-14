@@ -26,7 +26,7 @@ The eight REECA1 SMIB unit tests of OpenIPSL
 python make_cases.py                     # the gtopt inputs
 OPENIPSL=<checkout> WORK=<scratch> reference/run_openmodelica.sh
 python reference/select_columns.py ...   # see the script header
-gtopt_stab --case openipsl_reeca1.json --dyn VoltageDipTiqHold.dyn.json \
+gtopt_dyn --case openipsl_reeca1.json --dyn VoltageDipTiqHold.dyn.json \
   --t-end 6 --dt 0.001 --out out.csv
 ```
 

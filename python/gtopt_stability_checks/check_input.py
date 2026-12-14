@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
 """``gtopt_stability_check_input``: tier-1 engine validation + tier-2 checks.
 
-Tier 1 is ``gtopt_stab --check`` (its JSON report kept unchanged under
+Tier 1 is ``gtopt_dyn --check`` (its JSON report kept unchanged under
 ``tier1``).  Tier 2 (``gtopt_shared.checks`` registry):
 
 - ``param_bands`` (cheap): machine data outside the typical bands of
@@ -225,7 +225,7 @@ def run(argv: Sequence[str] | None = None) -> Report:
             finding(
                 "tier1",
                 Severity.CRITICAL,
-                f"gtopt_stab not found: build this checkout or set {ENGINE_ENV}",
+                f"gtopt_dyn not found: build this checkout or set {ENGINE_ENV}",
             )
         )
     else:

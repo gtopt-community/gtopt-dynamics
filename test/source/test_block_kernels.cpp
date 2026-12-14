@@ -1120,7 +1120,7 @@ TEST_CASE(  // NOLINT
     "Engine changes leave the existing graphs bit-identical (pre-kernel "
     "goldens)")
 {
-  // Trajectories written by gtopt_stab at commit 33400ed, before the
+  // Trajectories written by gtopt_dyn at commit 33400ed, before the
   // exciter_field_vl / init_state / 48-block commit (--t-end 5 --dt
   // 0.25, default options): ESST4B (static exciter), SEXS and the
   // Kundur case (SEXS + TGOV1 + STAB1); the exciter_field kernel path
@@ -1129,7 +1129,7 @@ TEST_CASE(  // NOLINT
   // nothing.  The Kundur golden was rewritten after review-refactor
   // 608ccd7 (a free limited output is clipped algebraically: the STAB1
   // limiter, by design; it moved G2.delta by at most 3.5e-4 rad from
-  // t = 1.25 s), with gtopt_stab --t-end 5 --dt 0.25.
+  // t = 1.25 s), with gtopt_dyn --t-end 5 --dt 0.25.
   const std::array<std::array<std::string_view, 3>, 3> cases {{
       {"openipsl_esst4b/openipsl_esst4b.json",
        "openipsl_esst4b/openipsl_esst4b.dyn.json",

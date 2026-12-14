@@ -681,7 +681,7 @@ gtopt (modelo de datos, JSON, Parquet, WorkPool, plugins)
        ├─ dae/       DaeProblem, integradores, eventos, backends
        ├─ models/    sync_machine, exciters, governors, pss, ibr, loads
        ├─ io/        dyr, raw, dgs, infotécnica, export dyr
-       └─ standalone/gtopt_stab  (pf | sc | n1 | pv | qv | ssa | tds)
+       └─ standalone/gtopt_dyn  (pf | sc | n1 | pv | qv | ssa | tds)
 ```
 
 ### 5.4 Hoja de ruta de modelos priorizada para el SEN
@@ -707,7 +707,7 @@ gtopt (modelo de datos, JSON, Parquet, WorkPool, plugins)
   (`InertiaZone`/`InertiaProvision` ya existen como enganche).
 - **gtopt-market**: su mock a 30 s calcula balance, CPF y Δf de forma
   cuasi-estática (`rt.csv`). Integraciones:
-  1. Exportar *snapshots* (estado a 30 s) → `gtopt_stab n1` / `tds` para
+  1. Exportar *snapshots* (estado a 30 s) → `gtopt_dyn n1` / `tds` para
      seguridad dinámica de cada programa/reprogramación.
   2. Reemplazar el CPF cuasi-estático por un **modelo de respuesta en
      frecuencia** reducido (SFR multi-máquina con gobernadores reales,

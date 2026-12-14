@@ -105,7 +105,7 @@ std::expected<void, std::string> setup_stderr_logger(std::string_view level)
   }
   auto sink = std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
   sink->set_formatter(gtopt::make_log_formatter("[%H:%M:%S.%e] [%^%l%$] %v"));
-  auto logger = std::make_shared<spdlog::logger>("gtopt_stab", std::move(sink));
+  auto logger = std::make_shared<spdlog::logger>("gtopt_dyn", std::move(sink));
   logger->set_level(lv);
   spdlog::set_default_logger(std::move(logger));
   return {};

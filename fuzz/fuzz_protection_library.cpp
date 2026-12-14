@@ -28,7 +28,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
   if (!lib) {
     return 0;
   }
-  static const std::string k_dir = std::string {GTOPT_STAB_CASES_DIR};
+  static const std::string k_dir = std::string {GTOPT_DYN_CASES_DIR};
   static const auto net =
       gtopt::stab::load_network_case(k_dir + "/kundur_k2a/k2a.json");
   auto dyn = parts.size() > 1

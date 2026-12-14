@@ -198,7 +198,7 @@ Con n incógnitas y nnz no ceros del Jacobiano:
 | datos del caso y parámetros | O(elementos) | sí |
 
 **SEN medido** (3 932 barras, falla de 1.5 s, BDF y trapecio,
-línea `sizes:` de `gtopt_stab`): 8 481 incógnitas, nnz del Jacobiano
+línea `sizes:` de `gtopt_dyn`): 8 481 incógnitas, nnz del Jacobiano
 54 067, nnz(L+U) de la LU builtin 62 188 (relleno 1.15×). Parte
 numérica por workspace:
 

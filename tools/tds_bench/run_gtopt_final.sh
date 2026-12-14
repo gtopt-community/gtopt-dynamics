@@ -3,7 +3,7 @@
 # round-robin over configurations.  Output: results/gtopt_<tag>.log
 ulimit -c unlimited
 source ~/tmp/tanda7-check/nsv002_cmake_args.sh
-B=${GTOPT_STAB:-$HOME/tmp/stab-bench-rel/standalone/gtopt_stab}
+B=${GTOPT_DYN:-$HOME/tmp/stab-bench-rel/standalone/gtopt_dyn}
 R=${BENCH_DIR:-$HOME/tmp/stab-bench}
 CORE=${CORE:-37}; REPS=${REPS:-7}; TAG=${TAG:-main}
 CASES=${CASES:-"kundur ieee14a wecc179 wecc240 cenp8"}

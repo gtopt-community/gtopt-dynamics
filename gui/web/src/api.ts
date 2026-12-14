@@ -262,7 +262,7 @@ export interface Coherence {
 }
 
 export interface OpPointList {
-  /** the engine's (gtopt_stab --fingerprint); null when it cannot give one */
+  /** the engine's (gtopt_dyn --fingerprint); null when it cannot give one */
   case_fingerprint: string | null;
   algorithm: string;
   /** why the case's fingerprint is unknown (null: known) */

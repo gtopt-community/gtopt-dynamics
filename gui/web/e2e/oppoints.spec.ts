@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const shots = process.env.STABGUI_SCREENSHOTS;
 
-/** Whether the engine gives the case's fingerprint (gtopt_stab --fingerprint). */
+/** Whether the engine gives the case's fingerprint (gtopt_dyn --fingerprint). */
 async function engineFingerprint(page: Page): Promise<boolean> {
   const ws = new URL(page.url()).searchParams.get("ws") ?? "";
   const r = (await page.evaluate(async (id) => (await fetch(`/api/workspaces/${id}/operating-points`)).json(), ws)) as { case_fingerprint: string | null };
@@ -49,7 +49,7 @@ test("kundur_k2a_lib: a mismatch is refused, or runs NOT COHERENT; a match runs"
   await expect(page.getByRole("link", { name: "CSV (NOT COHERENT)" })).toBeVisible();
   if (shots && gtopt) await page.screenshot({ path: `${shots}/19-not-coherent-plot.png` });
 
-  test.skip(!gtopt, "gtopt_stab has no --fingerprint yet");
+  test.skip(!gtopt, "gtopt_dyn has no --fingerprint yet");
   // the matching block-2 point (90 % load) runs coherent
   await page.getByRole("tab", { name: "Run" }).click();
   await picker.selectOption("example:s1-t1-b2");

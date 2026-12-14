@@ -1,0 +1,267 @@
+% ============================================================================
+% Section III: Mathematical Formulation
+% ============================================================================
+
+\section{Master--Slave Formulation and Oracle Interface}
+\label{sec:formulation}
+
+\subsection{Sets and Indices}
+\label{sec:ms_sets}
+
+The decomposition is defined over the following sets:
+
+\begin{itemize}
+  \item $\setS$: scenarios, indexed by $s$, with probability $\pi_s$
+  \item $\setT$: stages (planning periods), indexed by $t$
+  \item $\setB_t$: blocks (operating periods) in stage $t$, indexed by $b$,
+        with duration $\Delta_b$ [h]
+  \item $\setG$: generators, indexed by $g$, with bus $n_g$
+  \item $\setC$: contingencies, indexed by $c$
+  \item $\setK$: dynamic criteria, indexed by $k$
+  \item $\setN$: buses and $\setL$: branches of the AC network
+  \item $\setU$: the union of machine, bus and island \texttt{uid}s that
+        identify the origin of a margin
+\end{itemize}
+
+One oracle evaluation is indexed by $(s, t, b, c)$: exactly the
+coordinates of the master's operation problem.
+
+\subsection{The Loop}
+\label{sec:masterslave}
+
+\gtopt{} is the \textbf{master}: it owns the planning and operation
+problem---investment plus operation LP, SDDP for the long-term policy,
+and the PCP MIP for operation---and it decides \emph{what operating
+points to ask about}.  \gtdyn{} is the \textbf{slave}: an RMS evaluator
+that, given an operating point and a contingency list, simulates and
+returns signed margins and sensitivities.  At iteration $k$ the master
+holds a candidate operating point $\hat{x}$ for block $b$: generator
+$P$/$Q$ and in-service status, demands, branch states and taps.  The
+oracle evaluates the contingency set $\setC$ at $\hat{x}$ and returns,
+for each criterion $k$, the worst signed margin and, optionally, the
+gradients of each violated margin with respect to each generator's
+active power,
+\begin{equation}
+\label{eq:oracle}
+\mathcal{O}(\hat{x}, \setC) \;=\;
+\bigl\{\, m_k(\hat{x}),\; \sigma_k(\hat{x}),\;
+        \partial m_k / \partial p_g \; \bigr\}_{k \in \setK,\; g \in \setG},
+\end{equation}
+where a positive margin means the criterion is met and $\sigma_k$
+carries the \emph{signature} of what set the margin: the machine, bus
+or island \texttt{uid}s and the time $t$.  ``The nadir margin is
+\SI{-0.18}{\hertz}, set by the loss of unit 1964 at $t =
+\SI{1.7}{\second}$'' is the level of answer a planner can act on;
+``unstable'' is not.
+
+\begin{figure*}[t]
+  \centering
+  \resizebox{0.9\textwidth}{!}{%
+  \begin{tikzpicture}[
+    >=={Stealth[length=3pt]},
+    box/.style={draw, rounded corners=4pt, fill=black!6,
+      font=\footnotesize, align=center, inner sep=5pt},
+    master/.style={box, fill=blue!10, minimum width=19.5cm,
+      minimum height=2.5cm},
+    slave/.style={box, fill=orange!14, minimum width=19.5cm,
+      minimum height=3.0cm},
+    flow/.style={->, thick},
+    back/.style={<-, thick},
+    lbl/.style={font=\scriptsize\itshape, text=black!60},
+  ]
+    \node[master] (M) at (0,0) {%
+      \textbf{MASTER --- \gtopt}\\[2pt]
+      investment + operation LP \quad $\cdot$ \quad
+      SDDP (long-term policy) \quad $\cdot$ \quad PCP MIP (operation)\\
+      \texttt{ac\_check} operating-point emit \quad $\cdot$ \quad
+      coherence V1--V7};
+    \node[slave] (S) at (0,-4.6) {%
+      \textbf{SLAVE --- \texttt{libgtopt\_oracle\_stability.so}
+        (\gtdyn{} engine)}\\[2pt]
+      per contingency: \texttt{acpf::solve} $\rightarrow$
+      steady-state init $\rightarrow$ DAE integration
+      (BDF $\vert$ trapezoid $\vert$ Chebyshev)\\[1pt]
+      angle spread $\cdot$ nadir $\cdot$ RoCoF $\cdot$ voltage
+      $\cdot$ CCT \quad$\Rightarrow$\quad
+      signed margins ($+$ met / $-$ violated) $+$ $\partial/\partial p$};
+    \draw[flow] ([xshift=-3.2cm]M.south) -- ([xshift=-3.2cm]S.north)
+      node[midway, left, lbl, align=right]
+      {\texttt{set\_generators} / \texttt{set\_demands} /
+       \texttt{set\_branch\_status}\\ ($\hat{x}$: $P$, $Q$, status,
+       vset, taps)\\ + contingency list};
+    \draw[back] ([xshift=3.2cm]M.south) -- ([xshift=3.2cm]S.north)
+      node[midway, right, lbl, align=left]
+      {\texttt{OracleResult}:\\ margins $< 0$, \texttt{uid}, $t$,
+       $\partial m/\partial p$,\\ shed MW};
+  \end{tikzpicture}}%
+  \caption{Master--slave decomposition.  The master proposes operating
+    points and contingency lists; the slave returns signed margins with
+    signatures and sensitivities.  The evaluation is indexed by
+    $(s,t,b,c)$, the coordinates of the master's operation problem.}
+  \label{fig:master_slave}
+\end{figure*}
+
+\subsection{Criteria and Signed Margins}
+\label{sec:criteria}
+
+Each criterion $k \in \setK$ returns a signed margin in its own unit,
+positive when the criterion is met:
+
+\begin{itemize}
+  \item \textbf{Angle spread} [rad]: the largest rotor-angle separation
+        inside an island, against a stability limit;
+  \item \textbf{Frequency nadir} [Hz]: the lowest frequency after a
+        loss-of-infeed event, against a minimum-frequency criterion;
+  \item \textbf{RoCoF} [Hz/s]: the maximum rate of change of frequency
+        over a sliding window, against an allowance;
+  \item \textbf{Voltage} [p.u.]: the lowest bus voltage within a
+        recovery-time allowance after fault clearing, against a
+        threshold;
+  \item \textbf{Critical clearing time} [s]: the CCT of the fault minus
+        its actual clearing time, by bisection on the fault-clearing
+        events.
+\end{itemize}
+
+\subsection{Rows Returned to the Master}
+\label{sec:rows}
+
+The master installs one of three row types.  A \textbf{monotone
+requirement} raises a security parameter and never lowers it again
+within the run---the \texttt{ac\_check\_calibrate} pattern the planner
+already uses for reactive reserve and fault level: raise an inertia
+requirement, tighten a security limit,
+\begin{equation}
+\label{eq:monotone}
+r \;\ge\; r_{k-1}, \qquad r \ge r^{\text{req}}(\hat{x}),
+\end{equation}
+where $r$ is the required level and $r^{\text{req}}(\hat{x})$ the level
+the evaluation at $\hat{x}$ demands.  A \textbf{local sensitivity cut}
+linearizes the violated margin at $\hat{x}$,
+\begin{equation}
+\label{eq:cut}
+m(\hat{x}) + \nabla m(\hat{x})^{\top} (x - \hat{x}) \;\ge\; 0,
+\qquad |x - \hat{x}| \;\le\; \Delta,
+\end{equation}
+guarded by a trust region of radius $\Delta$ and verified by
+re-simulation at the next iteration: a local cut is not globally valid,
+and the loop says so.  A \textbf{combinatorial no-good}
+\begin{equation}
+\label{eq:nogood}
+\sum_{g \in \text{ON}(\hat{x})} (1 - u_g)
++ \sum_{g \in \text{OFF}(\hat{x})} u_g \;\ge\; 1,
+\end{equation}
+with $u_g \in \{0,1\}$ the commitment binaries, removes a commitment
+pattern found unstable for a contingency.
+
+The master re-optimizes with the new rows; the loop repeats.
+Algorithm~\ref{alg:loop} states the iteration.  Rows are never removed;
+monotone requirements only increase.  Termination is guaranteed in a
+finite number of steps: the loop stops when an iteration finds no new
+violated margin---the last solution is dynamically certified---or when
+the iteration budget \texttt{stab\_max\_iterations} is spent, in which
+case the gap (cost-with-cuts minus cost-without) is reported per block
+so that the planner sees exactly what the stability constraints cost.
+
+\begin{algorithm}[t]
+\caption{Master--slave stability loop at one block}
+\label{alg:loop}
+\begin{algorithmic}[1]
+\STATE master solves operation problem, holds $\hat{x}$ for block $b$;
+       $i \leftarrow 0$
+\REPEAT
+  \STATE $\{m_k, \sigma_k, \partial m_k/\partial p_g\} \leftarrow
+         \mathcal{O}(\hat{x}, \setC)$
+  \FORALL{violated margins $m_k < 0$}
+    \STATE install monotone requirement \eqref{eq:monotone},
+           cut \eqref{eq:cut} within $\Delta$, or no-good
+           \eqref{eq:nogood}
+  \ENDFOR
+  \IF{no new violated margin}
+    \STATE block dynamically certified; \textbf{stop}
+  \ENDIF
+  \STATE re-optimize; verify new $\hat{x}$ by re-simulation;
+         update $\Delta$; $i \leftarrow i + 1$
+\UNTIL{$i =$ \texttt{stab\_max\_iterations}}
+\STATE report per-block stability gap
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Where the Loop Runs---and Where It Must Not}
+\label{sec:where}
+
+The full oracle loop runs at the \emph{operation level, around the PCP
+MIP forward passes}: unit commitment and dispatch are where the
+operating point is decided block by block, where the contingency set is
+meaningful, and where a violated margin can still be repaired by
+redispatch, commitment change or a monotone requirement.  This is the
+level at which the \texttt{ac\_check\_calibrate} iteration
+pattern---cheap evaluation, monotone tightening, re-solve---already
+exists in \gtopt{}.
+
+It does \emph{not} run inside the long-term SDDP.  SDDP's cuts must be
+valid everywhere~\cite{shapiro2011}, and a margin that comes from a
+time-domain simulation is a local, non-smooth object; simulation-based
+rows inside SDDP would silently corrupt the policy.  The long-term
+model keeps \textbf{aggregated filters} instead, expressed with
+elements \gtopt{} already has and fed by the same dynamic data library:
+minimum inertia per zone (\texttt{InertiaZone}), primary-reserve
+requirements coupled to inertia (\texttt{ReserveZone} with
+\texttt{inertia\_coef}), fault-level and short-circuit-ratio
+requirements (\texttt{fault\_level\_req}, \texttt{scr\_min}), and
+minimum synchronous units as user constraints.  The expensive physics
+is compressed, once, into the coefficients of those filters; the full
+oracle checks the result where checking is affordable.
+
+For the same reason, simultaneous approaches are rejected on principle:
+discretizing the DAE inside the NLP (the TSC-OPF
+route~\cite{chen2002}) is research-scale, not product-scale.  The
+planned path is the classical one---SIME-style single-machine-equivalent
+margins first~\cite{pavella2000}, sensitivity cuts second---with the
+simulator, not a surrogate, as the source of every number.
+
+\subsection{Worked Example}
+\label{sec:example}
+
+A PCP block schedules \SI{1850}{\mega\watt} of thermal generation in a
+zone whose inertia the filter passed, but the contingency ``loss of the
+largest unit'' at that point gives a nadir of \SI{48.62}{\hertz}
+against a \SI{48.8}{\hertz} criterion (margin \SI{-0.18}{\hertz}),
+with $\partial\,\text{nadir}/\partial p$ strongest
+(\SI{-0.9}{\hertz\per\pu}) on the two machines with the fastest
+governors.  The master installs a local cut on those units' $P$, a
+monotone inertia-requirement raise for the zone, and re-solves; the
+next iteration's simulation confirms the margin (now
+\SI{+0.04}{\hertz}) and the loop closes.  The planner sees, in the run
+manifest, both the constraint and its price.
+
+\subsection{The Oracle Interface as a Contract}
+\label{sec:interface}
+
+The contract between master and slave is a plain C table,
+\texttt{gtopt\_oracle\_ops} (ABI~1), owned by \gtopt{}---the host
+defines the ABI, as it does for the sparse-LU and NLP plugin
+tables---and implemented by the plugin behind one entry point,
+\texttt{gtopt\_oracle\_stability\_v1()}.  The table exposes
+\texttt{create}, \texttt{destroy}, \texttt{workspace\_bytes},
+\texttt{lookup}, \texttt{set\_generators}, \texttt{set\_demands},
+\texttt{set\_bus\_voltages}, \texttt{set\_branch\_status},
+\texttt{set\_gradient\_generators}, \texttt{initialize},
+\texttt{solve}, \texttt{snapshot} and \texttt{restore}.  The call
+order is a state machine: \texttt{create} $\rightarrow$ setters
+$\rightarrow$ \texttt{initialize} $\rightarrow$ \texttt{solve} (any
+number of times, each with its own contingency list and solve options)
+$\rightarrow$ \texttt{destroy}.  A setter invalidates the point until
+the next \texttt{initialize}; \texttt{snapshot}/\texttt{restore} give
+the master a cheap way to explore neighboring commitment patterns
+without rebuilding the environment.
+
+\texttt{create} takes a file set and splits it \textbf{by content, not
+by name}: the first \texttt{n\_network\_files} files are the network,
+the rest are dynamic data; each set is merged by \texttt{uid} under
+\gtopt's multi-file merge rules (a repeated \texttt{uid} is a fatal
+error naming both files).  A \texttt{models.json} declares itself with
+a \texttt{"format"} field and its own schema, so new model libraries
+arrive as data files beside the case, not as code releases
+(Section~\ref{sec:architecture}).  The same file set, byte for byte, is
+what \texttt{gtopt\_dyn} reads in the standalone role: one truth, two
+doors.

@@ -26,10 +26,10 @@ GUI = {"X-GTOpt-GUI": "1"}
 @pytest.fixture(scope="session")
 def base_settings() -> Settings:
     """Settings of the checkout (engine from its build, if any; an explicit
-    ``GTOPT_STAB_BIN`` names another build, e.g. an out-of-tree one)."""
+    ``GTOPT_DYN_BIN`` names another build, e.g. an out-of-tree one)."""
     env = {"STABGUI_NICE": "10"}
-    if engine := os.environ.get("GTOPT_STAB_BIN", "").strip():
-        env["GTOPT_STAB_BIN"] = engine
+    if engine := os.environ.get("GTOPT_DYN_BIN", "").strip():
+        env["GTOPT_DYN_BIN"] = engine
     return load_settings(env)
 
 
@@ -59,7 +59,7 @@ def registry(base_settings: Settings) -> SchemaRegistry:
 def engine(settings: Settings) -> Path:
     """The engine binary, or skip."""
     if settings.engine is None:
-        pytest.skip("gtopt_stab not built")
+        pytest.skip("gtopt_dyn not built")
     return settings.engine
 
 
@@ -116,5 +116,5 @@ def fixture_no_engine_fp(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         Fingerprinter,
         "missing",
-        property(lambda self: "gtopt_stab has no --fingerprint"),
+        property(lambda self: "gtopt_dyn has no --fingerprint"),
     )

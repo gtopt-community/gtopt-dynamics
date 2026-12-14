@@ -56,7 +56,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
   auto dyn = gtopt::stab::load_dynamic_files(files);
   if (dyn) {
     static const auto net = gtopt::stab::load_network_case(
-        std::string {GTOPT_STAB_CASES_DIR} + "/psd_three_bus/three_bus.json");
+        std::string {GTOPT_DYN_CASES_DIR} + "/psd_three_bus/three_bus.json");
     if (net) {
       (void)gtopt::stab::error_text(
           gtopt::stab::validate_case(*net, *dyn, {.t_end = 0.02}));

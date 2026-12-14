@@ -72,7 +72,7 @@ struct BuildOptions;
 /// What `check_case` runs beyond the structural validation.
 struct CheckOptions
 {
-  /// The load-flow / initialisation stage (default on; `gtopt_stab
+  /// The load-flow / initialisation stage (default on; `gtopt_dyn
   /// --check=structural` turns it off): load flow and device
   /// initialisation, no integration.
   bool load_flow {true};
@@ -82,7 +82,7 @@ struct CheckOptions
   double init_residual_warning {1e-9};
 };
 
-/// The verdict of `Simulation::build` (`gtopt_stab --check`): a load
+/// The verdict of `Simulation::build` (`gtopt_dyn --check`): a load
 /// error, or the side-car's structural check, is one error of rule
 /// "load.parse"; then `validate_case` with its defaults; then, when the
 /// case is valid and `opts.load_flow`, the build itself without
@@ -296,6 +296,17 @@ struct SimulationOptions
   /// display; empty: no call).
   std::function<void(double)> on_progress {};
 };
+
+/// Validates the run options before any integration: the tolerances and
+/// step bounds the solver divides by or loops on must be positive and
+/// ordered (rtol/atol/tolerances > 0, 0 < h_min <= h_max, h_init > 0,
+/// output_dt > 0, t_end > 0).  Throws std::invalid_argument naming the
+/// offending field (a NaN fails the same `!(v > 0)` test as a zero).
+/// Called at the start of `Simulation::run`, `StabilityEnv::run_one` and
+/// the CLI (`gtopt_dyn`): without it, rtol = atol = 0 makes the error
+/// weights inf (norms NaN, a spurious "step below h_min"), h_max = 0
+/// zero-length steps, output_dt = 0 one output row per step.
+void validate(const DaeOptions& dae, const SimulationOptions& sim);
 
 /// Sampled trajectory: every unknown at the output times.
 struct Trajectory

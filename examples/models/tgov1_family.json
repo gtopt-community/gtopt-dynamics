@@ -1,0 +1,91 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "tgov1",
+      "reference": "PSS/E TGOV1 (steam turbine-governor), PSS/E Model Library",
+      "target": "machine",
+      "inputs": [
+        {"id": "dw", "label": "Δω", "unit": "p.u.", "endpoint": "machine.dw"},
+        {"id": "pref", "label": "Pref", "unit": "p.u.", "endpoint": "init"}
+      ],
+      "outputs": [
+        {"id": "pm", "label": "Pm", "unit": "p.u.", "endpoint": "machine.pm"}
+      ],
+      "blocks": [
+        {"id": "sum1", "kernel": "sum", "signs": "+-"},
+        {"id": "droop", "kernel": "gain_inv", "params": {"den": "r"}},
+        {"id": "valve", "kernel": "lag", "params": {"t": "t1"},
+         "limit": "nonwindup", "lim_min": "vmin", "lim_max": "vmax",
+         "state": "x1"},
+        {"id": "turbine", "kernel": "lead_lag_inc",
+         "params": {"t1": "t2", "t2": "t3"}, "state": "x2"},
+        {"id": "damp", "kernel": "gain", "params": {"k": "dt"}},
+        {"id": "sum2", "kernel": "sum", "state": "pm", "signs": "+-"}
+      ],
+      "edges": [
+        {"from": "pref", "to": "sum1.in"},
+        {"from": "dw", "to": "sum1.in2"},
+        {"from": "sum1.out", "to": "droop.in"},
+        {"from": "droop.out", "to": "valve.in"},
+        {"from": "valve.out", "to": "turbine.in"},
+        {"from": "turbine.out", "to": "sum2.in"},
+        {"from": "dw", "to": "damp.in"},
+        {"from": "damp.out", "to": "sum2.in2"},
+        {"from": "sum2.out", "to": "pm"}
+      ],
+      "layout": {
+        "canvas": {"w": 760, "h": 300, "grid": 20},
+        "blocks": [
+          {"id": "sum1", "x": 80, "y": 60, "w": 56, "h": 44, "icon": "generic",
+           "color": "#3060c0"},
+          {"id": "droop", "x": 180, "y": 60, "w": 64, "h": 44, "icon": "governor",
+           "color": "purple", "label": "droop"},
+          {"id": "valve", "x": 290, "y": 52, "w": 72, "h": 56, "icon": "generic",
+           "color": "blue", "label": "valve"},
+          {"id": "turbine", "x": 410, "y": 52, "w": 80, "h": 56,
+           "icon": "turbine_steam", "color": "orange", "label": "turbine"},
+          {"id": "damp", "x": 180, "y": 190, "w": 64, "h": 44, "icon": "generic",
+           "color": "gray", "label": "damp"},
+          {"id": "sum2", "x": 560, "y": 120, "w": 56, "h": 44, "icon": "generic",
+           "color": "#3060c0", "label": "Σ"}
+        ],
+        "edges": [
+          {"from": "sum1.out", "to": "droop.in", "points": [{"x": 160, "y": 82}]},
+          {"from": "droop.out", "to": "valve.in", "points": [{"x": 272, "y": 82}]},
+          {"from": "valve.out", "to": "turbine.in", "points": [{"x": 392, "y": 82}]},
+          {"from": "turbine.out", "to": "sum2.in", "points": [{"x": 540, "y": 82},
+            {"x": 540, "y": 142}]},
+          {"from": "dw", "to": "damp.in", "points": [{"x": 40, "y": 212}]},
+          {"from": "damp.out", "to": "sum2.in2", "points": [{"x": 300, "y": 212},
+            {"x": 300, "y": 170}, {"x": 540, "y": 170}, {"x": 540, "y": 162}]},
+          {"from": "sum2.out", "to": "pm", "points": [{"x": 660, "y": 142}]}
+        ]
+      }
+    },
+    {
+      "model": "tgov1_andina_u1",
+      "reference": "TGOV1 retuned for the Andina U1 unit",
+      "base": "tgov1",
+      "param_overrides": {
+        "valve": {"t": 0.4},
+        "turbine": {"t1": 0.8}
+      }
+    },
+    {
+      "model": "tgov1_andina_u2",
+      "reference": "TGOV1 retuned for the Andina U2 unit",
+      "base": "tgov1",
+      "param_overrides": {
+        "droop": {"den": 0.04},
+        "damp": {"k": 0.01}
+      },
+      "layout": {
+        "blocks": [
+          {"id": "droop", "x": 180, "y": 52, "color": "red",
+           "label": "droop u2"}
+        ]
+      }
+    }
+  ]
+}

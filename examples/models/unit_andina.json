@@ -1,0 +1,318 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "machine_roe",
+      "reference": "toy machine-side interface of the composition example (not a dynamic machine model)",
+      "target": "machine",
+      "inputs": [
+        {"id": "pm", "label": "Pm", "unit": "p.u.", "endpoint": "slot.machine.pm"},
+        {"id": "efd", "label": "Efd", "unit": "p.u.", "endpoint": "slot.machine.efd"}
+      ],
+      "outputs": [
+        {"id": "vt", "label": "|Vt|", "unit": "p.u.", "endpoint": "slot.unit.vt"},
+        {"id": "dw", "label": "Δω", "unit": "p.u.", "endpoint": "slot.unit.dw"}
+      ],
+      "blocks": [
+        {"id": "dw_dyn", "kernel": "washout", "params": {"k": 1, "t": 2.0},
+         "state": "x_dw"},
+        {"id": "vt_dyn", "kernel": "lag", "params": {"k": 1, "t": 0.2},
+         "state": "x_vt"}
+      ],
+      "edges": [
+        {"from": "pm", "to": "dw_dyn.in"},
+        {"from": "dw_dyn.out", "to": "dw"},
+        {"from": "efd", "to": "vt_dyn.in"},
+        {"from": "vt_dyn.out", "to": "vt"}
+      ],
+      "layout": {
+        "canvas": {"w": 240, "h": 180, "grid": 20},
+        "blocks": [
+          {"id": "dw_dyn", "x": 40, "y": 30, "w": 72, "h": 56,
+           "icon": "machine_round", "color": "blue", "label": "Δω"},
+          {"id": "vt_dyn", "x": 40, "y": 104, "w": 72, "h": 56,
+           "icon": "machine_salient", "color": "cyan", "label": "|Vt|"}
+        ]
+      }
+    },
+    {
+      "model": "avr_roe",
+      "reference": "PSS/E SEXS-shaped ROE exciter of the composition example",
+      "target": "machine",
+      "inputs": [
+        {"id": "vt", "label": "|Vt|", "unit": "p.u.", "endpoint": "machine.vt"},
+        {"id": "vref", "label": "Vref", "unit": "p.u.", "endpoint": "init"},
+        {"id": "vs", "label": "Vs", "unit": "p.u.", "endpoint": "slot.pss.vs",
+         "optional": true}
+      ],
+      "outputs": [
+        {"id": "efd", "label": "Efd", "unit": "p.u.", "endpoint": "machine.efd"}
+      ],
+      "blocks": [
+        {"id": "sum", "kernel": "sum", "signs": "+-+"},
+        {"id": "leadlag", "kernel": "lead_lag",
+         "params": {"t2": "tb", "ratio": "ta_tb"}, "state": "x1"},
+        {"id": "exc", "kernel": "lag", "params": {"k": "k", "t": "te"},
+         "limit": "nonwindup", "lim_min": "emin", "lim_max": "emax",
+         "state": "efd"}
+      ],
+      "edges": [
+        {"from": "vref", "to": "sum.in"},
+        {"from": "vt", "to": "sum.in2"},
+        {"from": "vs", "to": "sum.in3"},
+        {"from": "sum.out", "to": "leadlag.in"},
+        {"from": "leadlag.out", "to": "exc.in"},
+        {"from": "exc.out", "to": "efd"}
+      ],
+      "layout": {
+        "canvas": {"w": 400, "h": 200, "grid": 20},
+        "blocks": [
+          {"id": "sum", "x": 40, "y": 70, "w": 56, "h": 48, "icon": "generic",
+           "color": "#3060c0", "label": "Σ"},
+          {"id": "leadlag", "x": 150, "y": 70, "w": 72, "h": 48,
+           "icon": "generic", "color": "gray", "label": "lead-lag"},
+          {"id": "exc", "x": 280, "y": 60, "w": 80, "h": 64, "icon": "exciter",
+           "color": "green", "label": "ROE"}
+        ],
+        "edges": [
+          {"from": "sum.out", "to": "leadlag.in",
+           "points": [{"x": 118, "y": 94}]},
+          {"from": "leadlag.out", "to": "exc.in",
+           "points": [{"x": 262, "y": 94}]}
+        ]
+      }
+    },
+    {
+      "model": "gov_tgov",
+      "reference": "PSS/E TGOV1-shaped governor of the composition example",
+      "target": "machine",
+      "inputs": [
+        {"id": "dw", "label": "Δω", "unit": "p.u.", "endpoint": "machine.dw"},
+        {"id": "pref", "label": "Pref", "unit": "p.u.", "endpoint": "init"}
+      ],
+      "outputs": [
+        {"id": "pm", "label": "Pm", "unit": "p.u.", "endpoint": "machine.pm"}
+      ],
+      "blocks": [
+        {"id": "sum1", "kernel": "sum", "signs": "+-"},
+        {"id": "droop", "kernel": "gain_inv", "params": {"den": "r"}},
+        {"id": "valve", "kernel": "lag", "params": {"t": "t1"},
+         "limit": "nonwindup", "lim_min": "vmin", "lim_max": "vmax",
+         "state": "x1"},
+        {"id": "turbine", "kernel": "lead_lag_inc",
+         "params": {"t1": "t2", "t2": "t3"}, "state": "x2"},
+        {"id": "damp", "kernel": "gain", "params": {"k": "dt"}},
+        {"id": "sum2", "kernel": "sum", "signs": "+-", "state": "pm"}
+      ],
+      "edges": [
+        {"from": "pref", "to": "sum1.in"},
+        {"from": "dw", "to": "sum1.in2"},
+        {"from": "sum1.out", "to": "droop.in"},
+        {"from": "droop.out", "to": "valve.in"},
+        {"from": "valve.out", "to": "turbine.in"},
+        {"from": "turbine.out", "to": "sum2.in"},
+        {"from": "dw", "to": "damp.in"},
+        {"from": "damp.out", "to": "sum2.in2"},
+        {"from": "sum2.out", "to": "pm"}
+      ],
+      "layout": {
+        "canvas": {"w": 460, "h": 260, "grid": 20},
+        "blocks": [
+          {"id": "sum1", "x": 40, "y": 50, "w": 56, "h": 44, "icon": "generic",
+           "color": "#3060c0", "label": "Σ"},
+          {"id": "droop", "x": 130, "y": 50, "w": 64, "h": 44,
+           "icon": "governor", "color": "purple", "label": "droop"},
+          {"id": "valve", "x": 230, "y": 42, "w": 72, "h": 56,
+           "icon": "generic", "color": "blue", "label": "valve"},
+          {"id": "turbine", "x": 340, "y": 42, "w": 80, "h": 56,
+           "icon": "turbine_steam", "color": "orange", "label": "turbine"},
+          {"id": "damp", "x": 130, "y": 170, "w": 64, "h": 44,
+           "icon": "generic", "color": "gray", "label": "damp"},
+          {"id": "sum2", "x": 290, "y": 150, "w": 56, "h": 44,
+           "icon": "generic", "color": "#3060c0", "label": "Σ"}
+        ],
+        "edges": [
+          {"from": "turbine.out", "to": "sum2.in",
+           "points": [{"x": 280, "y": 70}, {"x": 280, "y": 172}]},
+          {"from": "damp.out", "to": "sum2.in2",
+           "points": [{"x": 222, "y": 192}, {"x": 268, "y": 192}]}
+        ]
+      }
+    },
+    {
+      "model": "gen_roe_gov",
+      "reference": "flat library unit controller (ROE exciter + TGOV1 governor), pre-composition style",
+      "target": "machine",
+      "inputs": [
+        {"id": "dw", "label": "Δω", "unit": "p.u.", "endpoint": "machine.dw"},
+        {"id": "pref", "label": "Pref", "unit": "p.u.", "endpoint": "init"},
+        {"id": "vt", "label": "|Vt|", "unit": "p.u.", "endpoint": "machine.vt"},
+        {"id": "vref", "label": "Vref", "unit": "p.u.", "endpoint": "init"},
+        {"id": "vs", "label": "Vs", "unit": "p.u.", "endpoint": "slot.pss.vs",
+         "optional": true}
+      ],
+      "outputs": [
+        {"id": "pm", "label": "Pm", "unit": "p.u.", "endpoint": "machine.pm"},
+        {"id": "efd", "label": "Efd", "unit": "p.u.", "endpoint": "machine.efd"}
+      ],
+      "blocks": [
+        {"id": "gsum1", "kernel": "sum", "signs": "+-"},
+        {"id": "gdroop", "kernel": "gain_inv", "params": {"den": "r"}},
+        {"id": "gvalve", "kernel": "lag", "params": {"t": "t1"},
+         "limit": "nonwindup", "lim_min": "vmin", "lim_max": "vmax",
+         "state": "x1"},
+        {"id": "gturbine", "kernel": "lead_lag_inc",
+         "params": {"t1": "t2", "t2": "t3"}, "state": "x2"},
+        {"id": "gsum2", "kernel": "sum", "signs": "+-", "state": "pm"},
+        {"id": "asum", "kernel": "sum", "signs": "+-+"},
+        {"id": "aleadlag", "kernel": "lead_lag",
+         "params": {"t2": "tb", "ratio": "ta_tb"}, "state": "x_lead"},
+        {"id": "aexc", "kernel": "lag", "params": {"k": "k", "t": "te"},
+         "limit": "nonwindup", "lim_min": "emin", "lim_max": "emax",
+         "state": "efd"}
+      ],
+      "edges": [
+        {"from": "pref", "to": "gsum1.in"},
+        {"from": "dw", "to": "gsum1.in2"},
+        {"from": "gsum1.out", "to": "gdroop.in"},
+        {"from": "gdroop.out", "to": "gvalve.in"},
+        {"from": "gvalve.out", "to": "gturbine.in"},
+        {"from": "gturbine.out", "to": "gsum2.in"},
+        {"from": "dw", "to": "gsum2.in2"},
+        {"from": "gsum2.out", "to": "pm"},
+        {"from": "vref", "to": "asum.in"},
+        {"from": "vt", "to": "asum.in2"},
+        {"from": "vs", "to": "asum.in3"},
+        {"from": "asum.out", "to": "aleadlag.in"},
+        {"from": "aleadlag.out", "to": "aexc.in"},
+        {"from": "aexc.out", "to": "efd"}
+      ],
+      "layout": {
+        "canvas": {"w": 780, "h": 480, "grid": 20},
+        "blocks": [
+          {"id": "gsum1", "x": 60, "y": 60, "w": 56, "h": 44,
+           "icon": "generic", "color": "#3060c0", "label": "Σ"},
+          {"id": "gdroop", "x": 160, "y": 60, "w": 64, "h": 44,
+           "icon": "governor", "color": "purple", "label": "droop"},
+          {"id": "gvalve", "x": 260, "y": 52, "w": 72, "h": 56,
+           "icon": "generic", "color": "blue", "label": "valve"},
+          {"id": "gturbine", "x": 370, "y": 52, "w": 80, "h": 56,
+           "icon": "turbine_steam", "color": "orange", "label": "turbine"},
+          {"id": "gsum2", "x": 500, "y": 60, "w": 56, "h": 44,
+           "icon": "generic", "color": "#3060c0", "label": "Σ"},
+          {"id": "asum", "x": 60, "y": 280, "w": 56, "h": 44,
+           "icon": "generic", "color": "#3060c0", "label": "Σ"},
+          {"id": "aleadlag", "x": 170, "y": 280, "w": 72, "h": 44,
+           "icon": "generic", "color": "gray", "label": "lead-lag"},
+          {"id": "aexc", "x": 300, "y": 270, "w": 80, "h": 64,
+           "icon": "exciter", "color": "green", "label": "ROE"}
+        ],
+        "edges": [
+          {"from": "gturbine.out", "to": "gsum2.in",
+           "points": [{"x": 480, "y": 80}, {"x": 480, "y": 82}]},
+          {"from": "asum.out", "to": "aleadlag.in",
+           "points": [{"x": 138, "y": 302}]},
+          {"from": "aleadlag.out", "to": "aexc.in",
+           "points": [{"x": 282, "y": 302}]}
+        ]
+      }
+    },
+    {
+      "model": "gen_roe_gov_andina",
+      "reference": "gen_roe_gov extended for the Andina units: retuned valve/turbine plus an added PSS (washout + gain) on Δω, exposed as the vstab output",
+      "base": "gen_roe_gov",
+      "param_overrides": {
+        "gvalve": {"t": 0.4},
+        "gturbine": {"t1": 0.8}
+      },
+      "blocks": [
+        {"id": "pss_w", "kernel": "washout", "params": {"k": 1, "t": 1.5},
+         "state": "x_pss"},
+        {"id": "pss_g", "kernel": "gain", "params": {"k": 0.08}}
+      ],
+      "outputs": [
+        {"id": "vstab", "label": "Vstab", "unit": "p.u.",
+         "endpoint": "slot.pss.vs"}
+      ],
+      "edges": [
+        {"from": "dw", "to": "pss_w.in"},
+        {"from": "pss_w.out", "to": "pss_g.in"},
+        {"from": "pss_g.out", "to": "vstab"}
+      ],
+      "layout": {
+        "blocks": [
+          {"id": "gvalve", "color": "red", "label": "valve u1"},
+          {"id": "pss_w", "x": 480, "y": 270, "w": 72, "h": 56,
+           "icon": "pss", "color": "magenta", "label": "pss washout"},
+          {"id": "pss_g", "x": 600, "y": 270, "w": 64, "h": 44,
+           "icon": "generic", "color": "magenta", "label": "pss gain"}
+        ],
+        "edges": [
+          {"from": "pss_g.out", "to": "vstab",
+           "points": [{"x": 700, "y": 292}]}
+        ]
+      }
+    },
+    {
+      "model": "unit_andina",
+      "reference": "Andina unit controller composed from the machine/avr/gov submodels (the composition equivalent of gen_roe_gov)",
+      "target": "machine",
+      "inputs": [
+        {"id": "pref", "label": "Pref", "unit": "p.u.", "endpoint": "init"},
+        {"id": "vref", "label": "Vref", "unit": "p.u.", "endpoint": "init"},
+        {"id": "vs", "label": "Vs", "unit": "p.u.", "endpoint": "slot.pss.vs",
+         "optional": true}
+      ],
+      "outputs": [
+        {"id": "pm", "label": "Pm", "unit": "p.u.", "endpoint": "machine.pm"},
+        {"id": "efd", "label": "Efd", "unit": "p.u.", "endpoint": "machine.efd"}
+      ],
+      "instances": [
+        {"id": "gov1", "model": "gov_tgov",
+         "params": {"droop": {"den": 0.035}}},
+        {"id": "mach1", "model": "machine_roe"},
+        {"id": "avr1", "model": "avr_roe",
+         "params": {"exc": {"k": 55.0, "t": 0.4}}}
+      ],
+      "edges": [
+        {"from": "pref", "to": "gov1.pref"},
+        {"from": "gov1.pm", "to": "mach1.pm"},
+        {"from": "mach1.dw", "to": "gov1.dw"},
+        {"from": "vref", "to": "avr1.vref"},
+        {"from": "vs", "to": "avr1.vs"},
+        {"from": "mach1.vt", "to": "avr1.vt"},
+        {"from": "avr1.efd", "to": "mach1.efd"},
+        {"from": "avr1.efd", "to": "efd"},
+        {"from": "gov1.pm", "to": "pm"}
+      ],
+      "layout": {
+        "canvas": {"w": 980, "h": 560, "grid": 20},
+        "blocks": [
+          {"id": "gov1", "x": 60, "y": 60, "w": 460, "h": 260,
+           "icon": "turbine_steam", "color": "orange", "label": "governor"},
+          {"id": "mach1", "x": 640, "y": 60, "w": 240, "h": 180,
+           "icon": "machine_round", "color": "blue", "label": "machine"},
+          {"id": "avr1", "x": 400, "y": 330, "w": 400, "h": 200,
+           "icon": "exciter", "color": "green", "label": "ROE avr"}
+        ],
+        "edges": [
+          {"from": "gov1.pm", "to": "mach1.pm",
+           "points": [{"x": 560, "y": 190}]},
+          {"from": "mach1.dw", "to": "gov1.dw",
+           "points": [{"x": 620, "y": 140}, {"x": 620, "y": 100},
+                      {"x": 540, "y": 100}]},
+          {"from": "mach1.vt", "to": "avr1.vt",
+           "points": [{"x": 900, "y": 240}, {"x": 900, "y": 430},
+                      {"x": 820, "y": 430}]},
+          {"from": "avr1.efd", "to": "mach1.efd",
+           "points": [{"x": 380, "y": 430}, {"x": 380, "y": 150},
+                      {"x": 620, "y": 150}]},
+          {"from": "avr1.efd", "to": "efd",
+           "points": [{"x": 820, "y": 510}, {"x": 940, "y": 510}]},
+          {"from": "gov1.pm", "to": "pm",
+           "points": [{"x": 540, "y": 230}, {"x": 940, "y": 230}]}
+        ]
+      }
+    }
+  ]
+}

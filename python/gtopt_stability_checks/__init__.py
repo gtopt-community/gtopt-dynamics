@@ -2,7 +2,7 @@
 """Tier-2 checks of gtopt-dynamics cases and runs.
 
 ``gtopt_stability_check_input`` runs the engine's tier-1 validation
-(``gtopt_stab --check``, its JSON kept unchanged) and adds the Python-only
+(``gtopt_dyn --check``, its JSON kept unchanged) and adds the Python-only
 input checks; ``gtopt_stability_check_output`` checks a finished run
 (trajectory, ``--report``, ``--protection-out``) against physical checks
 and the acceptance criteria of a profile.  Both are built on

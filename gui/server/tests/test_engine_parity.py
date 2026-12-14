@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
-"""Same verdict as the engine: the GUI's merge vs ``gtopt_stab --check``.
+"""Same verdict as the engine: the GUI's merge vs ``gtopt_dyn --check``.
 
 The GUI merges a multi-file case itself (layers.py).  The engine loads
 the same files the way gtopt does (arrays concatenated; only identical
@@ -31,10 +31,10 @@ from stabgui.workspace import NETWORK_FILE, WorkspaceStore
 def fixture_checker(settings: Settings) -> EngineInputChecker:
     """The engine's checker, or skip when the build has no ``--check``."""
     if settings.engine is None:
-        pytest.skip("gtopt_stab not built")
+        pytest.skip("gtopt_dyn not built")
     c = EngineInputChecker(settings.engine)
     if not c.available:
-        pytest.skip("gtopt_stab has no --check (older build)")
+        pytest.skip("gtopt_dyn has no --check (older build)")
     return c
 
 
@@ -155,7 +155,7 @@ def test_engine_finds_what_the_schema_misses(
     issues = checker.check(m.network, dyn).issues
     hit = [i for i in issues if i.element == "sixth_array" and i.severity == "error"]
     assert hit and hit[0].path.startswith("sixth_array/0")
-    assert "(gtopt_stab)" in hit[0].message
+    assert "(gtopt_dyn)" in hit[0].message
 
 
 def test_load_error_and_bad_report() -> None:
@@ -212,7 +212,7 @@ def test_missing_engine_reports(tmp_path: Path) -> None:
     c = EngineInputChecker(tmp_path / "nope")
     assert not c.available
     report = c.check({}, {})
-    assert "gtopt_stab --check failed" in report.issues[0].message
+    assert "gtopt_dyn --check failed" in report.issues[0].message
 
 
 def _fingerprint_engine(settings: Settings, flag: str) -> Path:
@@ -224,7 +224,7 @@ def _fingerprint_engine(settings: Settings, flag: str) -> Path:
     env = os.environ.get("STABGUI_ENGINE_BIN")
     engine = Path(env) if env else settings.engine
     if engine is None or not engine.is_file():
-        pytest.skip("no gtopt_stab (set STABGUI_ENGINE_BIN)")
+        pytest.skip("no gtopt_dyn (set STABGUI_ENGINE_BIN)")
     usage = subprocess.run(
         [str(engine), "--help"], capture_output=True, text=True, check=False
     )
@@ -248,7 +248,7 @@ def _engine_json(engine: Path, *args: str) -> Any:
 def test_fingerprint_equals_the_engines(settings: Settings) -> None:
     """The case fingerprint the GUI shows is the engine's on the case's own
     network file, for every shipped case (the GUI's effective document
-    reaches the engine unchanged): ``gtopt_stab --case NET --fingerprint``
+    reaches the engine unchanged): ``gtopt_dyn --case NET --fingerprint``
     prints ``{"algorithm": "gtopt-network-v1", "network": "<hex>"}``."""
     engine = _fingerprint_engine(settings, "--case")
     store = WorkspaceStore(settings.workdir, settings.libraries, settings.roots)

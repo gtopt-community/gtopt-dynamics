@@ -34,7 +34,7 @@
  * (gtopt/validation/check_registry.hpp) and run by gtopt's `run_checks`;
  * findings are gtopt `Diagnostic`s (family = the registry name, rule,
  * element_class = the array, uid, name, field, value), so the reports
- * (`validation_result_to_json`, `gtopt_stab --check`) are gtopt's.
+ * (`validation_result_to_json`, `gtopt_dyn --check`) are gtopt's.
  */
 
 #pragma once

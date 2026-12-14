@@ -43,9 +43,11 @@
 #include <cmath>
 #include <cstdint>
 #include <expected>
+#include <format>
 #include <functional>
 #include <limits>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -185,9 +187,30 @@ void finish_compile(std::span<const EdgeDecl> edges, CompiledGraph& cg);
 
 /// Bind a declaration to one record of its parameter struct
 /// (std::invalid_argument: a select value that is not a choice).
+///
+/// The compilation below resolves blocks, parameters and ports by name
+/// and used to assume `graph_ok(g)` had run (audit C++ 2026-12-11, P1):
+/// with a declaration built at runtime (models.json) that is no longer a
+/// static_assert's job, and the misses indexed past the arrays (block
+/// `-1`, port `-1`, parameter `-1`: UB).  The public entry re-runs
+/// `visit_graph_problems` and throws with every problem instead.  The
+/// check is build-time work (once per record at case build); the shipped
+/// declarations still carry their `static_assert(graph_ok(...))`.
 template<class P>
 [[nodiscard]] CompiledGraph compile_graph(const GraphDecl<P>& g, const P& p)
 {
+  std::vector<std::string> problems;
+  visit_graph_problems(
+      g,
+      [&problems](std::string_view what, std::string_view where)
+      { problems.push_back(std::format("{}: {}", where, what)); });
+  if (!problems.empty()) {
+    std::string msg = std::format("model '{}': invalid block graph", g.model);
+    for (const auto& problem : problems) {
+      msg += std::format("\n  {}", problem);
+    }
+    throw std::invalid_argument(msg);
+  }
   CompiledGraph cg {
       .model = g.model,
       .inputs = g.inputs,

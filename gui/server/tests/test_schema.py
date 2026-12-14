@@ -58,12 +58,12 @@ def test_engine_registry_matches_committed(
 ) -> None:
     """The schema-sync check on the Python side (needs the engine)."""
     if base_settings.engine is None:
-        pytest.skip("gtopt_stab not built")
+        pytest.skip("gtopt_dyn not built")
     live = load_registry(base_settings.engine, base_settings.schema_file)
     assert live.source.startswith("engine:")
     assert live.model_dump(exclude={"source"}) == registry.model_dump(
         exclude={"source"}
-    ), "schema/registry.json is stale: gtopt_stab --dump-schema > it"
+    ), "schema/registry.json is stale: gtopt_dyn --dump-schema > it"
 
 
 def test_load_registry_falls_back(tmp_path: Path, base_settings: Settings) -> None:

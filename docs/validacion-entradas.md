@@ -45,7 +45,7 @@ corren siempre, también dentro de `Simulation::build`.
 Además, un caso que no se puede leer produce un único error de la
 familia `load`, regla `load.parse`, con el mensaje del parser.
 
-Etapa de flujo de carga e inicialización (`gtopt_stab --check`, por
+Etapa de flujo de carga e inicialización (`gtopt_dyn --check`, por
 defecto; `--check=structural` la omite; `CheckOptions::load_flow`): si
 la validación estructural no tiene errores, se construye la simulación
 sin integrar (flujo de carga de acpf, un slack por isla, e
@@ -81,7 +81,7 @@ Severidad:
 ## 3. Línea de comandos
 
 ```bash
-gtopt_stab --check --case caso.net.json --dyn caso.dyn.json
+gtopt_dyn --check --case caso.net.json --dyn caso.dyn.json
 ```
 
 Valida sin simular, escribe el reporte JSON de gtopt en la salida
@@ -133,13 +133,13 @@ python/.venv/bin/gtopt_stability_check_output --trajectory t.csv \
   --report r.json --protection-out prot/ [--profile cen --t-event 1 --t-clear 1.1]
 ```
 
-- **Motor cerrado por defecto** (gtopt #798): `GTOPT_STAB_BIN` o un
-  build de este checkout (`build*/standalone/gtopt_stab`); el `PATH`
+- **Motor cerrado por defecto** (gtopt #798): `GTOPT_DYN_BIN` o un
+  build de este checkout (`build*/standalone/gtopt_dyn`); el `PATH`
   solo con `GTOPT_ALLOW_PATH_TOOLS=1`, con advertencia (el mismo
   resolvedor de `gtopt_shared.gtopt_binary`). `gtopt_shared` y
   `gtopt_check_fingerprint` se instalan desde el checkout de gtopt del
   build, nunca desde PyPI.
-- **Entrada**: el nivel 1 es `gtopt_stab --check` y su JSON va sin
+- **Entrada**: el nivel 1 es `gtopt_dyn --check` y su JSON va sin
   cambios bajo `tier1`. Revisiones de nivel 2: `param_bands` (datos de
   máquina fuera de las bandas típicas; solo advertencias),
   `unit_rating` (P programada [MW] sobre `mbase` [MVA]) y `fingerprint`

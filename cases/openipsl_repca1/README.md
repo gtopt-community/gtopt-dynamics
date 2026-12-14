@@ -39,7 +39,7 @@ of GEN1 (`bus.f`, `tf_meter` = 0.02 s).
 python make_cases.py
 OPENIPSL=<checkout> WORK=<scratch> reference/run_openmodelica.sh
 python reference/select_columns.py <WORK> reference
-gtopt_stab --case openipsl_repca1.json --dyn PVPlantV.dyn.json \
+gtopt_dyn --case openipsl_repca1.json --dyn PVPlantV.dyn.json \
   --t-end 5 --dt 0.001 --out out.csv
 ```
 

@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" font-family="sans-serif" font-size="11">
+<defs>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker>
+</defs>
+<style>
+.glyph{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.glyph-thick{fill:none;stroke:currentColor;stroke-width:9}
+.glyph-fill{fill:currentColor;stroke:none}
+.glyph-label{fill:currentColor;stroke:none;font-size:30px;font-weight:bold;text-anchor:middle}
+.wire{fill:none;stroke:#333;stroke-width:1.6}
+</style>
+<text x="24" y="28" font-size="15" font-weight="bold">unit_andina</text>
+<text x="24" y="44" fill="#666">Andina unit controller composed from the machine/avr/gov submodels (the composition equivalent of gen_roe_gov)</text>
+<path class="wire" d="M31 221 L65.5 221 L65.5 132 L100 132" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M406 232 L560 190 L680 118" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M752 118 L620 140 L620 100 L540 100 L100 132" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M752 118 L620 140 L620 100 L540 100 L190 252" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 297 L235.5 297 L235.5 424 L440 424" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 373 L235.5 373 L235.5 424 L440 424" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M752 192 L900 240 L900 430 L820 430 L440 424" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M760 422 L380 430 L380 150 L620 150 L680 192" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M760 422 L820 510 L940 510 L949 335" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M406 232 L540 230 L940 230 L949 259" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M156 132 L190 132" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M254 132 L272 132 L272 130 L290 130" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M362 130 L400 130" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M480 130 L340 130 L340 232 L350 232" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M254 252 L282 252 L328 252 L350 232" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M496 424 L518 424 L550 424" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M622 424 L662 424 L680 422" marker-end="url(#arrowhead)"/>
+<g transform="translate(400 330)">
+<rect width="400" height="200" rx="8" fill="none" stroke="#2ca02c" stroke-width="1.4" stroke-dasharray="6 3"/>
+<text x="12" y="16" font-weight="bold" fill="#222">ROE avr</text>
+<text x="12" y="30" fill="#666">avr_roe</text>
+</g>
+<g transform="translate(60 60)">
+<rect width="460" height="260" rx="8" fill="none" stroke="#ff7f0e" stroke-width="1.4" stroke-dasharray="6 3"/>
+<text x="12" y="16" font-weight="bold" fill="#222">governor</text>
+<text x="12" y="30" fill="#666">gov_tgov</text>
+</g>
+<g transform="translate(640 60)">
+<rect width="240" height="180" rx="8" fill="none" stroke="#1f77b4" stroke-width="1.4" stroke-dasharray="6 3"/>
+<text x="12" y="16" font-weight="bold" fill="#222">machine</text>
+<text x="12" y="30" fill="#666">machine_roe</text>
+</g>
+<g transform="translate(100 110)">
+<rect width="56" height="44" rx="6" fill="#fff" stroke="#3060c0" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#3060c0" transform="translate(12 4) scale(0.32)"><rect x="18" y="18" width="64" height="64" rx="10"/><text x="50" y="60" class="glyph-label">?</text></g>
+<text x="28" y="39" text-anchor="middle" fill="#222">Σ</text>
+</g>
+<g transform="translate(190 110)">
+<rect width="64" height="44" rx="6" fill="#fff" stroke="#9467bd" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#9467bd" transform="translate(16 4) scale(0.32)"><circle cx="50" cy="50" r="36"/><text x="50" y="58" class="glyph-label">R%</text></g>
+<text x="32" y="39" text-anchor="middle" fill="#222">droop</text>
+</g>
+<g transform="translate(290 102)">
+<rect width="72" height="56" rx="6" fill="#fff" stroke="#1f77b4" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#1f77b4" transform="translate(14 4) scale(0.44)"><rect x="18" y="18" width="64" height="64" rx="10"/><text x="50" y="60" class="glyph-label">?</text></g>
+<text x="36" y="51" text-anchor="middle" fill="#222">valve</text>
+</g>
+<g transform="translate(400 102)">
+<rect width="80" height="56" rx="6" fill="#fff" stroke="#ff7f0e" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#ff7f0e" transform="translate(18 4) scale(0.44)"><path d="M14 30 L74 42 L74 58 L14 70 Z"/><line x1="74" y1="50" x2="90" y2="50"/><line x1="24" y1="42" x2="62" y2="49"/><line x1="24" y1="58" x2="62" y2="51"/></g>
+<text x="40" y="51" text-anchor="middle" fill="#222">turbine</text>
+</g>
+<g transform="translate(190 230)">
+<rect width="64" height="44" rx="6" fill="#fff" stroke="#7f7f7f" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#7f7f7f" transform="translate(16 4) scale(0.32)"><rect x="18" y="18" width="64" height="64" rx="10"/><text x="50" y="60" class="glyph-label">?</text></g>
+<text x="32" y="39" text-anchor="middle" fill="#222">damp</text>
+</g>
+<g transform="translate(350 210)">
+<rect width="56" height="44" rx="6" fill="#fff" stroke="#3060c0" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#3060c0" transform="translate(12 4) scale(0.32)"><rect x="18" y="18" width="64" height="64" rx="10"/><text x="50" y="60" class="glyph-label">?</text></g>
+<text x="28" y="39" text-anchor="middle" fill="#222">Σ</text>
+</g>
+<g transform="translate(680 90)">
+<rect width="72" height="56" rx="6" fill="#fff" stroke="#1f77b4" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#1f77b4" transform="translate(14 4) scale(0.44)"><circle cx="50" cy="50" r="36"/><text x="50" y="58" class="glyph-label">M</text></g>
+<text x="36" y="51" text-anchor="middle" fill="#222">Δω</text>
+</g>
+<g transform="translate(680 164)">
+<rect width="72" height="56" rx="6" fill="#fff" stroke="#17becf" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#17becf" transform="translate(14 4) scale(0.44)"><circle cx="50" cy="50" r="36"/><line x1="50" y1="8" x2="50" y2="22"/><line x1="50" y1="78" x2="50" y2="92"/><line x1="8" y1="50" x2="22" y2="50"/><line x1="78" y1="50" x2="92" y2="50"/><text x="50" y="58" class="glyph-label">M</text></g>
+<text x="36" y="51" text-anchor="middle" fill="#222">|Vt|</text>
+</g>
+<g transform="translate(440 400)">
+<rect width="56" height="48" rx="6" fill="#fff" stroke="#3060c0" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#3060c0" transform="translate(10 4) scale(0.36)"><rect x="18" y="18" width="64" height="64" rx="10"/><text x="50" y="60" class="glyph-label">?</text></g>
+<text x="28" y="43" text-anchor="middle" fill="#222">Σ</text>
+</g>
+<g transform="translate(550 400)">
+<rect width="72" height="48" rx="6" fill="#fff" stroke="#7f7f7f" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#7f7f7f" transform="translate(18 4) scale(0.36)"><rect x="18" y="18" width="64" height="64" rx="10"/><text x="50" y="60" class="glyph-label">?</text></g>
+<text x="36" y="43" text-anchor="middle" fill="#222">lead-lag</text>
+</g>
+<g transform="translate(680 390)">
+<rect width="80" height="64" rx="6" fill="#fff" stroke="#2ca02c" stroke-width="1.8"/>
+<g class="glyph" fill="none" stroke="currentColor" color="#2ca02c" transform="translate(14 4) scale(0.52)"><rect x="16" y="28" width="68" height="44"/><text x="50" y="57" class="glyph-label">E</text></g>
+<text x="40" y="59" text-anchor="middle" fill="#222">ROE</text>
+</g>
+<circle cx="24" cy="221" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="210" text-anchor="middle" fill="#222">Pref</text>
+<circle cx="24" cy="297" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="286" text-anchor="middle" fill="#222">Vref</text>
+<circle cx="24" cy="373" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="362" text-anchor="middle" fill="#222">Vs</text>
+<circle cx="956" cy="259" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="956" y="248" text-anchor="middle" fill="#222">Pm</text>
+<circle cx="956" cy="335" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="956" y="324" text-anchor="middle" fill="#222">Efd</text>
+</svg>

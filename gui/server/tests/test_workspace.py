@@ -37,11 +37,11 @@ def _zip(members: dict[str, bytes]) -> bytes:
 
 
 def test_settings_from_env(tmp_path: Path) -> None:
-    fake = tmp_path / "gtopt_stab"
+    fake = tmp_path / "gtopt_dyn"
     fake.write_text("")
     s = load_settings(
         {
-            "GTOPT_STAB_BIN": str(fake),
+            "GTOPT_DYN_BIN": str(fake),
             "STABGUI_WORKDIR": str(tmp_path / "w"),
             "STABGUI_ROOTS": str(tmp_path / "extra"),
             "STABGUI_PORT": "9999",
@@ -53,16 +53,16 @@ def test_settings_from_env(tmp_path: Path) -> None:
     assert (tmp_path / "extra").resolve() in s.roots
     assert s.allowed_hosts == frozenset({"gui.lan", "other"})
     assert s.cases_root.name == "cases"
-    assert find_engine(tmp_path, {"GTOPT_STAB_BIN": str(tmp_path / "missing")}) is None
+    assert find_engine(tmp_path, {"GTOPT_DYN_BIN": str(tmp_path / "missing")}) is None
     # the install prefix (~/opt/gtopt-stability by default), after the build
     pre = {"GTOPT_STABILITY_PREFIX": str(tmp_path / "opt")}
     assert find_engine(tmp_path, pre) is None
     (tmp_path / "opt" / "bin").mkdir(parents=True)
-    installed = tmp_path / "opt" / "bin" / "gtopt_stab"
+    installed = tmp_path / "opt" / "bin" / "gtopt_dyn"
     installed.write_text("")
     assert find_engine(tmp_path, pre) == installed
     (tmp_path / "build-x" / "standalone").mkdir(parents=True)
-    built = tmp_path / "build-x" / "standalone" / "gtopt_stab"
+    built = tmp_path / "build-x" / "standalone" / "gtopt_dyn"
     built.write_text("")
     assert find_engine(tmp_path, pre) == built
     assert is_within(tmp_path / "a" / ".." / "extra", (tmp_path.resolve(),))

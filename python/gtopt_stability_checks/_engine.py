@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
-"""Where the ``gtopt_stab`` engine comes from (closed by default).
+"""Where the ``gtopt_dyn`` engine comes from (closed by default).
 
-``GTOPT_STAB_BIN`` when set, else a build of this checkout
-(``build*/standalone/gtopt_stab``).  ``PATH`` is searched only with
+``GTOPT_DYN_BIN`` when set, else a build of this checkout
+(``build*/standalone/gtopt_dyn``).  ``PATH`` is searched only with
 gtopt's opt-in (``GTOPT_ALLOW_PATH_TOOLS=1``, gtopt #798), with a
 warning, through ``gtopt_shared.gtopt_binary``.
 """
@@ -17,8 +17,8 @@ from pathlib import Path
 
 from gtopt_shared import gtopt_binary
 
-ENGINE_NAME = "gtopt_stab"
-ENGINE_ENV = "GTOPT_STAB_BIN"
+ENGINE_NAME = "gtopt_dyn"
+ENGINE_ENV = "GTOPT_DYN_BIN"
 #: Checkout root of gtopt-dynamics (python/gtopt_stability_checks/..).
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
