@@ -28,6 +28,22 @@ It serves two roles:
    the optimization loop. Design: [`docs/stability-env.md`](docs/stability-env.md);
    product paper: [`docs/whitepaper-oracle.md`](docs/whitepaper-oracle.md).
 
+<p align="center">
+  <img src="docs/figures/ieee9_classical_swing.png" width="720"
+       alt="Rotor angles of the IEEE 9-bus system after a cleared fault, BDF and trapezoidal">
+</p>
+
+*The textbook IEEE 9-bus (WSCC) system with classical machines (P. M.
+Anderson and A. A. Fouad, Power System Control and Stability, 2nd ed.,
+Example 2.6; also in Sauer & Pai): a three-phase fault at bus 7 at
+t = 1 s, cleared after 83 ms by opening line 5–7.  Rotor angles of G2
+and G3 relative to G1, from `gtopt_dyn` with the variable-order BDF
+(lines) and the fixed-step trapezoidal integrator (markers).  The BDF
+trajectory matches an independent Kron-reduction + RK4 reference to
+6·10⁻⁵ rad ([validation](docs/validacion-dae.md)).  Case:
+[`cases/ieee9_classical`](cases/ieee9_classical/); figure script:
+[`docs/figures/plot_ieee9_swing.py`](docs/figures/plot_ieee9_swing.py).*
+
 ## Capabilities
 
 - **RMS time-domain simulation** — DAE core with analytic Jacobians
