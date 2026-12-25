@@ -47,8 +47,8 @@ Drawn from the library file: the topology is the model's blocks and edges, the t
 | `a2` | A_2 | s | 0 | yes | filter: A2 |
 | `a3` | A_3 | s | 0 | yes | filter denominator 1 + A3 s + A4 s²: A3 |
 | `a4` | A_4 | s | 0 | yes | filter: A4 |
-| `a5` | A_5 | s | 0 | yes | filter numerator 1 + A5 s + A6 s²: A5 |
-| `a6` | A_6 | s | 0 | yes | filter: A6 |
+| `a5` | A_5 | s | 0 | yes | filter numerator 1 + A5 s + A6 s²: A5 (any sign) |
+| `a6` | A_6 | s | 0 | yes | filter: A6 (any sign) |
 | `t1` | T_1 | s | 0 | yes | lead T1 of (1 + T1 s)/(1 + T2 s) |
 | `t2` | T_2 | s | 0 | yes | lag T2 |
 | `t3` | T_3 | s | 0 | yes | lead T3 of (1 + T3 s)/(1 + T4 s) |

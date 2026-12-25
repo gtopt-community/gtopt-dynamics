@@ -57,6 +57,24 @@ def test_run_options_args() -> None:
         RunOptions(t_end=-1)
 
 
+def test_run_with_sequence_data(
+    client: TestClient, settings: Settings, engine: Path
+) -> None:
+    """An unbalanced fault runs with the case's ``*.sc.json`` (``--sc``)."""
+    del engine
+    ws = open_case(client, settings, "anderson_ieee9_unbalanced")
+    full = client.get(f"/api/workspaces/{ws}").json()
+    assert full["check"]["ok"], full["check"]
+    info = _run(client, ws, t_end=1.2, dt=0.01)  # cleared at 1.083 s
+    assert info["state"] == "finished", info
+    at = info["command"].index("--sc")
+    assert info["command"][at + 1] == "sequence/ieee9.sc.json"
+    run_dir = settings.workdir / "workspaces" / ws / "runs" / info["id"]
+    assert (run_dir / "sequence/ieee9.sc.json").read_text() == (
+        settings.cases_root / "anderson_ieee9_unbalanced/ieee9.sc.json"
+    ).read_text()
+
+
 def test_kundur_run_and_results(  # pylint: disable=too-many-locals
     client: TestClient, settings: Settings, engine: Path
 ) -> None:

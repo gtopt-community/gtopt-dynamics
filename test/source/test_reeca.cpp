@@ -4,16 +4,19 @@
  * @brief     REEC_A (PSS/E REECA1) graph: steady state of the eight
  *            OpenIPSL SMIB tests, Jacobian at t = 0, two tests against
  *            OpenIPSL at tight tolerance (the Q-priority circle with the
- *            sqrt eps, and the Tiq hold) and validation rules
+ *            sqrt eps, and the Tiq hold), validation rules, and the
+ *            dPmax ramp in both rate conventions (closed form)
  */
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <format>
 #include <memory>
 #include <print>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -246,5 +249,101 @@ TEST_CASE("REEC_A: validation rules")  // NOLINT
     auto c = reeca_case("VoltageDipInjection");
     c.dyn.reeca_array.front().pflag = 1;
     CHECK(has(validate_case(c.net, c.dyn), "model.unsupported"));
+  }
+}
+
+TEST_CASE("REEC_A: dPmax / dPmin ramp of Pref and Pord, closed form")  // NOLINT
+{
+  // The OpenIPSL SMIB; Pref +0.2 p.u. at 1 s and -0.2 at 4 s, no fault.
+  // The limited filter Tf dx/dt = u - x, rate_min <= dx/dt <= rate_max:
+  // the rate r holds until |u - x| = |r| Tf, then x closes with Tf.
+  // `wecc`: r = dPmax; `andes`: Tf r = dPmax.  Pord lags x by Tpord.
+  constexpr double p0 = 0.4;
+  constexpr double step = 0.2;
+  constexpr double tf = 0.02;
+  constexpr double to = 0.04;
+  constexpr double dpmax = 0.1;
+  constexpr double dpmin = -0.15;
+  struct Ramp
+  {
+    double x;
+    double y;
+  };
+  // x and its lag y, tau after a step to `u` from rest at u0
+  const auto ramp = [](double tau, double u0, double u, double r) -> Ramp
+  {
+    if (tau <= 0.0) {
+      return {.x = u0, .y = u0};
+    }
+    const double tau1 = ((u - u0) / r) - tf;
+    const auto on_ramp = [&](double s) -> Ramp
+    {
+      return {.x = u0 + (r * s),
+              .y = u0 + (r * (s - (to * (1.0 - std::exp(-s / to)))))};
+    };
+    if (tau <= tau1) {
+      return on_ramp(tau);
+    }
+    const double s = tau - tau1;
+    const double k = r * tf * tf / (tf - to);
+    const double a = on_ramp(tau1).y - u + k;
+    return {.x = u - (r * tf * std::exp(-s / tf)),
+            .y = u - (k * std::exp(-s / tf)) + (a * std::exp(-s / to))};
+  };
+
+  for (const std::string_view convention : {"wecc", "andes"}) {
+    CAPTURE(convention);
+    auto c = reeca_case("CurrentLimitP");
+    auto& reec = c.dyn.reeca_array.front();
+    REQUIRE(reec.tpord == doctest::Approx(to));
+    reec.rate_convention = std::string {convention};
+    reec.tpfilt = tf;
+    reec.dpmax = dpmax;
+    reec.dpmin = dpmin;
+    c.dyn.event_array.clear();
+    for (const auto& [uid, t, v] :
+         {std::tuple {1, 1.0, step}, std::tuple {2, 4.0, -step}})
+    {
+      Event e {
+          .uid = gtopt::Uid {uid},
+          .name = std::format("pref_{}", uid),
+          .time = t,
+          .type = "reference_change",
+      };
+      e.generator = reec.generator;
+      e.ref = "pref";
+      e.mode = "delta";
+      e.value = v;
+      c.dyn.event_array.push_back(e);
+    }
+    SimulationOptions opts;
+    opts.t_end = 6.0;
+    opts.output_dt = 0.001;
+    opts.dae.rtol = 1e-8;
+    opts.dae.atol = 1e-9;
+    opts.dae.h_max = 1e-3;
+    auto sim = build(c);
+    Trajectory traj;
+    auto rep = sim->run(opts, traj);
+    REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
+    const int cx = traj.column("RenewableController.pref_r");
+    const int cy = traj.column("RenewableController.pord");
+    REQUIRE((cx >= 0 && cy >= 0));
+    const double scale = convention == "andes" ? 1.0 / tf : 1.0;
+    double ex = 0.0;
+    double ey = 0.0;
+    for (int k = 0; k < 6000; ++k) {
+      const double t = 0.001 * k;
+      const auto e = t < 4.0 ? ramp(t - 1.0, p0, p0 + step, dpmax * scale)
+                             : ramp(t - 4.0, p0 + step, p0, dpmin * scale);
+      ex = std::max(ex, std::abs(traj.at(cx, t) - e.x));
+      ey = std::max(ey, std::abs(traj.at(cy, t) - e.y));
+    }
+    std::println("| REECA1 dPmax ramp {} | Pref {:.2e} | Pord {:.2e} p.u. |",
+                 convention,
+                 ex,
+                 ey);
+    CHECK(ex < 1e-6);
+    CHECK(ey < 1e-6);
   }
 }

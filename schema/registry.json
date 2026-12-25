@@ -25355,8 +25355,7 @@
               "required": true,
               "default_number": 0,
               "unit": "s",
-              "minimum": 0,
-              "description": "filter numerator 1 + A5 s + A6 s²: A5"
+              "description": "filter numerator 1 + A5 s + A6 s²: A5 (any sign)"
             },
             {
               "name": "a6",
@@ -25364,8 +25363,7 @@
               "required": true,
               "default_number": 0,
               "unit": "s",
-              "minimum": 0,
-              "description": "filter: A6"
+              "description": "filter: A6 (any sign)"
             },
             {
               "name": "t1",

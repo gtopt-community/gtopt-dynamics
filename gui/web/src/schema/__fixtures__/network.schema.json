@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "gtopt-stability.network",
- "title": "gtopt-stability network (.json)",
+ "$id": "gtopt-dynamics.network",
+ "title": "gtopt-dynamics network (.json)",
  "type": "object",
  "additionalProperties": {
   "type": [

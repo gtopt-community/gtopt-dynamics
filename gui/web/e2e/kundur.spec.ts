@@ -115,9 +115,9 @@ test("open kundur_k2a, edit, run and plot", async ({ page }) => {
   const bd = page.getByTestId("block-diagram");
   await expect(bd.getByRole("button", { name: "exc lag" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "G1.avr", level: 2 })).toBeVisible();
-  // SEXS: Vref − |Vt| + Vs
+  // SEXS: Vref − |Vt| + Vs + VOEL + VUEL + VSCL
   await expect(bd.locator(".bd-sign.minus")).toHaveCount(1);
-  await expect(bd.locator(".bd-sign.plus")).toHaveCount(2);
+  await expect(bd.locator(".bd-sign.plus")).toHaveCount(5);
   await expect(bd.getByText("non-windup limit")).toBeVisible();
   // Live values of the last run on the wires, at the time picked on the slider.
   await expect(bd.locator(".bd-live").first()).toBeVisible();

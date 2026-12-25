@@ -183,9 +183,37 @@ export function blockFormula(b: BlockSpec): string {
 
 type Values = Record<string, JsonValue | undefined>;
 
+/** A point of REEC_D's VDL tables: `vq3` is the third value of `vq`. */
+const VDL_POINT = /^(vq|iq|vp|ip)([1-9]|10)$/;
+
+/**
+ * Point `name` of a VDL table given as arrays (`vq` / `iq`, `vp` / `ip`),
+ * padded as the engine does: missing points continue the last one flat, x
+ * one p.u. apart; an empty table is flat at 99 p.u.
+ */
+function vdlPoint(name: string, element: Element | undefined): number | undefined {
+  const m = VDL_POINT.exec(name);
+  if (!m?.[1]) return undefined;
+  const axis = m[1][1] ?? "";
+  const xs = element?.[`v${axis}`];
+  const ys = element?.[`i${axis}`];
+  if (!Array.isArray(xs) && !Array.isArray(ys)) return undefined;
+  const k = Number(m[2]) - 1;
+  const n = Math.min(Array.isArray(xs) ? xs.length : 0, Array.isArray(ys) ? ys.length : 0);
+  const isY = m[1].startsWith("i");
+  if (n === 0) return isY ? 99 : k;
+  const v = ((isY ? ys : xs) as JsonValue[])[Math.min(k, n - 1)];
+  if (typeof v !== "number") return undefined;
+  return isY ? v : v + Math.max(0, k - n + 1);
+}
+
+function valueOf(name: string, element: Element | undefined, defaults: Values): JsonValue | undefined {
+  return element?.[name] ?? defaults[name] ?? vdlPoint(name, element);
+}
+
 function numberOf(name: string, element: Element | undefined, defaults: Values): number | undefined {
   if (/^\d/.test(name)) return Number(name);
-  const v = element?.[name] ?? defaults[name];
+  const v = valueOf(name, element, defaults);
   return typeof v === "number" ? v : undefined;
 }
 
@@ -215,17 +243,18 @@ export function paramValue(ref: string, element: Element | undefined, defaults: 
     return v === undefined ? ref.slice(1) : `${fmt(v)} (${ref.slice(1)})`;
   }
   if (/^-?\d/.test(ref)) return ref;
-  const v = element?.[ref] ?? defaults[ref];
+  const v = valueOf(ref, element, defaults);
   return v === undefined || v === null ? "—" : String(v);
 }
 
 /** Parameter / limit names a graph uses that the model has no field for. */
 export function unknownParams(g: BlockGraph, fields: string[]): string[] {
   const have = new Set(fields);
+  const known = (r: string) => have.has(r) || have.has(VDL_POINT.exec(r)?.[1] ?? "");
   const bad = new Set<string>();
   for (const b of g.blocks) {
     const refs = [...Object.values(b.params ?? {}), b.limits?.min, b.limits?.max];
-    for (const r of refs) if (r && !r.startsWith("=") && !/^-?\d/.test(r) && !have.has(r)) bad.add(r);
+    for (const r of refs) if (r && !r.startsWith("=") && !/^-?\d/.test(r) && !known(r)) bad.add(r);
   }
   return [...bad];
 }

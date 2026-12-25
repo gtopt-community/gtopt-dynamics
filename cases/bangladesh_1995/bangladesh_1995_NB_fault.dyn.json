@@ -12,7 +12,8 @@
    "uid": 2,
    "name": "clear",
    "time": 0.24,
-   "type": "clear_fault"
+   "type": "clear_fault",
+   "bus": 140
   }
  ]
 }

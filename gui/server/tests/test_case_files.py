@@ -300,6 +300,8 @@ def test_store_opens_the_multi_file_kundur(settings: Settings) -> None:
         ("kundur.dyn.json", "instance", False),
         ("../../lib/plant_types/typical.json", "library", False),
         ("events_fault_b1.json", "events", False),
+        # the other default library, offered to every case (not part of it)
+        ("../../lib/plant_types/sen_typical.json", "library", True),
     ]
     # merged, it is exactly the single-file Kundur case
     flat = json.loads((settings.cases_root / "kundur_k2a" / "k2a.dyn.json").read_text())
@@ -423,11 +425,12 @@ def test_api_case_and_duplicate_problem(
     ws = open_case(client, settings, "kundur_k2a_lib")
     data = client.get(f"/api/workspaces/{ws}").json()
     case = data["case"]
-    assert [lay["kind"] for lay in case["layers"]] == [
-        "instance",
-        "instance",
-        "library",
-        "events",
+    assert [(lay["kind"], lay["implicit"]) for lay in case["layers"]] == [
+        ("instance", False),
+        ("instance", False),
+        ("library", False),
+        ("events", False),
+        ("library", True),
     ]
     assert case["elements"]["dynamic:sexs_array/1"]["plant_type"] == "steam_kundur"
     assert "steam_kundur" in case["plant_types"] and len(case["instances"]) == 4

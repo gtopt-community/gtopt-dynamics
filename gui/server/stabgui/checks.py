@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import subprocess
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -111,8 +112,14 @@ class EngineInputChecker:
         """The engine exists and knows ``--check``."""
         return self.engine.is_file() and engine_has_check(str(self.engine))
 
-    def check(self, network: JsonDict, dynamic: JsonDict) -> InputReport:
-        """Run the engine on the two documents (written to a temp dir)."""
+    def check(
+        self,
+        network: JsonDict,
+        dynamic: JsonDict,
+        sequences: Sequence[Path] = (),
+    ) -> InputReport:
+        """Run the engine on the two documents (written to a temp dir) and
+        the case's sequence data files."""
         with tempfile.TemporaryDirectory(prefix="stabgui-check-") as tmp:
             net = Path(tmp) / "network.json"
             dyn = Path(tmp) / "dynamic.dyn.json"
@@ -126,6 +133,7 @@ class EngineInputChecker:
                         str(net),
                         "--dyn",
                         str(dyn),
+                        *(a for f in sequences for a in ("--sc", str(f))),
                         "--check",
                     ],
                     capture_output=True,

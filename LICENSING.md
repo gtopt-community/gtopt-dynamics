@@ -50,6 +50,14 @@ its own plugin exception.
 - ANDES case files, the WECC 179- and 240-bus systems and other data
   without a clear redistribution license are not included; the documents
   quote only the results of comparing against them.
+- `cases/psse_psd_wave1/reference/andes_*.csv.zst` is the output of our
+  own runs of the ANDES program.  Its inputs, `andes_*.dyn.json`, are our
+  single-machine cases on the PowerSimulationsDynamics.jl network, with
+  parameters of that project and of OpenIPSL (both BSD-3-Clause).  They
+  contain no ANDES case file or code.  The two scripts that run ANDES
+  (`run_andes_wave1.py`, and `run_andes_init.py` in
+  `cases/psse_genrou_knee`) are our own text, call it as a separately
+  installed program, and are not part of the build or the tests.
 - The sparse LU comes from gtopt. KLU (LGPL) and SuperLU are only loaded
   as runtime plugins; Eigen (MPL-2.0) is compiled in.
 - No GPL code (ANDES, PSAT) is linked or ported. Those tools are only

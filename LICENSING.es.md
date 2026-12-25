@@ -38,6 +38,15 @@ gobiernan por la licencia de gtopt y su propia excepción de plugins.
 - Los archivos de casos de ANDES, los sistemas WECC de 179 y 240 barras y
   otros datos sin una licencia de redistribución clara no se incluyen;
   los documentos citan sólo los resultados de la comparación.
+- `cases/psse_psd_wave1/reference/andes_*.csv.zst` es la salida de
+  corridas propias del programa ANDES.  Sus entradas, `andes_*.dyn.json`,
+  son casos propios de una máquina sobre la red de
+  PowerSimulationsDynamics.jl, con parámetros de ese proyecto y de
+  OpenIPSL (ambos BSD-3-Clause).  No contienen archivos de casos ni código
+  de ANDES.  Los dos scripts que corren ANDES (`run_andes_wave1.py`, y
+  `run_andes_init.py` en `cases/psse_genrou_knee`) son texto propio, lo
+  usan como programa instalado aparte y no son parte de la compilación ni
+  de las pruebas.
 - La LU dispersa viene de gtopt. KLU (LGPL) y SuperLU sólo se cargan
   como plugins en tiempo de ejecución; Eigen (MPL-2.0) va compilado
   dentro.

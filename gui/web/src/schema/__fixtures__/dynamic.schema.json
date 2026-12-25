@@ -1,7 +1,7 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "gtopt-stability.dynamic",
- "title": "gtopt-stability dynamic (.dyn.json)",
+ "$id": "gtopt-dynamics.dynamic",
+ "title": "gtopt-dynamics dynamic (.dyn.json)",
  "type": "object",
  "additionalProperties": {
   "type": [
@@ -3185,7 +3185,7 @@
       "id": "vf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "trv"
       },
       "state": "vf"
@@ -3194,8 +3194,8 @@
       "id": "v0",
       "type": "integrator",
       "params": {
-       "k": "=0",
-       "t": "=1"
+       "k": "0",
+       "t": "1"
       },
       "state": "v0"
      },
@@ -3281,14 +3281,14 @@
       "id": "iqinj",
       "type": "switch",
       "params": {
-       "thr": "=0"
+       "thr": "0"
       }
      },
      {
       "id": "pef",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tp"
       },
       "state": "pe_f"
@@ -3302,7 +3302,7 @@
       "id": "pfsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -3341,7 +3341,7 @@
        "ki": "kqi",
        "kp": "kqp",
        "t_track": "t_track",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "piq"
      },
@@ -3359,7 +3359,7 @@
       "id": "vsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -3398,7 +3398,7 @@
        "ki": "kvi",
        "kp": "kvp",
        "t_track": "t_track",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "piv"
      },
@@ -3407,8 +3407,8 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=0.01",
-       "max": "=1e9",
+       "min": "0.01",
+       "max": "1e+09",
        "kind": "output"
       },
       "state": "vf_c"
@@ -3422,9 +3422,9 @@
       "id": "tiq",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tiq",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "tiq"
      },
@@ -3432,7 +3432,7 @@
       "id": "qsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -3474,9 +3474,9 @@
       "id": "pord",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tpord",
-       "thr": "=0"
+       "thr": "0"
       },
       "limits": {
        "min": "pmin",
@@ -3562,7 +3562,7 @@
       "id": "iprq",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
@@ -3594,7 +3594,7 @@
       "id": "iqrp",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
@@ -3606,21 +3606,21 @@
       "id": "iqmax",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "ipmax",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "iqmin",
       "type": "gain",
       "params": {
-       "k": "=-1"
+       "k": "-1"
       }
      }
     ],
@@ -4426,7 +4426,7 @@
       "id": "vf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "trv"
       },
       "state": "vf"
@@ -4435,8 +4435,8 @@
       "id": "v0",
       "type": "integrator",
       "params": {
-       "k": "=0",
-       "t": "=1"
+       "k": "0",
+       "t": "1"
       },
       "state": "v0"
      },
@@ -4522,7 +4522,7 @@
       "id": "pef",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tp"
       },
       "state": "pe_f"
@@ -4536,7 +4536,7 @@
       "id": "pfsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -4575,7 +4575,7 @@
        "ki": "kqi",
        "kp": "kqp",
        "t_track": "t_track",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "piq"
      },
@@ -4583,7 +4583,7 @@
       "id": "vsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -4622,7 +4622,7 @@
        "ki": "kvi",
        "kp": "kvp",
        "t_track": "t_track",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "piv"
      },
@@ -4631,8 +4631,8 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=0.01",
-       "max": "=1e9",
+       "min": "0.01",
+       "max": "1e+09",
        "kind": "output"
       },
       "state": "vf_c"
@@ -4646,9 +4646,9 @@
       "id": "tiq",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tiq",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "tiq"
      },
@@ -4656,7 +4656,7 @@
       "id": "qsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -4698,9 +4698,9 @@
       "id": "pord",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tpord",
-       "thr": "=0"
+       "thr": "0"
       },
       "limits": {
        "min": "pmin",
@@ -4753,7 +4753,7 @@
       "id": "iprq",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
@@ -4775,28 +4775,28 @@
       "id": "iqrp",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
       "id": "iqmax",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "ipmax",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "iqmin",
       "type": "gain",
       "params": {
-       "k": "=-1"
+       "k": "-1"
       }
      }
     ],
@@ -5578,7 +5578,7 @@
       "id": "vf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "trv"
       },
       "state": "vf"
@@ -5587,8 +5587,8 @@
       "id": "v0",
       "type": "integrator",
       "params": {
-       "k": "=0",
-       "t": "=1"
+       "k": "0",
+       "t": "1"
       },
       "state": "v0"
      },
@@ -5674,14 +5674,14 @@
       "id": "iqinj",
       "type": "switch",
       "params": {
-       "thr": "=0"
+       "thr": "0"
       }
      },
      {
       "id": "pef",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tp"
       },
       "state": "pe_f"
@@ -5695,7 +5695,7 @@
       "id": "pfsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -5734,7 +5734,7 @@
        "ki": "kqi",
        "kp": "kqp",
        "t_track": "t_track",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "piq"
      },
@@ -5752,7 +5752,7 @@
       "id": "vsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -5791,7 +5791,7 @@
        "ki": "kvi",
        "kp": "kvp",
        "t_track": "t_track",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "piv"
      },
@@ -5800,8 +5800,8 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=0.01",
-       "max": "=1e9",
+       "min": "0.01",
+       "max": "1e+09",
        "kind": "output"
       },
       "state": "vf_c"
@@ -5815,9 +5815,9 @@
       "id": "tiq",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tiq",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "tiq"
      },
@@ -5825,7 +5825,7 @@
       "id": "qsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -5867,9 +5867,9 @@
       "id": "pord",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tpord",
-       "thr": "=0"
+       "thr": "0"
       },
       "limits": {
        "min": "pmin",
@@ -5955,7 +5955,7 @@
       "id": "iprq",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
@@ -5987,7 +5987,7 @@
       "id": "iqrp",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
@@ -5999,28 +5999,28 @@
       "id": "iqmax",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "ipmax",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "iqmin",
       "type": "gain",
       "params": {
-       "k": "=-1"
+       "k": "-1"
       }
      },
      {
       "id": "soc",
       "type": "integrator",
       "params": {
-       "k": "=-1",
+       "k": "-1",
        "t": "t"
       },
       "state": "soc"
@@ -6036,7 +6036,7 @@
       "id": "ipneg",
       "type": "gain",
       "params": {
-       "k": "=-1"
+       "k": "-1"
       }
      },
      {
@@ -6967,7 +6967,7 @@
       "id": "vf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "trv"
       },
       "state": "vf"
@@ -6976,8 +6976,8 @@
       "id": "v0",
       "type": "integrator",
       "params": {
-       "k": "=0",
-       "t": "=1"
+       "k": "0",
+       "t": "1"
       },
       "state": "v0"
      },
@@ -7063,7 +7063,7 @@
       "id": "pef",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tp"
       },
       "state": "pe_f"
@@ -7077,7 +7077,7 @@
       "id": "pfsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -7116,7 +7116,7 @@
        "ki": "kqi",
        "kp": "kqp",
        "t_track": "t_track",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "piq"
      },
@@ -7134,7 +7134,7 @@
       "id": "vsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -7173,7 +7173,7 @@
        "ki": "kvi",
        "kp": "kvp",
        "t_track": "t_track",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "piv"
      },
@@ -7182,8 +7182,8 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=0.01",
-       "max": "=1e9",
+       "min": "0.01",
+       "max": "1e+09",
        "kind": "output"
       },
       "state": "vf_c"
@@ -7197,9 +7197,9 @@
       "id": "tiq",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tiq",
-       "thr": "=0"
+       "thr": "0"
       },
       "state": "tiq"
      },
@@ -7207,7 +7207,7 @@
       "id": "qsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -7249,9 +7249,9 @@
       "id": "pord",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tpord",
-       "thr": "=0"
+       "thr": "0"
       },
       "limits": {
        "min": "pmin",
@@ -7415,7 +7415,7 @@
       "id": "iprq",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
@@ -7447,7 +7447,7 @@
       "id": "iqrp",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
@@ -7459,21 +7459,21 @@
       "id": "iqmax",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "ipmax",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "iqmin",
       "type": "gain",
       "params": {
-       "k": "=-1"
+       "k": "-1"
       }
      },
      {
@@ -7550,7 +7550,7 @@
       "id": "vcc",
       "type": "custom",
       "params": {
-       "eps": "=1e-12"
+       "eps": "1e-12"
       }
      },
      {
@@ -7574,14 +7574,14 @@
       "id": "vcsel",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "vcf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr1"
       },
       "state": "vcmp"
@@ -7615,7 +7615,7 @@
       "id": "bl_raw",
       "type": "switch",
       "params": {
-       "thr": "=0"
+       "thr": "0"
       }
      },
      {
@@ -7646,12 +7646,12 @@
       "id": "bl_x",
       "type": "integrator",
       "params": {
-       "k": "=1",
-       "t": "=1"
+       "k": "1",
+       "t": "1"
       },
       "limits": {
-       "min": "=0",
-       "max": "=1",
+       "min": "0",
+       "max": "1",
        "kind": "nonwindup"
       },
       "state": "blk_x"
@@ -7660,7 +7660,7 @@
       "id": "bl_act",
       "type": "switch",
       "params": {
-       "thr": "=1e-6"
+       "thr": "1e-06"
       }
      },
      {
@@ -7677,14 +7677,14 @@
       "id": "iqmax_b",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "ipmax_b",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -10810,7 +10810,7 @@
       "id": "fix",
       "type": "switch",
       "params": {
-       "thr": "=1"
+       "thr": "1"
       }
      },
      {
@@ -10863,8 +10863,8 @@
       "id": "tint",
       "type": "integrator",
       "params": {
-       "k": "=1",
-       "t": "=1"
+       "k": "1",
+       "t": "1"
       },
       "limits": {
        "min": "tmin",
@@ -10887,21 +10887,21 @@
       "id": "up",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "dn",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "r0",
       "type": "switch",
       "params": {
-       "thr": "=0"
+       "thr": "0"
       }
      },
      {
@@ -10915,15 +10915,15 @@
       "id": "iref0",
       "type": "switch",
       "params": {
-       "thr": "=0"
+       "thr": "0"
       }
      },
      {
       "id": "iref",
       "type": "integrator",
       "params": {
-       "k": "=1",
-       "t": "=1"
+       "k": "1",
+       "t": "1"
       },
       "limits": {
        "min": "ilim",
@@ -10936,7 +10936,7 @@
       "id": "iref_f",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "taoel"
       },
       "state": "ireff"
@@ -10970,7 +10970,7 @@
       "type": "washout",
       "params": {
        "k": "kdoel",
-       "t": "tdoel"
+       "t": "=if(tdoel>0,tdoel,1)"
       },
       "state": "xd"
      },
@@ -10999,6 +10999,7 @@
       "id": "ll2",
       "type": "lead_lag",
       "params": {
+       "ratio": "=if(tb2oel>0,tc2oel/tb2oel,1)",
        "t1": "tc2oel",
        "t2": "tb2oel"
       },
@@ -11019,6 +11020,7 @@
       "id": "ll1",
       "type": "lead_lag",
       "params": {
+       "ratio": "=if(tb1oel>0,tc1oel/tb1oel,1)",
        "t1": "tc1oel",
        "t2": "tb1oel"
       },
@@ -11550,7 +11552,7 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=-999",
+       "min": "-999",
        "max": "vucmax",
        "kind": "output"
       },
@@ -11568,7 +11570,7 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=-999",
+       "min": "-999",
        "max": "vurmax",
        "kind": "output"
       },
@@ -11602,6 +11604,7 @@
       "id": "ll1",
       "type": "lead_lag",
       "params": {
+       "ratio": "=if(tu2>0,tu1/tu2,1)",
        "t1": "tu1",
        "t2": "tu2"
       },
@@ -11611,6 +11614,7 @@
       "id": "ll2",
       "type": "lead_lag",
       "params": {
+       "ratio": "=if(tu4>0,tu3/tu4,1)",
        "t1": "tu3",
        "t2": "tu4"
       },
@@ -12093,7 +12097,7 @@
       "id": "uf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tuv"
       },
       "state": "uf"
@@ -12116,7 +12120,7 @@
       "id": "vb",
       "type": "switch",
       "params": {
-       "thr": "=1"
+       "thr": "1"
       }
      },
      {
@@ -12135,7 +12139,7 @@
       "id": "pf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tup"
       },
       "state": "pf"
@@ -12195,7 +12199,7 @@
       "id": "qref",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tqref"
       },
       "state": "qref"
@@ -12204,7 +12208,7 @@
       "id": "qf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tuq"
       },
       "state": "qf"
@@ -12276,12 +12280,12 @@
       "id": "kadj_f",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tadj"
       },
       "limits": {
-       "min": "=0.1",
-       "max": "=1",
+       "min": "0.1",
+       "max": "1",
        "kind": "nonwindup"
       },
       "state": "kadj"
@@ -12290,7 +12294,7 @@
       "id": "mult",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -12316,6 +12320,7 @@
       "id": "ll1",
       "type": "lead_lag",
       "params": {
+       "ratio": "=if(tu2>0,tu1/tu2,1)",
        "t1": "tu1",
        "t2": "tu2"
       },
@@ -12336,6 +12341,7 @@
       "id": "ll2",
       "type": "lead_lag",
       "params": {
+       "ratio": "=if(tu4>0,tu3/tu4,1)",
        "t1": "tu3",
        "t2": "tu4"
       },
@@ -12844,7 +12850,7 @@
       "id": "itf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tit"
       },
       "state": "itf"
@@ -12870,7 +12876,7 @@
       "id": "itinv",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tinv"
       },
       "state": "itinv"
@@ -12894,7 +12900,7 @@
       "id": "iqf",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tqscl"
       },
       "state": "iqf"
@@ -12940,8 +12946,8 @@
       "id": "timer",
       "type": "custom",
       "params": {
-       "t_reset": "=0.001",
-       "thr": "=0"
+       "t_reset": "0.001",
+       "thr": "0"
       },
       "state": "tpu"
      },
@@ -12959,14 +12965,14 @@
       "id": "act",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "nq",
       "type": "gain",
       "params": {
-       "k": "=-1"
+       "k": "-1"
       }
      },
      {
@@ -12987,28 +12993,28 @@
       "id": "s_o",
       "type": "switch",
       "params": {
-       "thr": "=0"
+       "thr": "0"
       }
      },
      {
       "id": "s_u",
       "type": "switch",
       "params": {
-       "thr": "=0"
+       "thr": "0"
       }
      },
      {
       "id": "in_o",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
       "id": "in_u",
       "type": "switch",
       "params": {
-       "thr": "=0.5"
+       "thr": "0.5"
       }
      },
      {
@@ -13044,8 +13050,8 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=0",
-       "max": "=999",
+       "min": "0",
+       "max": "999",
        "kind": "output"
       },
       "state": "vscloel"
@@ -13055,8 +13061,8 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=0",
-       "max": "=999",
+       "min": "0",
+       "max": "999",
        "kind": "output"
       },
       "state": "vscluel"
@@ -13437,7 +13443,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -13445,7 +13451,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -13742,7 +13748,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -13750,7 +13756,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -14102,7 +14108,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -14110,7 +14116,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      },
      {
       "id": "uel2_c",
@@ -14140,7 +14146,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -14743,7 +14749,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -14751,7 +14757,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -14767,7 +14773,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -14804,7 +14810,7 @@
       "id": "ta",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "ta"
       },
       "state": "va"
@@ -14974,7 +14980,7 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=-1",
+       "min": "-1",
        "max": "vbmax",
        "kind": "output"
       },
@@ -15508,7 +15514,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -15516,7 +15522,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -15532,7 +15538,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -15689,7 +15695,7 @@
       },
       "limits": {
        "min": "vemin",
-       "max": "=1000",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "ve"
@@ -16206,7 +16212,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -16214,7 +16220,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -16230,7 +16236,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -16337,7 +16343,7 @@
       },
       "limits": {
        "min": "vemin",
-       "max": "=1000",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "ve"
@@ -16736,7 +16742,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -16744,7 +16750,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -16760,7 +16766,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -16816,8 +16822,8 @@
        "te": "te"
       },
       "limits": {
-       "min": "=0",
-       "max": "=1000",
+       "min": "0",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "efd"
@@ -17097,7 +17103,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -17105,7 +17111,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -17121,7 +17127,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -17469,7 +17475,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -17477,7 +17483,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -17493,7 +17499,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -17581,16 +17587,16 @@
       "type": "custom",
       "label": "KA/(1 + sTA)",
       "params": {
-       "e1": "=0",
-       "e2": "=0",
-       "ke": "=1",
-       "se1": "=0",
-       "se2": "=0",
+       "e1": "0",
+       "e2": "0",
+       "ke": "1",
+       "se1": "0",
+       "se2": "0",
        "te": "ta"
       },
       "limits": {
        "min": "vrmin",
-       "max": "=1000",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "vr"
@@ -17609,7 +17615,7 @@
       },
       "limits": {
        "min": "vemin",
-       "max": "=1000",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "efd"
@@ -17965,7 +17971,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -17973,7 +17979,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -17989,7 +17995,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -18073,8 +18079,8 @@
        "te": "te"
       },
       "limits": {
-       "min": "=0",
-       "max": "=1000",
+       "min": "0",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "ve"
@@ -18501,7 +18507,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -18509,7 +18515,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -18525,7 +18531,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -18598,8 +18604,8 @@
        "te": "te"
       },
       "limits": {
-       "min": "=0",
-       "max": "=1000",
+       "min": "0",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "ve"
@@ -19059,7 +19065,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -19067,7 +19073,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -19083,7 +19089,7 @@
       "id": "tr",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tr"
       },
       "state": "vc"
@@ -19213,8 +19219,8 @@
        "te": "te"
       },
       "limits": {
-       "min": "=0",
-       "max": "=1000",
+       "min": "0",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "ve"
@@ -19604,7 +19610,7 @@
       "unit": "p.u.",
       "source": "slot.oel.voel_g",
       "optional": true,
-      "param": "1e4"
+      "param": "10000"
      },
      {
       "id": "vuel_g",
@@ -19612,7 +19618,7 @@
       "unit": "p.u.",
       "source": "slot.uel.vuel_g",
       "optional": true,
-      "param": "-1e4"
+      "param": "-10000"
      }
     ],
     "outputs": [
@@ -20186,7 +20192,7 @@
       "id": "x1",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "t1"
       },
       "limits": {
@@ -20200,7 +20206,7 @@
       "id": "x2",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "t2"
       },
       "state": "x2"
@@ -20209,7 +20215,7 @@
       "id": "x3",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "t3"
       },
       "state": "x3"
@@ -20841,7 +20847,7 @@
       "id": "pe_f",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tpelec"
       },
       "state": "pe_f"
@@ -20908,8 +20914,8 @@
        "kp": "kpgov"
       },
       "limits": {
-       "min": "=-1000",
-       "max": "=1000",
+       "min": "-1000",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "gov"
@@ -20937,8 +20943,8 @@
       "id": "pmw",
       "type": "integrator",
       "params": {
-       "k": "=0",
-       "t": "=1"
+       "k": "0",
+       "t": "1"
       },
       "state": "pmwset"
      },
@@ -20957,7 +20963,7 @@
       "type": "integrator",
       "params": {
        "k": "kimw",
-       "t": "=1"
+       "t": "1"
       },
       "limits": {
        "min": "=-if(r>0.000001,1.1*r,1000)",
@@ -20970,7 +20976,7 @@
       "id": "acc",
       "type": "washout",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "ta"
       },
       "state": "acc"
@@ -20979,7 +20985,7 @@
       "id": "fsrp",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "delt"
       },
       "state": "fsrp"
@@ -21049,11 +21055,11 @@
        "k": "=1/tact",
        "rmax": "ropen",
        "rmin": "rclose",
-       "t": "=1"
+       "t": "1"
       },
       "limits": {
-       "min": "=-1000",
-       "max": "=1000",
+       "min": "-1000",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "valve"
@@ -21163,7 +21169,7 @@
       "id": "tfl",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "tfload"
       },
       "state": "texm"
@@ -21194,7 +21200,7 @@
        "kp": "kpload"
       },
       "limits": {
-       "min": "=-1000",
+       "min": "-1000",
        "max": "=1000-999*load_limiter",
        "kind": "nonwindup"
       },
@@ -21205,8 +21211,8 @@
       "type": "limiter",
       "params": {},
       "limits": {
-       "min": "=-1000",
-       "max": "=1",
+       "min": "-1000",
+       "max": "1",
        "kind": "output"
       },
       "state": "fsrt"
@@ -21782,8 +21788,8 @@
        "kp": "kp"
       },
       "limits": {
-       "min": "=-1000",
-       "max": "=1000",
+       "min": "-1000",
+       "max": "1000",
        "kind": "nonwindup"
       },
       "state": "xg2"
@@ -21792,7 +21798,7 @@
       "id": "lag3",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "ta"
       },
       "state": "xg3"
@@ -21820,7 +21826,7 @@
       "id": "lag5",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "ta"
       },
       "state": "xg5"
@@ -21842,7 +21848,7 @@
        "k": "=1/tb",
        "rmax": "velmax",
        "rmin": "velmin",
-       "t": "=1"
+       "t": "1"
       },
       "limits": {
        "min": "gmin",
@@ -21858,8 +21864,8 @@
        "x1": "g0",
        "x2": "g1",
        "x3": "g2",
-       "x4": "=1",
-       "y1": "=0",
+       "x4": "1",
+       "y1": "0",
        "y2": "p1",
        "y3": "p2",
        "y4": "p3"
@@ -22184,8 +22190,8 @@
       "id": "gate",
       "type": "integrator",
       "params": {
-       "k": "=1",
-       "t": "=1"
+       "k": "1",
+       "t": "1"
       },
       "limits": {
        "min": "pmin",
@@ -22545,10 +22551,10 @@
       "id": "valve",
       "type": "integrator",
       "params": {
-       "k": "=1",
+       "k": "1",
        "rmax": "uo",
        "rmin": "uc",
-       "t": "=1"
+       "t": "1"
       },
       "limits": {
        "min": "pmin",
@@ -23178,10 +23184,10 @@
       "id": "valve",
       "type": "integrator",
       "params": {
-       "k": "=1",
+       "k": "1",
        "rmax": "uo",
        "rmin": "uc",
-       "t": "=1"
+       "t": "1"
       },
       "limits": {
        "min": "vmin",
@@ -23356,7 +23362,7 @@
        "k": "k14",
        "rmax": "rmax",
        "rmin": "rmin",
-       "t": "=1"
+       "t": "1"
       },
       "limits": {
        "min": "lmin",
@@ -23490,7 +23496,7 @@
       "id": "drum",
       "type": "integrator",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "cb"
       },
       "state": "pd"
@@ -24032,16 +24038,14 @@
     },
     "a5": {
      "type": "number",
-     "description": "filter numerator 1 + A5 s + A6 s\u00b2: A5",
+     "description": "filter numerator 1 + A5 s + A6 s\u00b2: A5 (any sign)",
      "x-unit": "s",
-     "minimum": 0.0,
      "default": 0.0
     },
     "a6": {
      "type": "number",
-     "description": "filter: A6",
+     "description": "filter: A6 (any sign)",
      "x-unit": "s",
-     "minimum": 0.0,
      "default": 0.0
     },
     "t1": {
@@ -24200,8 +24204,8 @@
       "params": {
        "a1": "a3",
        "a2": "a4",
-       "b1": "=0",
-       "b2": "=0"
+       "b1": "0",
+       "b2": "0"
       },
       "state": "f2"
      },
@@ -24240,14 +24244,14 @@
       "id": "cu",
       "type": "switch",
       "params": {
-       "thr": "vcu"
+       "thr": "=if(vcu>0,vcu,1e30)"
       }
      },
      {
       "id": "cl",
       "type": "switch",
       "params": {
-       "thr": "vcl"
+       "thr": "=if(vcl>0,vcl,-1e30)"
       }
      }
     ],
@@ -24450,8 +24454,8 @@
       "params": {
        "a1": "a1",
        "a2": "a2",
-       "b1": "=0",
-       "b2": "=0"
+       "b1": "0",
+       "b2": "0"
       },
       "state": "f"
      },
@@ -24490,14 +24494,14 @@
       "id": "cu",
       "type": "switch",
       "params": {
-       "thr": "vcu"
+       "thr": "=if(vcu>0,vcu,1e30)"
       }
      },
      {
       "id": "cl",
       "type": "switch",
       "params": {
-       "thr": "vcl"
+       "thr": "=if(vcl>0,vcl,-1e30)"
       }
      }
     ],
@@ -24868,7 +24872,7 @@
       "id": "lag6",
       "type": "lag",
       "params": {
-       "k": "=1",
+       "k": "1",
        "t": "t6"
       },
       "state": "x6"
@@ -25008,9 +25012,9 @@
       "type": "custom",
       "params": {
        "a1": "t2",
-       "a2": "=0",
+       "a2": "0",
        "b1": "t1",
-       "b2": "=0"
+       "b2": "0"
       },
       "state": "l1"
      },
@@ -25019,9 +25023,9 @@
       "type": "custom",
       "params": {
        "a1": "t4",
-       "a2": "=0",
+       "a2": "0",
        "b1": "t3",
-       "b2": "=0"
+       "b2": "0"
       },
       "state": "l2"
      },
@@ -25030,9 +25034,9 @@
       "type": "custom",
       "params": {
        "a1": "t11",
-       "a2": "=0",
+       "a2": "0",
        "b1": "t10",
-       "b2": "=0"
+       "b2": "0"
       },
       "state": "l3"
      },

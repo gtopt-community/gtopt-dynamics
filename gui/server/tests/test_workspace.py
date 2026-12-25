@@ -74,7 +74,10 @@ def test_list_and_describe(settings: Settings) -> None:
     assert {"kundur_k2a", "psd_omib", "psd_three_bus", "ieee9_classical"} <= set(cases)
     k2a = cases["kundur_k2a"]
     assert k2a.networks == ["k2a.json"]
-    assert k2a.references == ["reference/powerfactory_k2a.csv"]
+    assert k2a.references == [
+        "reference/k2a_golden_pre_kernel.csv",
+        "reference/powerfactory_k2a.csv",
+    ]
     assert k2a.readme and "Kundur" in k2a.readme
     assert len(cases["psd_three_bus"].dynamics) == 3
     assert describe_case(settings.cases_root) is None
@@ -98,6 +101,7 @@ def test_store_roundtrip(settings: Settings) -> None:
         "SEXS_RESULTS.csv",
         "TEST_GENROU.csv",
         "TEST_GENROU_NO_SAT.csv",
+        "sexs_golden_pre_kernel.csv",
     ]
     name = store.add_reference(meta.id, "C:\\data\\mine.csv", b"t,x\n0,1\n")
     assert name == "mine.csv"
@@ -131,6 +135,70 @@ def test_store_roundtrip(settings: Settings) -> None:
         store.meta(meta.id)
     with pytest.raises(CaseError, match="bad workspace"):
         store.path("../x")
+
+
+def test_side_car_without_network_takes_the_one_of_its_name(settings: Settings) -> None:
+    """Bus and line uids of the two operating points differ."""
+    store = WorkspaceStore(settings.workdir, settings.libraries, settings.roots)
+    case = settings.cases_root / "stepss_nordic"
+    for op in ("a", "b"):
+        for part in ("", ".gov", ".ltc"):
+            meta = store.open_case(case, None, f"nordic_{op}{part}.dyn.json")
+            assert meta.network_file == f"nordic_{op}.net.json"
+
+
+def test_sequence_data_is_not_a_network(settings: Settings) -> None:
+    """``*.sc.json`` is the engine's ``--sc``: kept with the case, exported,
+    saved, and never offered as a network; the network of another case is
+    copied into the exported / saved case, never written back."""
+    cases = settings.cases_root
+    info = describe_case(cases / "anderson_ieee9_unbalanced")
+    assert info is not None
+    assert info.networks == ["../ieee9_classical/ieee9.json"]
+    assert info.sequences == ["ieee9.sc.json"]
+    smib = describe_case(cases / "smib_scr_regcc")
+    assert smib is not None and smib.sequences == ["regcc.sc.json"]
+    assert "regcc.sc.json" not in smib.networks
+
+    store = WorkspaceStore(settings.workdir, roots=settings.roots)
+    ws = store.open_case(Path(info.path), None, "ieee9_1ph_b7.dyn.json").id
+    source = (Path(info.path) / "ieee9.sc.json").read_text()
+    assert [p.name for p in store.sequences(ws)] == ["ieee9.sc.json"]
+    assert store.sequences(ws)[0].read_text() == source
+    classical = cases / "ieee9_classical" / "ieee9.json"
+    before = classical.read_text()
+    net = store.read(ws, "network")
+    net["bus_array"][0]["name"] = "renamed"
+    store.write(ws, "network", net)
+    out = settings.workdir / "unbalanced"
+    written = store.save_as(ws, out, settings.roots, overwrite=False)
+    assert sorted(Path(w).name for w in written) == [
+        "ieee9.json",
+        "ieee9.sc.json",
+        "ieee9_1ph_b7.dyn.json",
+    ]
+    assert read_json(out / "ieee9.json")["bus_array"][0]["name"] == "renamed"
+    assert (out / "ieee9.sc.json").read_text() == source
+    assert classical.read_text() == before
+    (out / "ieee9.json").unlink()
+    (out / "ieee9_1ph_b7.dyn.json").unlink()
+    with pytest.raises(CaseError, match=r"ieee9\.sc\.json exists"):
+        store.save_as(ws, out, settings.roots, overwrite=False)
+    # the exported zip opens as a case with its sequence data
+    again = store.open_upload({"case.zip": store.export_zip(ws)})
+    assert again.network_file == "ieee9.json"
+    assert [p.name for p in store.sequences(again.id)] == ["ieee9.sc.json"]
+
+
+def test_a_side_car_uses_its_own_sequence_file(tmp_path: Path) -> None:
+    """``<stem>.sc.json`` wins over the case's other sequence files."""
+    for name in ("net.json", "a.dyn.json", "b.dyn.json", "a.sc.json", "z.sc.json"):
+        (tmp_path / name).write_text("{}")
+    store = WorkspaceStore(tmp_path / "work")
+    a = store.open_case(tmp_path, None, "a.dyn.json").id
+    b = store.open_case(tmp_path, None, "b.dyn.json").id
+    assert [p.name for p in store.sequences(a)] == ["a.sc.json"]
+    assert [p.name for p in store.sequences(b)] == ["a.sc.json", "z.sc.json"]
 
 
 def test_uploads(settings: Settings) -> None:

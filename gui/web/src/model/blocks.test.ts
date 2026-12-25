@@ -78,6 +78,26 @@ describe("controller block diagrams", () => {
   });
 });
 
+describe("REEC_D VDL points", () => {
+  it("reads the table arrays, padded as the engine does", () => {
+    const e = { vq: [0.2, 0.5, 0.9], iq: [0, 0.7, 1.1], vp: [], ip: [] };
+    expect(paramValue("vq2", e, {})).toBe("0.5");
+    expect(paramValue("iq3", e, {})).toBe("1.1");
+    expect(paramValue("iq10", e, {})).toBe("1.1");
+    expect(evalExpression("=vq5", e, {})).toBeCloseTo(2.9);
+    expect(paramValue("vp4", e, {})).toBe("3");
+    expect(paramValue("ip4", e, {})).toBe("99");
+    // REEC_A holds the points as fields; an unset one stays unset
+    expect(paramValue("vq1", { vq1: 0.3 }, {})).toBe("0.3");
+    expect(paramValue("vq1", {}, {})).toBe("—");
+  });
+  it("a point is known only with its table", () => {
+    const g: BlockGraph = { version: 1, inputs: [], outputs: [], edges: [], blocks: [{ id: "x", type: "lag", params: { t: "vq3" } }] };
+    expect(unknownParams(g, ["vq", "iq"])).toEqual([]);
+    expect(unknownParams(g, ["iq"])).toEqual(["vq3"]);
+  });
+});
+
 describe("display expressions", () => {
   it("evaluates products, quotients and a sign", () => {
     expect(evalExpression("=2*3/4", undefined, {})).toBe(1.5);

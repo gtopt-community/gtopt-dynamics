@@ -145,7 +145,9 @@ class State:
         checker = report.checker
         if self.engine_checker is not None and self.engine_checker.available:
             # what the engine loads: the files concatenated (conflicts kept)
-            eng = self.engine_checker.check(merged.raw_network, merged.raw_dynamic)
+            eng = self.engine_checker.check(
+                merged.raw_network, merged.raw_dynamic, self.store.sequences(ws_id)
+            )
             merge_arrays = {i.path for i in merged.issues}
             issues += [
                 i

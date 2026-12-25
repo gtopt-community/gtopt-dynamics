@@ -86,6 +86,18 @@ Builds against **gtopt 1.5.0** (`gtopt.lock`: the public tag `v1.5.0`).
 - SCRX without a crowbar when `rc_rfd` is 0; lead-lag blocks with both
   time constants 0 are a unit gain.
 - Units out of service need no machine model and give no modes.
+- GUI: a folder with sequence data (`*.sc.json`) opens with its network
+  file; the sequence data goes with the workspace to the engine check, the
+  runs, the export and the saved case.  Saving a case never writes to the
+  network file of another case.
+- GUI: a dynamic file that names no network opens with the network of its
+  own name (`nordic_b.gov.dyn.json` with `nordic_b.net.json`), not with the
+  first one of the folder.
+- GUI: the block diagram of REEC_D shows the points of its VDL tables.
+- The schema accepts a negative IEEEST `a5` and `a6`, as the engine does.
+- `bangladesh_1995_NB_fault`: the fault clearing names its bus.
+- `kundur_k2a_lib`: the example operating points carry the current
+  fingerprint of the case's network.
 
 ### Removed
 

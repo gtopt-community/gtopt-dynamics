@@ -1598,15 +1598,13 @@ constexpr std::array schema_field_meta {
         .model = "ieeest",
         .field = "a5",
         .unit = "s",
-        .minimum = 0.0,
-        .description = "filter numerator 1 + A5 s + A6 s²: A5",
+        .description = "filter numerator 1 + A5 s + A6 s²: A5 (any sign)",
     },
     FieldMeta {
         .model = "ieeest",
         .field = "a6",
         .unit = "s",
-        .minimum = 0.0,
-        .description = "filter: A6",
+        .description = "filter: A6 (any sign)",
     },
     FieldMeta {
         .model = "ieeest",

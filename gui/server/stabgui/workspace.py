@@ -2,7 +2,8 @@
 """Case discovery and workspaces (an editable copy of one case).
 
 A case is a directory with a network ``*.json`` and one or more dynamic
-side-cars ``*.dyn.json`` (optionally ``reference/*.csv`` trajectories).
+side-cars ``*.dyn.json`` (optionally ``reference/*.csv`` trajectories and
+``*.sc.json`` sequence data, the engine's ``--sc``).
 A side-car may name more files: ``network`` (a file or a list, like
 gtopt's planning files), ``files`` (libraries of plant types, instance
 and event files) and ``protection_files``; they are the case's layers,
@@ -54,6 +55,9 @@ DYNAMIC_FILE = "dynamic.dyn.json"
 LAYOUT_FILE = "layout.json"
 LAYERS_FILE = "layers.json"
 LAYERS_DIR = "layers"
+#: sequence data of the unbalanced faults (``gtopt_dyn --sc``), copied as is
+SEQUENCE_SUFFIX = ".sc.json"
+SEQUENCE_DIR = "sequence"
 META_FILE = "meta.json"
 MAX_ZIP_BYTES = 512 * 1024 * 1024
 MAX_ZIP_MEMBERS = 10_000
@@ -71,6 +75,8 @@ class CaseInfo(BaseModel):
     path: str
     networks: list[str]
     dynamics: list[str]
+    #: sequence data files (``--sc``)
+    sequences: list[str] = Field(default_factory=list)
     references: list[str] = Field(default_factory=list)
     readme: str | None = None
     diagram: bool = False
@@ -134,7 +140,7 @@ def describe_case(path: Path) -> CaseInfo | None:
         if p.suffix == ".json"
         and not _is_dynamic(p)
         # side-cars of other tools, never a network
-        and not p.name.endswith(".diagram.json")
+        and not p.name.endswith((".diagram.json", SEQUENCE_SUFFIX))
         # instance, event and library files of a side-car
         and p.name not in named
     ]
@@ -153,6 +159,7 @@ def describe_case(path: Path) -> CaseInfo | None:
         path=str(path),
         networks=nets,
         dynamics=dyns,
+        sequences=[p.name for p in files if p.name.endswith(SEQUENCE_SUFFIX)],
         references=refs,
         readme=readme.read_text(encoding="utf-8") if readme.is_file() else None,
         diagram=any(c.is_file() for c in side_car_candidates(path, dyns + nets)),
@@ -249,9 +256,11 @@ class WorkspaceStore:
         if dynamic not in info.dynamics:
             raise CaseError("unknown network or dynamic file")
         if network is None:
-            # A dyn.json v2 names its network file; else the first one.
+            # A dyn.json v2 names its network file.
             named = read_json(case_dir / dynamic).get("network")
-            network = named if named in info.networks else info.networks[0]
+            network = (
+                named if named in info.networks else _network_by_name(info, dynamic)
+            )
         if network not in info.networks or dynamic not in info.dynamics:
             raise CaseError("unknown network or dynamic file")
         dyn_data = read_json(case_dir / dynamic)
@@ -264,6 +273,9 @@ class WorkspaceStore:
         ref_src = case_dir / "reference"
         if ref_src.is_dir():
             shutil.copytree(ref_src, path / "reference")
+        copy_sequences(
+            [case_dir / n for n in _sequences_of(info, dynamic)], path / SEQUENCE_DIR
+        )
         ops_src = case_dir / "operating_points"
         if ops_src.is_dir():
             # operating points written by gtopt for this case (§4.5)
@@ -511,6 +523,10 @@ class WorkspaceStore:
             return []
         return sorted(p.name for p in ref.glob("*.csv"))
 
+    def sequences(self, ws_id: str) -> list[Path]:
+        """Sequence data files of the workspace (the engine's ``--sc``)."""
+        return sequence_files(self.path(ws_id))
+
     def add_reference(self, ws_id: str, name: str, data: bytes) -> str:
         """Store an uploaded reference CSV."""
         base = upload_name(name)
@@ -532,9 +548,10 @@ class WorkspaceStore:
     ) -> list[tuple[StoredLayer, str, JsonDict]]:
         """Layers to write as a case: (layer, file name, contents).
 
-        Implicit libraries are left out; a layer outside the case
-        directory is named by ``outside(stored layer)`` and the side-car's
-        ``files`` list follows the new names."""
+        Implicit libraries are left out; a network of another case becomes
+        a file of this one (never written back there); any other layer
+        outside the case directory is named by ``outside(stored layer)``
+        and the side-car's ``files`` list follows the new names."""
         meta = self.meta(ws_id)
         out: list[tuple[StoredLayer, str, JsonDict]] = []
         renamed: dict[str, str] = {}
@@ -543,7 +560,7 @@ class WorkspaceStore:
                 continue
             name = s.layer.name
             if name.startswith(("/", "..")):
-                new = outside(s)
+                new = Path(name).name if s.layer.document == "network" else outside(s)
                 renamed[name] = new
                 name = new
             out.append((s, name, data))
@@ -568,6 +585,8 @@ class WorkspaceStore:
                 ws_id, lambda s: f"lib/{Path(s.layer.name).name}"
             ):
                 zf.writestr(name, dumps(data))
+            for seq in self.sequences(ws_id):
+                zf.write(seq, seq.name)
             for ref in self.references(ws_id):
                 zf.write(path / "reference" / ref, f"reference/{ref}")
             if (path / DIAGRAM_FILE).is_file():
@@ -591,6 +610,10 @@ class WorkspaceStore:
             return os.path.relpath(origin.resolve(), dest.resolve())
 
         files = self._case_files(ws_id, outside)
+        sequences = self.sequences(ws_id)
+        for seq in sequences:
+            if (dest / seq.name).exists() and not overwrite:
+                raise CaseError(f"{dest / seq.name} exists (overwrite not requested)")
         targets = [(dest / name).resolve() for _, name, _ in files]
         for (s, _, data), target in zip(files, targets, strict=True):
             external = not target.is_relative_to(dest.resolve())
@@ -610,11 +633,47 @@ class WorkspaceStore:
             target.parent.mkdir(parents=True, exist_ok=True)
             write_text_atomic(target, dumps(data))
             written.append(str(target))
-        return written
+        copy_sequences(sequences, dest)
+        return written + [str(dest / seq.name) for seq in sequences]
 
     def delete(self, ws_id: str) -> None:
         """Remove a workspace and its runs."""
         shutil.rmtree(self.path(ws_id))
+
+
+def _network_by_name(info: CaseInfo, dynamic: str) -> str:
+    """The network with the side-car's name, else the first one.
+
+    ``nordic_b.gov.dyn.json`` goes with ``nordic_b.net.json``.
+    """
+    stem = dynamic.removesuffix(".dyn.json")
+    own = {
+        n.removesuffix(".json").removesuffix(".net"): n for n in reversed(info.networks)
+    }
+    while stem:
+        if stem in own:
+            return own[stem]
+        stem = stem.rpartition(".")[0]
+    return info.networks[0]
+
+
+def _sequences_of(info: CaseInfo, dynamic: str) -> list[str]:
+    """The side-car's own sequence file (same stem), else all of the case."""
+    own = dynamic.removesuffix(".dyn.json") + SEQUENCE_SUFFIX
+    return [own] if own in info.sequences else info.sequences
+
+
+def sequence_files(path: Path) -> list[Path]:
+    """Sequence data files kept in a workspace or run directory."""
+    return sorted((path / SEQUENCE_DIR).glob(f"*{SEQUENCE_SUFFIX}"))
+
+
+def copy_sequences(files: list[Path], dest: Path) -> None:
+    """Copy sequence data files into ``dest`` (made only when there are any)."""
+    if files:
+        dest.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        write_text_atomic(dest / f.name, f.read_text(encoding="utf-8"))
 
 
 def _doc_file(which: str) -> str:

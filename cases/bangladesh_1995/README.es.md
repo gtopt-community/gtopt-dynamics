@@ -80,7 +80,7 @@ Con una superposición `*.dyn.json` que lleve
 ```json
 "event_array": [
   {"uid": 1, "name": "fault",  "time": 0.12, "type": "bus_fault", "bus": 140},
-  {"uid": 2, "name": "clear",  "time": 0.24, "type": "clear_fault"}
+  {"uid": 2, "name": "clear",  "time": 0.24, "type": "clear_fault", "bus": 140}
 ]
 ```
 

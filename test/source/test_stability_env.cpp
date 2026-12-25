@@ -719,6 +719,147 @@ TEST_CASE("StabilityEnv: the shared pre-event segment")  // NOLINT
   }
 }
 
+TEST_CASE("StabilityEnv: a growing swing past its first peak")  // NOLINT
+{
+  // One machine on an infinite bus with negative damping; the strong line
+  // trips at 1 s.  The reference is its swing equation (`swing: power`)
+  //   delta' = ws w,  2 H w' = Pm - (E V / X) sin(delta) - D w
+  // by RK4.  The spread falls after the first peak (~1 s after the
+  // trip), then grows: with D = -40 synchronism is lost at 11.9 s, with
+  // D = -25 the last swing sets the angle margin.  A stop on "falling"
+  // would call the first secure and overstate the margin of the second.
+  // The swings stay inside the 0.2 Hz band of the settled stop for the
+  // first seconds, so only their growth keeps the run going.
+  constexpr double p = 0.3;
+  constexpr double h = 30.0;
+  constexpr double x_strong = 0.1;
+  constexpr double x_weak = 0.3;
+  constexpr double v1 = 1.05;
+  constexpr double v2 = 1.04;
+  constexpr double t_trip = 1.0;
+  constexpr double t_end = 14.0;
+  auto base = load_case("psd_omib/omib.json", "psd_omib/omib.dyn.json");
+  base.dyn.event_array.clear();
+  base.net.line_array.at(0).x = x_strong;
+  base.net.line_array.at(1).x = x_weak;
+  base.net.generator_array.at(0).pgen = -100.0 * p;
+  base.net.generator_array.at(1).pgen = 100.0 * p;
+  REQUIRE(base.net.generator_array.at(0).v_set.value_or(0.0) == v1);
+  REQUIRE(base.net.generator_array.at(1).v_set.value_or(0.0) == v2);
+  base.dyn.gencls_array.at(0).infinite_inertia = true;
+  auto& machine = base.dyn.gencls_array.at(1);
+  REQUIRE(machine.swing.value_or("") == "power");
+  machine.h = h;
+  const double xd = machine.xdp;
+
+  struct Swing
+  {
+    double first_peak {0.0};
+    double t_first_peak {0.0};
+    double half_second_later {0.0};
+    double peak {0.0};
+    double t_peak {0.0};
+    double t_lost {0.0};  ///< 0: kept
+  };
+  const auto reference = [&](double d) -> Swing
+  {
+    const double x_pre = 1.0 / ((1.0 / x_strong) + (1.0 / x_weak));
+    const double theta = std::asin(p * x_pre / (v1 * v2));
+    const std::complex<double> v = std::polar(v2, theta);
+    const auto i = (v - v1) / std::complex<double> {0.0, x_pre};
+    const auto e = v + (std::complex<double> {0.0, xd} * i);
+    const double pmax = std::abs(e) * v1 / (x_weak + xd);
+    const double ws = 2.0 * std::numbers::pi * 60.0;
+    const auto f = [&](std::array<double, 2> y) -> std::array<double, 2>
+    {
+      return {ws * y[1],
+              (p - (pmax * std::sin(y[0])) - (d * y[1])) / (2.0 * h)};
+    };
+    const auto add = [](std::array<double, 2> y,
+                        double s,
+                        std::array<double, 2> k) -> std::array<double, 2>
+    { return {y[0] + (s * k[0]), y[1] + (s * k[1])}; };
+    constexpr double dt = 1e-3;
+    std::array<double, 2> y {std::arg(e), 0.0};
+    Swing out;
+    for (int n = 1; n <= std::lround((t_end - t_trip) / dt); ++n) {
+      const auto k1 = f(y);
+      const auto k2 = f(add(y, 0.5 * dt, k1));
+      const auto k3 = f(add(y, 0.5 * dt, k2));
+      const auto k4 = f(add(y, dt, k3));
+      const auto was = y;
+      y = add(add(add(add(y, dt / 6.0, k1), dt / 3.0, k2), dt / 3.0, k3),
+              dt / 6.0,
+              k4);
+      const double t = t_trip + (n * dt);
+      if (out.t_first_peak == 0.0 && y[0] < was[0]) {
+        out.first_peak = was[0];
+        out.t_first_peak = t - dt;
+      }
+      if (out.t_first_peak > 0.0 && t <= out.t_first_peak + 0.5) {
+        out.half_second_later = std::abs(y[0]);
+      }
+      if (std::abs(y[0]) > out.peak) {
+        out.peak = std::abs(y[0]);
+        out.t_peak = t;
+      }
+      if (out.peak > std::numbers::pi) {
+        out.t_lost = t;
+        break;
+      }
+    }
+    return out;
+  };
+  const auto solve = [&](double d, const OracleOptions& o)
+  {
+    auto c = base;
+    c.dyn.gencls_array.at(1).d = d;
+    auto env = make_env(c);
+    auto trip = env_event("trip", t_trip, "line_trip");
+    trip.line = 1;
+    return env_solve(*env, std::vector<Contingency> {{trip}}, o);
+  };
+  auto o = oracle_options();
+  o.t_end = t_end;
+  o.dae.rtol = 1e-7;
+  o.dae.atol = 1e-9;
+  auto approx = o;
+  approx.stop.settled = true;
+
+  const auto lost = reference(-40.0);
+  REQUIRE(lost.t_lost > 11.0);
+  REQUIRE(lost.t_first_peak < t_trip + 1.0);
+  REQUIRE(lost.half_second_later < 0.8 * lost.first_peak);
+  const auto late = solve(-40.0, o);
+  CHECK_FALSE(late.stable);
+  CHECK(late.cause == InsecureCause::loss_of_synchronism);
+  CHECK(late.stats.stopped_settled == 0);
+  CHECK(late.stats.t_final == doctest::Approx(lost.t_lost).epsilon(0.005));
+  // the approximate stop does not cut it short either, not even when only
+  // the verdict counts
+  CHECK_FALSE(solve(-40.0, approx).stable);
+  approx.verdict_only = true;
+  const auto verdict = solve(-40.0, approx);
+  CHECK_FALSE(verdict.stable);
+  CHECK(verdict.stats.stopped_settled == 0);
+  approx.verdict_only = false;
+
+  const auto kept = reference(-25.0);
+  REQUIRE(kept.t_lost == 0.0);
+  REQUIRE(kept.t_peak > 13.0);
+  REQUIRE(kept.peak > 1.5 * kept.first_peak);
+  auto full = o;
+  full.stop.on = false;
+  const auto a = solve(-25.0, o);
+  const auto b = solve(-25.0, full);
+  CHECK(a.stats.stopped_early == 0);
+  CHECK(same_result(a, b));
+  CHECK(a.angle.value
+        == doctest::Approx(std::numbers::pi - kept.peak).epsilon(1e-3));
+  CHECK(a.angle.t == doctest::Approx(kept.t_peak).epsilon(0.005));
+  CHECK(solve(-25.0, approx).angle.value == a.angle.value);
+}
+
 TEST_CASE("StabilityEnv: a trajectory on the built simulation")  // NOLINT
 {
   const auto c = kundur_quiet();

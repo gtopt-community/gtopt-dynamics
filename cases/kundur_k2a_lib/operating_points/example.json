@@ -3,7 +3,7 @@
  "operating_points": [
   {
    "fingerprint": {
-    "network": "dd491146d182a3c4257428a8b6904d880de441105d149e26d58ab9827d986dde",
+    "network": "b90244cdc17365f9c2d2daf17cfecdc43cc1affa874d5e0a728de4944be7ade0",
     "planning_files": [
      "network.json"
     ]
@@ -52,7 +52,7 @@
   },
   {
    "fingerprint": {
-    "network": "dd491146d182a3c4257428a8b6904d880de441105d149e26d58ab9827d986dde",
+    "network": "b90244cdc17365f9c2d2daf17cfecdc43cc1affa874d5e0a728de4944be7ade0",
     "planning_files": [
      "network.json"
     ]

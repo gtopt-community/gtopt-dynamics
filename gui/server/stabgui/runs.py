@@ -33,7 +33,14 @@ from pydantic import BaseModel, Field
 
 from .protections import PROTECTION_DIR, has_protections
 from .schema import JsonDict, dumps, engine_flags, read_json_object
-from .workspace import DYNAMIC_FILE, NETWORK_FILE, CaseError
+from .workspace import (
+    DYNAMIC_FILE,
+    NETWORK_FILE,
+    SEQUENCE_DIR,
+    CaseError,
+    copy_sequences,
+    sequence_files,
+)
 
 #: copies of the workspace documents a run's prepared inputs came from
 SOURCE_FILES = ("source.network.json", "source.dynamic.dyn.json")
@@ -221,12 +228,15 @@ class RunManager:
             # the workspace documents the inputs were made from (health: current?)
             shutil.copyfile(ws_dir / NETWORK_FILE, run_dir / SOURCE_FILES[0])
             shutil.copyfile(ws_dir / DYNAMIC_FILE, run_dir / SOURCE_FILES[1])
+        sequences = sequence_files(ws_dir)
+        copy_sequences(sequences, run_dir / SEQUENCE_DIR)
         command = [
             str(self.engine),
             "--case",
             NETWORK_FILE,
             "--dyn",
             DYNAMIC_FILE,
+            *(a for f in sequences for a in ("--sc", f"{SEQUENCE_DIR}/{f.name}")),
             *options.args(),
             "--out",
             self.out_file,
