@@ -1,0 +1,174 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "tgov1",
+      "reference": "PSS/E TGOV1 (steam turbine-governor), PSS/E Model Library",
+      "inputs": [
+        {
+          "id": "dw",
+          "label": "Δω",
+          "unit": "p.u.",
+          "endpoint": "machine.dw"
+        },
+        {
+          "id": "pref",
+          "label": "Pref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pm",
+          "label": "Pm",
+          "unit": "p.u.",
+          "endpoint": "machine.pm"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "sum1",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "droop",
+          "kernel": "gain_inv",
+          "params": {
+            "den": "r"
+          }
+        },
+        {
+          "id": "valve",
+          "kernel": "lag",
+          "params": {
+            "t": "t1"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vmin",
+          "lim_max": "vmax",
+          "state": "x1"
+        },
+        {
+          "id": "turbine",
+          "kernel": "lead_lag_inc",
+          "params": {
+            "t1": "t2",
+            "t2": "t3"
+          },
+          "state": "x2"
+        },
+        {
+          "id": "damp",
+          "kernel": "gain",
+          "params": {
+            "k": "dt"
+          }
+        },
+        {
+          "id": "sum2",
+          "kernel": "sum",
+          "params": {},
+          "state": "pm",
+          "signs": "+-"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pref",
+          "to": "sum1.in"
+        },
+        {
+          "from": "dw",
+          "to": "sum1.in2"
+        },
+        {
+          "from": "sum1.out",
+          "to": "droop.in"
+        },
+        {
+          "from": "droop.out",
+          "to": "valve.in"
+        },
+        {
+          "from": "valve.out",
+          "to": "turbine.in"
+        },
+        {
+          "from": "turbine.out",
+          "to": "sum2.in"
+        },
+        {
+          "from": "dw",
+          "to": "damp.in"
+        },
+        {
+          "from": "damp.out",
+          "to": "sum2.in2"
+        },
+        {
+          "from": "sum2.out",
+          "to": "pm"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E TGOV1 steam turbine-governor",
+        "references": [
+          {
+            "title": "PSS/E TGOV1 (steam turbine-governor), PSS/E Model Library"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/TG/TGOV1.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "openipsl-verified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "sum1",
+            "x": 110.0,
+            "y": 80.0
+          },
+          {
+            "id": "droop",
+            "x": 172.0,
+            "y": 70.0
+          },
+          {
+            "id": "valve",
+            "x": 252.0,
+            "y": 72.0
+          },
+          {
+            "id": "turbine",
+            "x": 340.0,
+            "y": 72.0
+          },
+          {
+            "id": "damp",
+            "x": 172.0,
+            "y": 140.0
+          },
+          {
+            "id": "sum2",
+            "x": 428.0,
+            "y": 112.0
+          }
+        ],
+        "canvas": {
+          "w": 548.0,
+          "h": 224.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

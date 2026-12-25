@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 #include <expected>
 #include <format>
 #include <functional>
@@ -25,6 +24,7 @@
 #include <gtopt_stability/simulation.hpp>
 
 #include "error_of.hpp"
+#include "test_helpers.hpp"
 
 namespace gtopt::stab::test
 {
@@ -98,73 +98,27 @@ inline const char* const k_all_dyn = R"({
      "qz": 0.5, "qi": 0.2, "qp": 0.3}]
 })";
 
-/// Dense centred-difference check of jacobian_phi at z.
+/// Dense centred-difference check of jacobian_phi at z: every entry
+/// agrees with the centred difference of one step of k_fd_steps to
+/// 1e-5 relative, or is one of the one-sided differences at a kink.
 inline void check_fd(const DaeProblem& pb, std::vector<double> z, double t)
 {
-  const auto n = static_cast<std::size_t>(pb.size());
-  const auto& pat = pb.pattern();
-  std::vector<double> jv(static_cast<std::size_t>(pat.nnz()));
-  pb.jacobian_phi(t, z, jv);
-  const auto lu_of = pb.lu_of_var();
-  std::vector<int> var_of(n);
-  for (std::size_t i = 0; i < n; ++i) {
-    var_of[static_cast<std::size_t>(lu_of[i])] = static_cast<int>(i);
+  const auto jac = dense_jacobian(pb, z, t);
+  const auto bad = fd_sweep_mismatches(pb, jac, z, t, 1e-5, /*kinks=*/true);
+  for (std::size_t m = 0; m < std::min<std::size_t>(bad.size(), 20); ++m) {
+    const auto& b = bad[m];
+    MESSAGE(std::format(
+        "d phi[{}] / d {}: analytic {} fd {} (fwd {} bwd {}, z {}){}",
+        pb.var(static_cast<int>(b.row)).name,
+        pb.var(static_cast<int>(b.col)).name,
+        b.analytic,
+        b.fd,
+        b.fwd,
+        b.bwd,
+        z[b.col],
+        b.in_pattern ? "" : " (not in pattern)"));
   }
-  std::vector<double> dense(n * n, 0.0);
-  std::vector<std::uint8_t> in_pattern(n * n, 0);
-  for (std::size_t c = 0; c < n; ++c) {
-    for (auto q = pat.col_ptr[static_cast<gtopt::Index>(c)];
-         q < pat.col_ptr[static_cast<gtopt::Index>(c) + 1];
-         ++q)
-    {
-      const auto r = static_cast<std::size_t>(pat.row_idx[q]);
-      const auto vr = static_cast<std::size_t>(var_of[r]);
-      const auto vc = static_cast<std::size_t>(var_of[c]);
-      dense[(vr * n) + vc] += jv[static_cast<std::size_t>(q)];
-      in_pattern[(vr * n) + vc] = 1;
-    }
-  }
-  std::vector<double> fp(n);
-  std::vector<double> fm(n);
-  std::vector<double> f0(n);
-  pb.phi(t, z, f0);
-  int bad = 0;
-  for (std::size_t j = 0; j < n; ++j) {
-    const double h = 1e-6 * std::max(1.0, std::abs(z[j]));
-    const double zj = z[j];
-    z[j] = zj + h;
-    pb.phi(t, z, fp);
-    z[j] = zj - h;
-    pb.phi(t, z, fm);
-    z[j] = zj;
-    for (std::size_t i = 0; i < n; ++i) {
-      const double fd = (fp[i] - fm[i]) / (2.0 * h);
-      const double an = dense[(i * n) + j];
-      const double tol = 1e-5 * std::max(1.0, std::abs(fd));
-      // a point exactly on a kink (a free limited output at its bound,
-      // a forced mode's root): the analytic row is one of the one-sided
-      // derivatives, the centred difference their mean
-      const double fwd = (fp[i] - f0[i]) / h;
-      const double bwd = (f0[i] - fm[i]) / h;
-      const auto near = [&](double d)
-      { return std::abs(d - an) <= 1e-4 * std::max(1.0, std::abs(d)); };
-      const bool kink = std::abs(fwd - bwd) > tol && (near(fwd) || near(bwd));
-      const bool wrong = (std::abs(fd - an) > tol && !kink)
-          || (in_pattern[(i * n) + j] == 0 && std::abs(fd) > 1e-7);
-      if (wrong && ++bad <= 20) {
-        {
-          MESSAGE(std::format(
-              "d phi[{}] / d {}: analytic {} fd {}{}",
-              pb.var(static_cast<int>(i)).name,
-              pb.var(static_cast<int>(j)).name,
-              an,
-              fd,
-              in_pattern[(i * n) + j] != 0 ? "" : " (not in pattern)"));
-        }
-      }
-    }
-  }
-  CHECK(bad == 0);
+  CHECK(bad.empty());
 }
 
 inline void check_case(Simulation& sim)

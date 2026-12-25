@@ -149,6 +149,34 @@ struct JsonModelEdge
   std::optional<std::string> state {};
 };
 
+/// One reference of a model's meta: the source of the equations (the
+/// PSS/E manual section, the IEEE 421.5 section, a WECC guide, an
+/// OpenIPSL page), with its link.
+struct JsonModelReference
+{
+  std::string title {};  ///< "PSS/E Model Library", "IEEE Std 421.5-2016"
+  std::optional<std::string> section {};  ///< "§7.1 (ESST1A)", "S7S1"
+  std::optional<std::string> url {};  ///< https://... (OpenIPSL, case data)
+};
+
+/// Per-model documentation metadata (docs/library): the README
+/// and the catalog of tools/model_library are generated from these
+/// fields; the engine ignores them (the compiled graph is bit-identical
+/// with and without them).  tools/model_library check requires them for
+/// a committed library model; the loader only bounds their sizes.
+struct JsonModelMeta
+{
+  std::optional<std::string> description {};  ///< what the model is and does
+  /// Who implemented / ported the model in gtopt-dynamics (OpenIPSL
+  /// style: name, lab, institution).
+  std::vector<std::string> authors {};
+  std::vector<JsonModelReference> references {};
+  std::optional<std::string> updated {};  ///< ISO date of the last update
+  /// Validation state: the label and the tolerance class of
+  /// the reference it was compared with, when verified.
+  std::optional<std::string> validation {};
+};
+
 struct JsonModelDef
 {
   std::string model {};
@@ -170,6 +198,7 @@ struct JsonModelDef
   /// (block id -> {kernel parameter name -> CON name or number}).
   ModelParamOverrides param_overrides {};
   std::optional<JsonModelLayout> layout {};  ///< graphic layer
+  std::optional<JsonModelMeta> meta {};  ///< documentation metadata
   std::optional<std::string> fanout {};  ///< native hook (none supported yet)
   std::optional<std::string> init_finish {};  ///< native hook (none yet)
 };
@@ -195,6 +224,8 @@ using gtopt::stab::JsonModelEdge;
 using gtopt::stab::JsonModelFile;
 using gtopt::stab::JsonModelInstance;
 using gtopt::stab::JsonModelLayout;
+using gtopt::stab::JsonModelMeta;
+using gtopt::stab::JsonModelReference;
 using gtopt::stab::JsonModelSignal;
 using gtopt::stab::ModelParamList;
 using gtopt::stab::ModelParamOverrides;
@@ -395,6 +426,38 @@ struct json_data_contract<JsonModelInstance>
 };
 
 template<>
+struct json_data_contract<JsonModelReference>
+{
+  using type = json_member_list<
+      json_string<"title", std::string>,
+      json_string_null<"section", std::optional<std::string>>,
+      json_string_null<"url", std::optional<std::string>>>;
+
+  constexpr static auto to_json_data(
+      gtopt::stab::JsonModelReference const& v)
+  {
+    return std::forward_as_tuple(v.title, v.section, v.url);
+  }
+};
+
+template<>
+struct json_data_contract<JsonModelMeta>
+{
+  using type = json_member_list<
+      json_string_null<"description", std::optional<std::string>>,
+      json_array_null<"authors", std::vector<std::string>>,
+      json_array_null<"references", std::vector<JsonModelReference>>,
+      json_string_null<"updated", std::optional<std::string>>,
+      json_string_null<"validation", std::optional<std::string>>>;
+
+  constexpr static auto to_json_data(gtopt::stab::JsonModelMeta const& v)
+  {
+    return std::forward_as_tuple(
+        v.description, v.authors, v.references, v.updated, v.validation);
+  }
+};
+
+template<>
 struct json_data_contract<JsonModelDef>
 {
   using type = json_member_list<
@@ -412,6 +475,7 @@ struct json_data_contract<JsonModelDef>
                           jvov_ModelParamList,
                           std::string>,
       json_class_null<"layout", std::optional<JsonModelLayout>>,
+      json_class_null<"meta", std::optional<JsonModelMeta>>,
       json_string_null<"fanout", std::optional<std::string>>,
       json_string_null<"init_finish", std::optional<std::string>>>;
 
@@ -428,6 +492,7 @@ struct json_data_contract<JsonModelDef>
                                  v.instances,
                                  v.param_overrides,
                                  v.layout,
+                                 v.meta,
                                  v.fanout,
                                  v.init_finish);
   }

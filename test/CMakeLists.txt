@@ -43,6 +43,8 @@ target_compile_definitions(
   ${PROJECT_NAME}
   PRIVATE GTOPT_DYN_CASES_DIR="${CMAKE_CURRENT_LIST_DIR}/../cases"
           GTOPT_DYN_SCHEMA_FILE="${CMAKE_CURRENT_LIST_DIR}/../schema/registry.json"
+          GTOPT_DYN_GOLDEN_MODELS="${CMAKE_CURRENT_LIST_DIR}/source/models_golden.json"
+          GTOPT_DYN_LIBRARY_DIR="${CMAKE_CURRENT_LIST_DIR}/../library/models"
           # gtopt's shared merge_by_uid fixture (the lock's source)
           GTOPT_DYN_GTOPT_FIXTURES_DIR="${GTOPT_STABILITY_GTOPT_DIR}/test/fixtures")
 
@@ -57,4 +59,27 @@ if(Python3_Interpreter_FOUND)
            COMMAND "${Python3_EXECUTABLE}"
                    "${CMAKE_CURRENT_LIST_DIR}/../tools/check_test_patterns.py"
                    "${CMAKE_CURRENT_LIST_DIR}/source")
+endif()
+
+# A minimal C client of the oracle plugin (C99, gtopt's oracle_plugin.h
+# alone, dlopen): docs/stability-env.md §8.
+if(TARGET gtopt_oracle_stability)
+  include(CheckLanguage)
+  check_language(C)
+  if(CMAKE_C_COMPILER)
+    enable_language(C)
+    add_executable(oracle_c_client
+                   "${CMAKE_CURRENT_LIST_DIR}/c_client/oracle_c_client.c")
+    set_target_properties(oracle_c_client PROPERTIES C_STANDARD 99
+                                                     C_STANDARD_REQUIRED ON)
+    target_include_directories(oracle_c_client
+                               PRIVATE "${GTOPT_STABILITY_GTOPT_DIR}/include")
+    target_link_libraries(oracle_c_client PRIVATE ${CMAKE_DL_LIBS} m)
+    add_dependencies(oracle_c_client gtopt_oracle_stability)
+    add_dependencies(${PROJECT_NAME} oracle_c_client gtopt_oracle_stability)
+    add_test(NAME oracle_c_client
+             COMMAND oracle_c_client $<TARGET_FILE:gtopt_oracle_stability>
+                     "${CMAKE_CURRENT_LIST_DIR}/../cases/kundur_k2a/k2a.json"
+                     "${CMAKE_CURRENT_LIST_DIR}/../cases/kundur_edac/k2a_edac.dyn.json")
+  endif()
 endif()

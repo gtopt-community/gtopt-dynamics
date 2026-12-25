@@ -9,8 +9,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <format>
 #include <limits>
+#include <span>
+#include <string>
+#include <utility>
 
 #include <gtopt_stability/bdf_solver.hpp>
 
@@ -19,6 +23,27 @@ namespace gtopt::stab
 
 namespace
 {
+
+/// Index of the largest |v[i]·w[i]| (mask: only the set entries); npos
+/// for an empty or all-masked vector.
+std::size_t bdf_worst(std::span<const double> v,
+                      std::span<const double> w,
+                      std::span<const std::uint8_t> mask)
+{
+  auto best = static_cast<std::size_t>(-1);
+  double big = -1.0;
+  for (std::size_t i = 0; i < v.size(); ++i) {
+    if (!mask.empty() && mask[i] == 0) {
+      continue;
+    }
+    const double x = std::abs(v[i] * w[i]);
+    if (x > big) {
+      big = x;
+      best = i;
+    }
+  }
+  return best;
+}
 /// Lagrange basis values at t of the nodes `x`.
 void bdf_lagrange(std::span<const double> x, double t, std::span<double> l)
 {
@@ -57,11 +82,43 @@ std::expected<void, std::string> BdfSolver::setup(DaeProblem& problem,
   m_opts_ = opts;
   m_opts_.max_order = std::clamp(opts.max_order, 1, 5);
   m_n_ = static_cast<std::size_t>(problem.size());
+  {
+    auto cond = newton_lu_conditioning(opts);
+    // FGMRES corrects every solve: a perturbed pivot needs no refinement
+    cond.caller_refines = opts.newton_krylov;
+    m_lu_.set_conditioning(cond);
+  }
+  m_lu_.set_block_pivot_starts(problem.block_pivot_starts());
+  m_lu_.set_tally(&m_stats_.lu);
+  m_lu_.set_threshold_fallback(opts.lu_threshold_fallback);
   if (auto r = m_lu_.setup(
           problem.pattern(), opts.linear_solver, opts.symbolic_cache);
       !r)
   {
     return r;
+  }
+  m_scale_.clear();
+  if (opts.var_scaling == VarScaling::nominal) {
+    // z̃ = z/s: the LU's columns, the weights' atol and the floor
+    std::vector<double> s_lu(m_n_, 1.0);
+    problem.var_scales_lu(s_lu);
+    m_lu_.set_variable_scales(s_lu);
+    m_scale_.assign(m_n_, 1.0);
+    for (std::size_t i = 0; i < m_n_; ++i) {
+      m_scale_[i] = problem.var_scale(VarIdx {static_cast<int>(i)});
+    }
+  }
+  m_event_consistent_ =
+      opts.event_state == EventState::consistent && problem.num_roots() > 0;
+  if (m_event_consistent_) {
+    if (auto r = m_event_proj_.setup(problem,
+                                     opts.linear_solver,
+                                     k_event_projection_tol,
+                                     opts.symbolic_cache);
+        !r)
+    {
+      return r;
+    }
   }
   const auto nnz = static_cast<std::size_t>(problem.pattern().nnz());
   m_jphi_.assign(nnz, 0.0);
@@ -72,11 +129,29 @@ std::expected<void, std::string> BdfSolver::setup(DaeProblem& problem,
         (opts.error_on_algebraic || problem.differential_mask()[i] != 0) ? 1
                                                                          : 0;
   }
+  // c unset (0): k_default_roundoff_factor, the c of every roundoff floor
+  // (the non-windup release floor too); the switches turn them on
+  m_noise_floor_ = opts.newton_noise_floor;
+  m_weight_floor_ = opts.algebraic_weight_floor;
+  m_row_scale_.clear();
+  m_var_of_lu_.clear();
+  if (m_noise_floor_ || m_weight_floor_ || opts.roundoff_stats) {
+    m_row_scale_.assign(m_n_, 0.0);
+    m_var_of_lu_.assign(m_n_, 0);
+    const auto lu_of_var = problem.lu_of_var();
+    for (std::size_t i = 0; i < m_n_; ++i) {
+      m_var_of_lu_[static_cast<std::size_t>(lu_of_var[i])] = i;
+    }
+  }
   for (auto* v : {&m_zpred_, &m_beta_, &m_res_, &m_rhs_, &m_dz_, &m_w_}) {
     v->assign(m_n_, 0.0);
   }
+  m_w_lu_.assign(opts.lu_scaling == LuScaling::weights ? m_n_ : 0, 0.0);
+  m_kvalues_.assign(opts.newton_krylov ? nnz : 0, 0.0);
+  m_kx_.assign(opts.newton_krylov ? m_n_ : 0, 0.0);
   m_stats_ = {};
   m_stats_.system_size = m_n_;
+  m_stats_.lu.shown = lu_stats_shown(opts);
   return {};
 }
 
@@ -94,8 +169,9 @@ void BdfSolver::reinit(double t,
   m_fail_count_ = 0;
   m_have_jphi_ = false;
   m_factored_ = false;
+  m_tail_ = false;
   // initial step: h_init, reduced when z' is large in the error norm
-  DaeProblem::error_weights(m_z_, m_opts_.rtol, m_opts_.atol, m_w_);
+  compute_weights();
   const double nd = wrms_norm(m_zdot0_, m_w_, m_err_mask_);
   double h = m_opts_.h_init;
   if (nd > 0.0) {
@@ -104,10 +180,41 @@ void BdfSolver::reinit(double t,
   m_h_ = std::max(h, 1e3 * m_opts_.h_min);
   m_g_old_.assign(static_cast<std::size_t>(m_problem_->num_roots()), 0.0);
   m_problem_->roots(t, m_z_, m_g_old_);
-  m_rearm_.arm(*m_problem_, m_opts_.root_rearm_tol, t, m_g_old_);
+  // a switch before the restart may have changed the rows: the event
+  // projection refactors at its next use
+  m_event_proj_.invalidate();
+  m_rearm_.arm(
+      *m_problem_, m_opts_.root_rearm_tol, t, m_g_old_, m_opts_.root_hold);
   m_root_scratch_.offset = m_rearm_.offsets();
   m_interp_.clear();
   m_interp_.push_back(m_hist_.front());
+}
+
+std::string BdfSolver::history_past_reinit() const
+{
+  // `reinit` drops the step history, the Jacobian and the step size; the
+  // re-arm masks come from the restart itself.  What stays is the numeric
+  // LU, whose pivots depend on earlier matrices only in the cases below,
+  // and the row scales of the roundoff options.
+  if (m_lu_.backend() != sparse_lu::Backend::builtin) {
+    return "the linear solver keeps the pivots of earlier matrices";
+  }
+  if (m_lu_.lu_stats().threshold_fallbacks > 0) {
+    return "a factorization fell back to threshold pivoting";
+  }
+  if (!m_row_scale_.empty()) {
+    return "a roundoff option keeps the row scales of the last Jacobian";
+  }
+  return {};
+}
+
+void BdfSolver::resume(double t,
+                       std::span<const double> z,
+                       const SolverStats& stats)
+{
+  m_t_ = t;
+  m_z_.assign(z.begin(), z.end());
+  m_stats_ = stats;
 }
 
 int BdfSolver::real_points() const noexcept
@@ -167,17 +274,165 @@ std::expected<bool, std::string> BdfSolver::refresh_jacobian(
 {
   m_problem_->jacobian_phi(t, z, m_jphi_);
   ++m_stats_.jac_evals;
+  if (!m_row_scale_.empty()) {
+    update_row_scale(z);
+    if (m_weight_floor_) {
+      compute_weights();  // this attempt's Newton test sees the new floor
+    }
+  }
   m_have_jphi_ = true;
   m_jphi_current_ = true;
   m_problem_->combine(m_jphi_, alpha, m_values_);
-  if (auto r = m_lu_.factor(m_values_); !r) {
+  pass_column_weights();
+  if (auto r = m_lu_.factor(m_values_, "bdf_jacobian"); !r) {
     return std::unexpected(r.error());
   }
   ++m_stats_.factorizations;
   m_stats_.lu_nnz = std::max(m_stats_.lu_nnz, m_lu_.fill_nnz());
+  record_condition(m_lu_, m_stats_, t, "jacobian");
   m_alpha_ref_ = alpha;
   m_factored_ = true;
   return true;
+}
+
+std::expected<void, std::string> BdfSolver::krylov_solve()
+{
+  const auto& p = m_problem_->pattern();
+  const FgmresMatvec apply_a =
+      [this, &p](std::span<const double> x, std::span<double> y)
+  {
+    // y = M(alpha) x, CSC (LU order)
+    std::ranges::fill(y, 0.0);
+    for (Index c = 0; c < p.n; ++c) {
+      const double xc = x[static_cast<std::size_t>(c)];
+      for (Index q = p.col_ptr[c]; q < p.col_ptr[c + 1]; ++q) {
+        y[static_cast<std::size_t>(p.row_idx[q])] +=
+            m_kvalues_[static_cast<std::size_t>(q)] * xc;
+      }
+    }
+    return true;
+  };
+  std::string error;
+  const FgmresPrecond apply_m = [this, &error](std::span<double> v)
+  {
+    auto r = m_lu_.solve(v);  // the frozen factors (scaling inside)
+    if (!r) {
+      error = std::move(r.error());
+    }
+    return r.has_value();
+  };
+  std::ranges::fill(m_kx_, 0.0);
+  const auto res = fgmres(m_rhs_,
+                          m_kx_,
+                          apply_a,
+                          apply_m,
+                          FgmresOptions {
+                              .restart = m_opts_.newton_krylov_restart,
+                              .max_iter = m_opts_.newton_krylov_max_iter,
+                              .rtol = m_opts_.newton_krylov_tol,
+                          },
+                          m_kws_);
+  if (!res) {
+    return std::unexpected(error.empty()
+                               ? res.error()
+                               : std::format("{}: {}", res.error(), error));
+  }
+  ++m_stats_.krylov_solves;
+  m_stats_.krylov_iters += res->iterations;
+  m_stats_.krylov_max_iters =
+      std::max(m_stats_.krylov_max_iters, res->iterations);
+  if (!res->converged) {
+    ++m_stats_.krylov_unconverged;
+  }
+  m_stats_.krylov_max_residual =
+      std::max(m_stats_.krylov_max_residual, res->residual);
+  std::ranges::copy(m_kx_, m_rhs_.begin());
+  return {};
+}
+
+void BdfSolver::compute_weights()
+{
+  m_problem_->error_weights(
+      m_z_, m_opts_.rtol, m_opts_.atol, weight_scaling(m_opts_), m_w_);
+  if (!m_weight_floor_) {
+    return;
+  }
+  const double ceps = roundoff_factor_or_default(m_opts_.roundoff_factor)
+      * std::numeric_limits<double>::epsilon();
+  for (std::size_t i = 0; i < m_n_; ++i) {
+    // nominal: atol and the floor in z̃ units, c·eps·max(1, s_term/s_i)
+    const double s_i = m_scale_.empty() ? 1.0 : m_scale_[i];
+    const double term =
+        m_scale_.empty() ? m_row_scale_[i] : std::max(m_row_scale_[i], s_i);
+    const double floor_i = ceps * term;
+    if (floor_i > m_opts_.atol * s_i) {
+      m_w_[i] = 1.0 / ((m_opts_.rtol * std::abs(m_z_[i])) + floor_i);
+    }
+  }
+}
+
+void BdfSolver::pass_column_weights()
+{
+  if (m_w_lu_.empty()) {
+    return;
+  }
+  m_problem_->to_lu(m_w_, m_w_lu_);
+  m_lu_.set_column_weights(m_w_lu_);
+}
+
+void BdfSolver::update_row_scale(std::span<const double> z)
+{
+  // s_i needs no change under `DaeOptions::lu_scaling`: with S = D_r J
+  // D_c and z' = D_c^-1 z, sum_j |S_ij z'_j| / |S_ii| = s_i / dc_i, i.e.
+  // s_i again in the units of z_i (D_r cancels, D_c cancels with z')
+  const auto& p = m_problem_->pattern();
+  const auto diff = m_problem_->differential_mask();
+  std::vector<double> sum(m_n_, 0.0);
+  std::vector<double> diag(m_n_, 0.0);
+  for (Index col = 0; col < p.n; ++col) {
+    const std::size_t j = m_var_of_lu_[static_cast<std::size_t>(col)];
+    for (Index q = p.col_ptr[col]; q < p.col_ptr[col + 1]; ++q) {
+      const auto row = p.row_idx[q];
+      const std::size_t i = m_var_of_lu_[static_cast<std::size_t>(row)];
+      const double a = m_jphi_[static_cast<std::size_t>(q)];
+      sum[i] += std::abs(a * z[j]);
+      if (row == col) {
+        diag[i] = std::abs(a);
+      }
+    }
+  }
+  for (std::size_t i = 0; i < m_n_; ++i) {
+    m_row_scale_[i] = (diff[i] == 0 && diag[i] > 0.0) ? sum[i] / diag[i] : 0.0;
+  }
+}
+
+double BdfSolver::deflated_norm(std::span<const double> z) const
+{
+  const double ceps = roundoff_factor_or_default(m_opts_.roundoff_factor)
+      * std::numeric_limits<double>::epsilon();
+  const auto diff = m_problem_->differential_mask();
+  double acc = 0.0;
+  for (std::size_t i = 0; i < m_n_; ++i) {
+    double s_i = diff[i] != 0 ? std::abs(z[i]) : m_row_scale_[i];
+    if (!m_scale_.empty()) {
+      // nominal: the floor in z̃ units is c·eps·max(1, s_term / s_i)
+      s_i = std::max(s_i, m_scale_[i]);
+    }
+    const double d = std::max(0.0, std::abs(m_dz_[i]) - (ceps * s_i));
+    acc += (d * m_w_[i]) * (d * m_w_[i]);
+  }
+  return m_n_ == 0 ? 0.0 : std::sqrt(acc / static_cast<double>(m_n_));
+}
+
+void BdfSolver::record_roundoff(DecadeSketch& sketch) const
+{
+  const double eps = std::numeric_limits<double>::epsilon();
+  const auto diff = m_problem_->differential_mask();
+  for (std::size_t i = 0; i < m_n_; ++i) {
+    if (diff[i] == 0 && m_row_scale_[i] > 0.0) {
+      sketch.add(std::abs(m_dz_[i]) / (eps * m_row_scale_[i]));
+    }
+  }
 }
 
 std::expected<BdfSolver::TryResult, std::string> BdfSolver::try_step(double h)
@@ -216,29 +471,41 @@ std::expected<BdfSolver::TryResult, std::string> BdfSolver::try_step(double h)
     }
   }
 
-  DaeProblem::error_weights(m_z_, m_opts_.rtol, m_opts_.atol, m_w_);
+  compute_weights();
   m_jphi_current_ = false;
   std::vector<double> z(m_zpred_);
+  // refactorization window of alpha / alpha_ref: IDA's, or the wider one
+  // FGMRES affords (`newton_krylov_alpha_window`)
+  const bool krylov = m_opts_.newton_krylov;
+  const double window = std::max(m_opts_.newton_krylov_alpha_window, 1.67);
+  const double ratio_lo = krylov ? 1.0 / window : 0.6;
+  const double ratio_hi = krylov ? window : 1.67;
 
   for (int attempt = 0; attempt < 2; ++attempt) {
     if (!m_have_jphi_) {
       if (auto r = refresh_jacobian(t_new, z, alpha); !r) {
         return std::unexpected(r.error());
       }
-    } else if (!m_factored_ || alpha / m_alpha_ref_ < 0.6
-               || alpha / m_alpha_ref_ > 1.67)
+    } else if (!m_factored_ || alpha / m_alpha_ref_ < ratio_lo
+               || alpha / m_alpha_ref_ > ratio_hi)
     {
       m_problem_->combine(m_jphi_, alpha, m_values_);
-      if (auto r = m_lu_.factor(m_values_); !r) {
+      pass_column_weights();
+      if (auto r = m_lu_.factor(m_values_, "bdf_alpha"); !r) {
         return std::unexpected(r.error());
       }
       ++m_stats_.factorizations;
+      record_condition(m_lu_, m_stats_, t_new, "alpha");
       m_alpha_ref_ = alpha;
       m_factored_ = true;
     }
     const double ratio = alpha / m_alpha_ref_;
+    // with FGMRES the matrix is exact in alpha: no IDA correction
     const double scale =
-        std::abs(ratio - 1.0) > 1e-12 ? 2.0 / (1.0 + ratio) : 1.0;
+        !krylov && std::abs(ratio - 1.0) > 1e-12 ? 2.0 / (1.0 + ratio) : 1.0;
+    if (krylov) {
+      m_problem_->combine(m_jphi_, alpha, m_kvalues_);
+    }
     bool converged = false;
     double old = 0.0;
     for (int m = 0; m < m_opts_.newton_max_iter; ++m) {
@@ -250,7 +517,7 @@ std::expected<BdfSolver::TryResult, std::string> BdfSolver::try_step(double h)
         r = -r;
       }
       m_problem_->to_lu(m_res_, m_rhs_);
-      if (auto r = m_lu_.solve(m_rhs_); !r) {
+      if (auto r = krylov ? krylov_solve() : m_lu_.solve_step(m_rhs_); !r) {
         return std::unexpected(r.error());
       }
       ++m_stats_.solves;
@@ -264,9 +531,18 @@ std::expected<BdfSolver::TryResult, std::string> BdfSolver::try_step(double h)
       if (!std::isfinite(nrm)) {
         break;
       }
+      if (m_opts_.roundoff_stats) {
+        record_roundoff(m_stats_.roundoff_all);
+      }
+      if (m_noise_floor_
+          && deflated_norm(z) <= k_newton_first_frac * m_opts_.newton_tol)
+      {
+        converged = true;  // the correction is roundoff
+        break;
+      }
       if (m == 0) {
         old = nrm;
-        if (nrm <= 1e-4 * m_opts_.newton_tol) {
+        if (nrm <= k_newton_first_frac * m_opts_.newton_tol) {
           converged = true;
           break;
         }
@@ -282,6 +558,9 @@ std::expected<BdfSolver::TryResult, std::string> BdfSolver::try_step(double h)
       }
     }
     if (converged) {
+      if (m_opts_.roundoff_stats) {
+        record_roundoff(m_stats_.roundoff_last);
+      }
       // local error test
       for (std::size_t i = 0; i < m_n_; ++i) {
         m_dz_[i] = z[i] - m_zpred_[i];
@@ -299,8 +578,7 @@ std::expected<BdfSolver::TryResult, std::string> BdfSolver::try_step(double h)
       // the same for a state the Newton iterations left non-finite in a
       // component the error test does not weigh
       if (!(err <= 1.0)
-          || !std::ranges::all_of(
-              z, [](double v) { return std::isfinite(v); }))
+          || !std::ranges::all_of(z, [](double v) { return std::isfinite(v); }))
       {
         return TryResult::error_fail;
       }
@@ -323,6 +601,7 @@ std::expected<BdfSolver::TryResult, std::string> BdfSolver::try_step(double h)
       select_order_and_step(h, err);
       return TryResult::accepted;
     }
+    m_worst_ = bdf_worst(m_dz_, m_w_, {});
     if (m_jphi_current_) {
       break;
     }
@@ -402,11 +681,76 @@ void BdfSolver::select_order_and_step(double h, double err)
   m_fail_count_ = 0;
 }
 
+bool BdfSolver::continue_after_root()
+{
+  // as reinit: the root functions at the root, with their masks
+  m_g_old_.assign(static_cast<std::size_t>(m_problem_->num_roots()), 0.0);
+  m_problem_->roots(m_t_, m_z_, m_g_old_);
+  m_rearm_.arm(
+      *m_problem_, m_opts_.root_rearm_tol, m_t_, m_g_old_, m_opts_.root_hold);
+  m_root_scratch_.offset = m_rearm_.offsets();
+  m_tail_ = true;
+  return true;
+}
+
+std::optional<AdvanceResult> BdfSolver::finish_step(
+    double t_old, const StepObserver& observer)
+{
+  if (const auto nr = static_cast<std::size_t>(m_problem_->num_roots()); nr > 0)
+  {
+    m_g_new_.assign(nr, 0.0);
+    m_problem_->roots(m_t_, m_z_, m_g_new_);
+    m_rearm_.apply(m_g_new_);
+    const Interpolant interp = [this](double t, std::span<double> z)
+    { interpolate(t, z); };
+    const auto hit =
+        locate_event(*m_problem_,
+                     interp,
+                     m_event_consistent_ ? &m_event_proj_ : nullptr,
+                     t_old,
+                     m_g_old_,
+                     m_t_,
+                     m_g_new_,
+                     root_time_tol(m_t_),
+                     m_root_scratch_,
+                     m_z_);
+    if (hit) {
+      m_t_ = hit->t;
+      ++m_stats_.roots;
+      m_rearm_.note_hit(m_t_, m_root_scratch_.g);
+      if (observer) {
+        observer(t_old, m_t_, *this);
+      }
+      return AdvanceResult {.t = m_t_,
+                            .root = true,
+                            .root_index = hit->index,
+                            .also_roots = hit->also};
+    }
+    m_rearm_.release(m_g_new_);
+    m_g_old_ = m_g_new_;
+  }
+  if (observer) {
+    observer(t_old, m_t_, *this);
+  }
+  if (stop_requested()) {
+    return AdvanceResult {.t = m_t_, .root = false, .root_index = {}};
+  }
+  return std::nullopt;
+}
+
 std::expected<AdvanceResult, std::string> BdfSolver::advance(
     double t_stop, const StepObserver& observer)
 {
-  const auto nr = static_cast<std::size_t>(m_problem_->num_roots());
-  m_g_new_.assign(nr, 0.0);
+  if (m_tail_) {
+    // the rest of the step a logic root stopped in (continue_after_root)
+    m_tail_ = false;
+    const double t_hit = m_t_;
+    m_t_ = m_hist_.front().t;
+    m_z_ = m_hist_.front().z;
+    if (auto end = finish_step(t_hit, observer)) {
+      return *end;
+    }
+  }
   while (t_stop - m_t_ > 1e-12 * std::max(1.0, std::abs(t_stop))) {
     double h = std::min(m_h_, m_opts_.h_max);
     const double rem = t_stop - m_t_;
@@ -423,49 +767,20 @@ std::expected<AdvanceResult, std::string> BdfSolver::advance(
       return std::unexpected(r.error());
     }
     if (*r == TryResult::accepted) {
+      m_newton_rejects_ = 0;
+      m_error_rejects_ = 0;
       ++m_stats_.steps;
       m_stats_.h_max_used = std::max(m_stats_.h_max_used, h);
       m_stats_.h_min_used =
           m_stats_.h_min_used == 0.0 ? h : std::min(m_stats_.h_min_used, h);
-      if (nr > 0) {
-        m_problem_->roots(m_t_, m_z_, m_g_new_);
-        m_rearm_.apply(m_g_new_);
-        const Interpolant interp = [this](double t, std::span<double> z)
-        { interpolate(t, z); };
-        const auto hit = locate_root(*m_problem_,
-                                     interp,
-                                     t_old,
-                                     m_g_old_,
-                                     m_t_,
-                                     m_g_new_,
-                                     root_time_tol(m_t_),
-                                     m_root_scratch_);
-        if (hit) {
-          interpolate(hit->t, m_z_);
-          m_t_ = hit->t;
-          ++m_stats_.roots;
-          m_rearm_.note_hit(m_t_, m_root_scratch_.g);
-          if (observer) {
-            observer(t_old, m_t_, *this);
-          }
-          return AdvanceResult {.t = m_t_,
-                                .root = true,
-                                .root_index = hit->index,
-                                .also_roots = hit->also};
-        }
-        m_rearm_.release(m_g_new_);
-        m_g_old_ = m_g_new_;
-      }
-      if (observer) {
-        observer(t_old, m_t_, *this);
-      }
-      if (stop_requested()) {
-        return AdvanceResult {.t = m_t_, .root = false, .root_index = {}};
+      if (auto end = finish_step(t_old, observer)) {
+        return *end;
       }
       continue;
     }
     ++m_fail_count_;
     if (*r == TryResult::error_fail) {
+      ++m_error_rejects_;
       ++m_stats_.rejected_error;
       const double err = m_last_err_;
       // a non-finite estimate has no order information: shrink blindly
@@ -479,12 +794,21 @@ std::expected<AdvanceResult, std::string> BdfSolver::advance(
       }
       m_h_ = h * f;
     } else {
+      ++m_newton_rejects_;
       ++m_stats_.rejected_newton;
       m_h_ = h * 0.25;
     }
     if (m_h_ < m_opts_.h_min) {
+      const auto& vars = m_problem_->vars();
       return std::unexpected(std::format(
-          "bdf: step size {:.3e} below h_min at t = {:.9f}", m_h_, m_t_));
+          "bdf: step size {:.3e} below h_min at t = {:.9f} ({} Newton and {} "
+          "error-test rejections in a row; last: {}, worst unknown '{}')",
+          m_h_,
+          m_t_,
+          m_newton_rejects_,
+          m_error_rejects_,
+          *r == TryResult::error_fail ? "error test" : "Newton",
+          m_worst_ < vars.size() ? vars[m_worst_].name : std::string {"?"}));
     }
   }
   m_t_ = t_stop;

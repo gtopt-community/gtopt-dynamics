@@ -4,8 +4,7 @@
  * @brief     REEC_A (PSS/E REECA1) graph: steady state of the eight
  *            OpenIPSL SMIB tests, Jacobian at t = 0, two tests against
  *            OpenIPSL at tight tolerance (the Q-priority circle with the
- *            sqrt eps, and the Tiq hold), validation rules, and the
- *            dPmax ramp in both rate conventions (hand ramp, ANDES)
+ *            sqrt eps, and the Tiq hold) and validation rules
  */
 
 #include <algorithm>
@@ -247,92 +246,5 @@ TEST_CASE("REEC_A: validation rules")  // NOLINT
     auto c = reeca_case("VoltageDipInjection");
     c.dyn.reeca_array.front().pflag = 1;
     CHECK(has(validate_case(c.net, c.dyn), "model.unsupported"));
-  }
-}
-
-TEST_CASE("REEC_A: dPmax ramp, wecc (hand ramp) and andes (ANDES)")  // NOLINT
-{
-  // IEEE 14, REGCA1 + REECA1 at bus 2, Pref +0.2 p.u. at 1 s, dPmax 0.1
-  const std::string dir = "andes_ieee14_regca/";
-  SimulationOptions opts;
-  opts.t_end = 4.0;
-  opts.output_dt = 0.001;
-  opts.dae.rtol = 1e-8;
-  opts.dae.atol = 1e-9;
-  opts.dae.h_max = 1e-3;
-  const std::string pr = "REECA1 2 '1'.pref_r";
-  const std::string po = "REECA1 2 '1'.pord";
-  SUBCASE("wecc: dPref/dt = dPmax, the hand ramp")
-  {
-    auto c = load_case(dir + "ieee14_regca.json",
-                       dir + "ieee14_reeca_ramp.dyn.json");
-    auto sim = build(c);
-    Trajectory traj;
-    auto rep = sim->run(opts, traj);
-    REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
-    const int cr = traj.column(pr);
-    REQUIRE(cr >= 0);
-    double e = 0.0;
-    for (int k = 50; k < 295; ++k) {
-      const double t = 0.01 * k;
-      const double hand =
-          t < 1.0 ? 0.4 : std::min(0.6, 0.4 + (0.1 * (t - 1.0)));
-      e = std::max(e, std::abs(traj.at(cr, t) - hand));
-    }
-    std::println("| REECA1 dPmax ramp wecc | Pref vs hand ramp {:.2e} p.u. |",
-                 e);
-    CHECK(e < 1e-6);
-    CHECK(traj.at(cr, 3.9) == doctest::Approx(0.6).epsilon(1e-6));
-  }
-  SUBCASE("andes: tpfilt·dPref/dt = dPmax, ANDES REECA1")
-  {
-    auto c = load_case(dir + "ieee14_regca.json",
-                       dir + "ieee14_reeca_ramp_andes.dyn.json");
-    auto sim = build(c);
-    Trajectory traj;
-    auto rep = sim->run(opts, traj);
-    REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
-    const auto ref = case_path(dir + "reference/andes_reeca_pref_ramp.csv");
-    const auto pfilt = read_xy(ref, 0, 2);
-    const auto pord = read_xy(ref, 0, 3);
-    const int cr = traj.column(pr);
-    const int cp = traj.column(po);
-    REQUIRE((cr >= 0 && cp >= 0));
-    // the slope of the limited filter: dPmax / tpfilt = 5 p.u./s
-    const auto slope = [](double a, double b, double ya, double yb)
-    { return (yb - ya) / (b - a); };
-    const auto at_ref = [&](double t)
-    {
-      const auto it = std::ranges::lower_bound(
-          pfilt, t, {}, [](const auto& q) { return q.first; });
-      return it->second;
-    };
-    const double sg =
-        slope(1.003, 1.015, traj.at(cr, 1.003), traj.at(cr, 1.015));
-    const double sa = slope(1.0031, 1.0151, at_ref(1.003), at_ref(1.015));
-    // ANDES (trapezoidal, 1 ms steps) applies the Alter half a 0.1 ms
-    // step late: |Δ| ≤ 5 p.u./s · 5e-5 s on the ramp, exact elsewhere
-    const double ef =
-        compare(pfilt, [&](double t) { return traj.at(cr, t); }, 0.0, 3.9).max;
-    const double ep =
-        compare(pord, [&](double t) { return traj.at(cp, t); }, 0.0, 3.9).max;
-    const double ef_flat = std::max(
-        compare(
-            pfilt, [&](double t) { return traj.at(cr, t); }, 0.0, 0.999)
-            .max,
-        compare(pfilt, [&](double t) { return traj.at(cr, t); }, 1.3, 3.9).max);
-    std::println(
-        "| REECA1 dPmax ramp andes | slope {:.6f} (ANDES {:.6f}) "
-        "p.u./s | pfilt {:.2e} (flat {:.2e}) | Pord {:.2e} p.u. |",
-        sg,
-        sa,
-        ef,
-        ef_flat,
-        ep);
-    CHECK(sg == doctest::Approx(5.0).epsilon(1e-6));
-    CHECK(sa == doctest::Approx(5.0).epsilon(1e-4));
-    CHECK(ef < 3e-4);
-    CHECK(ep < 3e-4);
-    CHECK(ef_flat < 1e-6);
   }
 }

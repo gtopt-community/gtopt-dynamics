@@ -28,8 +28,7 @@ zero below A), hence its 0.18 deg.  The other states agree too (e'q
 Why it is here: in the WECC 240 comparison against ANDES this unit
 showed a 14.9 deg offset at t = 0.  It was the benchmark's
 `PV.pv2pq = 1` (the raw's Q is below the unit's Qmin -1.21, ANDES
-clamped it), not the machine initialisation; see
-`cases/psid_wecc240/README.md`.  `test_genrou_knee.cpp` pins the angle,
+clamped it), not the machine initialisation.  `test_genrou_knee.cpp` pins the angle,
 the zero saturation below the knee, and that saturation above the knee
 moves it.
 

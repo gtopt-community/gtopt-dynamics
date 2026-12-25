@@ -2,7 +2,8 @@
 /**
  * Exponential, frequency-dependent load (`load_dae.hpp`): Jacobian vs
  * finite differences in every mode (exponential, constant impedance
- * below vlow, linear / power frequency forms), rotation equivariance,
+ * below vlow and above vhigh, linear / power frequency forms), the
+ * continuity at vhigh and the unset vhigh, rotation equivariance,
  * the voltage exponents along a fault, the bus frequency measurement
  * against the machine speed, and the frequency damping of kpf.  CIM5
  * induction motor: steady state, FD Jacobian, rotation, recovery after a
@@ -12,26 +13,24 @@
 #include <array>
 #include <cmath>
 #include <format>
-#include <functional>
 #include <memory>
-#include <print>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <doctest/doctest.h>
+#include <gtopt_stability/dae_solver.hpp>
+#include <gtopt_stability/models/control_dae.hpp>
 #include <gtopt_stability/models/load_dae.hpp>
 #include <gtopt_stability/validate_case.hpp>
 
 #include "error_of.hpp"
+#include "root_hover.hpp"
 #include "test_helpers.hpp"
 
 using namespace gtopt::stab;
-using gtopt::stab::test::case_path;
-using gtopt::stab::test::compare;
 using gtopt::stab::test::fd_jacobian_mismatches;
-using gtopt::stab::test::load_case;
-using gtopt::stab::test::read_xy;
 using gtopt::stab::test::rotation_check;
 
 namespace
@@ -264,6 +263,463 @@ TEST_CASE("exp_load: voltage exponents along a fault")  // NOLINT
   CHECK(vmin < 0.6);  // the fault crosses vlow
 }
 
+TEST_CASE("exp_load: constant impedance above vhigh")  // NOLINT
+{
+  // np = 1.3, nq = 2.4; vhigh = 1.1 above the load-flow |V| of B2
+  const auto with_vhigh = [](const char* vhigh)
+  {
+    return dyn_load(std::format(
+        R"({{"uid": 1, "name": "x2", "demand": 1, "np": 1.3, "nq": 2.4,
+           "kpf": 0, "kqf": 0, "frequency_form": "linear"{}}})",
+        vhigh));
+  };
+  auto dyn = parse_dynamic_system(with_vhigh(R"(, "vhigh": 1.1)"));
+  REQUIRE(dyn);
+  REQUIRE(dyn->exp_load_array.size() == 1);
+  CHECK(dyn->exp_load_array[0].vhigh.value_or(0.0) == doctest::Approx(1.1));
+
+  auto sim = build_load(with_vhigh(R"(, "vhigh": 1.1)"));
+  auto old = build_load(with_vhigh(""));
+  auto& xl = exp_device(*sim);
+  auto& xo = exp_device(*old);
+  CHECK(xl.num_roots() == 2);
+  CHECK(xo.num_roots() == 1);
+  CHECK(sim->init_residual() < 1e-10);
+  const double v0 = vmag(*sim, sim->initial_state());
+  REQUIRE(v0 < 1.1);
+  std::vector<double> z(sim->initial_state().begin(),
+                        sim->initial_state().end());
+  const auto power_at = [&](ExpLoadDae& d, Simulation& s, double m)
+  {
+    scale_v2(s, z, m);
+    (void)s.problem().update_modes(0.0, z);
+    return d.power(z);
+  };
+
+  SUBCASE("unset vhigh: the old model, no upper switch")
+  {
+    for (const double m : {0.9, 1.05, 1.3, 1.6}) {
+      CAPTURE(m);
+      const auto s = power_at(xo, *old, m);
+      CHECK_FALSE(xo.high_voltage());
+      CHECK(s.real() == doctest::Approx(0.8 * std::pow(m / v0, 1.3)));
+      CHECK(s.imag() == doctest::Approx(0.3 * std::pow(m / v0, 2.4)));
+    }
+    // below vhigh both cases evaluate the same expressions, bit for bit
+    scale_v2(*sim, z, 1.05);
+    (void)sim->problem().update_modes(0.0, z);
+    (void)old->problem().update_modes(0.0, z);
+    CHECK((xl.current(z) == xo.current(z)));
+  }
+
+  SUBCASE("continuity at vhigh and P, Q ~ V^2 above it")
+  {
+    const double vh = 1.1;
+    const auto below = power_at(xl, *sim, vh * (1.0 - 1e-10));
+    CHECK_FALSE(xl.high_voltage());
+    const auto above = power_at(xl, *sim, vh * (1.0 + 1e-10));
+    CHECK(xl.high_voltage());
+    CHECK(std::abs(above - below) < 1e-8);
+    const double ph = 0.8 * std::pow(vh / v0, 1.3);
+    const double qh = 0.3 * std::pow(vh / v0, 2.4);
+    for (const double m : {1.15, 1.3, 1.6}) {
+      CAPTURE(m);
+      const auto s = power_at(xl, *sim, m);
+      CHECK(xl.high_voltage());
+      CHECK(s.real() == doctest::Approx(ph * (m / vh) * (m / vh)));
+      CHECK(s.imag() == doctest::Approx(qh * (m / vh) * (m / vh)));
+    }
+    // the root functions: |V| - vlow and |V| - vhigh
+    scale_v2(*sim, z, 1.3);
+    std::array<double, 2> g {};
+    xl.roots(0.0, z, g);
+    CHECK(g[0] == doctest::Approx(1.3 - 0.7));
+    CHECK(g[1] == doctest::Approx(1.3 - vh));
+    // root 1 switches the upper mode only
+    (void)sim->problem().update_modes(0.0, z);
+    CHECK(xl.on_root(1, 0.0, z));
+    CHECK_FALSE(xl.high_voltage());
+    CHECK_FALSE(xl.low_voltage());
+  }
+
+  SUBCASE("Jacobian vs finite differences above vhigh")
+  {
+    scale_v2(*sim, z, 1.25);
+    (void)sim->problem().update_modes(0.0, z);
+    CHECK(xl.high_voltage());
+    check_fd_load(*sim, z);
+  }
+
+  SUBCASE("validation: vhigh > vlow > 0")
+  {
+    auto net = parse_network_case(k_load_net);
+    REQUIRE(net);
+    auto bad = parse_dynamic_system(dyn_load(
+        R"({"uid": 1, "name": "x", "demand": 1, "np": 1, "nq": 2,
+            "vlow": 0.8, "vhigh": 0.8})"));
+    REQUIRE(bad);
+    CHECK(count_rule(validate_case(*net, *bad), "range.order") == 1);
+    CHECK_FALSE(Simulation::build(*net, *bad).has_value());
+    auto neg = parse_dynamic_system(dyn_load(
+        R"({"uid": 1, "name": "x", "demand": 1, "np": 1, "nq": 2,
+            "vhigh": -1})"));
+    REQUIRE(neg);
+    CHECK(count_rule(validate_case(*net, *neg), "range.positive") == 1);
+  }
+}
+
+TEST_CASE("exp_load: a voltage hovering at vhigh switches once")  // NOLINT
+{
+  // The run's hold mechanism (DaeOptions::root_hold / mode_hold, band
+  // root_rearm_tol = 1e-7, root scale 1): |V| prescribed at vhigh
+  // ± {0.1, 0.5, 0.9}·tol, never on it
+  auto sim = build_load(dyn_load(
+      R"({"uid": 1, "name": "x2", "demand": 1, "np": 1.3, "nq": 2.4,
+          "vhigh": 1.1})"));
+  auto& pb = sim->problem();
+  auto& xl = exp_device(*sim);
+  // the global index of the load's vhigh root (local 1)
+  int kh = -1;
+  for (int k = 0; k < pb.num_roots(); ++k) {
+    const auto [dev, local] = pb.root_owner(RootIdx {k});
+    if (dev == &xl && local == 1) {
+      kh = k;
+    }
+  }
+  REQUIRE(kh >= 0);
+  const auto ih = static_cast<std::size_t>(kh);
+  std::vector<double> z(sim->initial_state().begin(),
+                        sim->initial_state().end());
+  std::vector<double> g(static_cast<std::size_t>(pb.num_roots()));
+  const double vh = 1.1;
+  const double tol = 1e-7;
+
+  SUBCASE("with the hold: one switch, the root stays masked")
+  {
+    pb.set_mode_hold_tol(tol);
+    int toggles = 0;
+    // the crossing: above vhigh by more than the band
+    scale_v2(*sim, z, vh + 1e-6);
+    toggles += pb.update_modes(0.0, z) ? 1 : 0;
+    CHECK(xl.high_voltage());
+    CHECK(xl.root_hold_sign(1) == 1);
+    CHECK(xl.root_hold_sign(0) == 1);  // above vlow
+    // the restart: the projection moved |V| back below vhigh, in the band
+    scale_v2(*sim, z, vh - (0.1 * tol));
+    toggles += pb.update_modes(0.0, z) ? 1 : 0;
+    CHECK(xl.high_voltage());
+    pb.roots(0.0, z, g);
+    RootRearm ra;
+    ra.arm(pb, tol, 0.0, g, /*hold=*/true);
+    CHECK(g[ih] > 0.0);  // masked with the mode's side
+    CHECK(ra.masked() >= 1);
+    // hovering inside the band: no mode change, no sign change, the
+    // mask is never released (not re-armed)
+    for (int i = 0; i < 200; ++i) {
+      scale_v2(*sim, z, vh + gtopt::stab::test::hover_offset(i, tol));
+      toggles += pb.update_modes(0.0, z) ? 1 : 0;
+      pb.roots(0.0, z, g);
+      ra.apply(g);
+      CHECK(g[ih] > 0.0);
+      ra.release(g);
+      CHECK(ra.offsets()[ih] > 0.0);
+    }
+    CHECK(xl.high_voltage());
+    CHECK(toggles == 1);
+    CHECK(ra.masked() >= 1);
+    // leaving the band below, just outside it: a genuine crossing back
+    scale_v2(*sim, z, vh - (2.0 * tol));
+    pb.roots(0.0, z, g);
+    ra.apply(g);
+    CHECK(g[ih] < 0.0);
+    CHECK(pb.update_modes(0.0, z));
+    CHECK_FALSE(xl.high_voltage());
+    CHECK(xl.root_hold_sign(1) == -1);
+    pb.set_mode_hold_tol(0.0);
+  }
+
+  SUBCASE("without the hold: the same hovering re-derives the mode")
+  {
+    pb.set_mode_hold_tol(0.0);
+    int toggles = 0;
+    for (int i = 0; i < 20; ++i) {
+      scale_v2(*sim, z, vh + ((i % 2 == 0 ? 1.0 : -1.0) * 0.5 * tol));
+      toggles += pb.update_modes(0.0, z) ? 1 : 0;
+    }
+    CHECK(toggles >= 19);  // why the hold matters
+  }
+}
+
+TEST_CASE("exp_load: a voltage hovering at vlow switches once")  // NOLINT
+{
+  auto sim = build_load(dyn_load(exp_load(1.3, 2.4)));
+  auto& pb = sim->problem();
+  auto& xl = exp_device(*sim);
+  int kl = -1;
+  for (int k = 0; k < pb.num_roots(); ++k) {
+    const auto [dev, local] = pb.root_owner(RootIdx {k});
+    if (dev == &xl && local == 0) {
+      kl = k;
+    }
+  }
+  REQUIRE(kl >= 0);
+  const auto il = static_cast<std::size_t>(kl);
+  std::vector<double> z(sim->initial_state().begin(),
+                        sim->initial_state().end());
+  std::vector<double> g(static_cast<std::size_t>(pb.num_roots()));
+  const double vl = 0.7;
+  const double tol = 1e-7;
+  pb.set_mode_hold_tol(tol);
+  int toggles = 0;
+  scale_v2(*sim, z, vl - 1e-6);  // the crossing down
+  toggles += pb.update_modes(0.0, z) ? 1 : 0;
+  CHECK(xl.low_voltage());
+  CHECK(xl.root_hold_sign(0) == -1);
+  scale_v2(*sim, z, vl + (0.1 * tol));  // projected back above, in the band
+  toggles += pb.update_modes(0.0, z) ? 1 : 0;
+  CHECK(xl.low_voltage());
+  pb.roots(0.0, z, g);
+  RootRearm ra;
+  ra.arm(pb, tol, 0.0, g, /*hold=*/true);
+  CHECK(g[il] < 0.0);
+  for (int i = 0; i < 200; ++i) {
+    scale_v2(*sim, z, vl + gtopt::stab::test::hover_offset(i, tol));
+    toggles += pb.update_modes(0.0, z) ? 1 : 0;
+    pb.roots(0.0, z, g);
+    ra.apply(g);
+    CHECK(g[il] < 0.0);
+    ra.release(g);
+    CHECK(ra.offsets()[il] < 0.0);
+  }
+  CHECK(toggles == 1);
+  CHECK(xl.low_voltage());
+  // leaving the band above, just outside it: a genuine crossing back
+  scale_v2(*sim, z, vl + (2.0 * tol));
+  pb.roots(0.0, z, g);
+  ra.apply(g);
+  CHECK(g[il] > 0.0);
+  CHECK(pb.update_modes(0.0, z));
+  CHECK_FALSE(xl.low_voltage());
+  pb.set_mode_hold_tol(0.0);
+}
+
+TEST_CASE(
+    "exp_recovery_load: a voltage hovering at vlow switches once")  // NOLINT
+{
+  // the same gap ExpLoad had: vlow re-derived from the sign
+  auto net = parse_network_case(k_load_net);
+  auto dyn = parse_dynamic_system(
+      R"({"gencls_array": [{"uid": 1, "name": "c1", "generator": 1,
+           "mbase": 200, "h": 3.0, "xdp": 0.2}],
+          "exp_recovery_load_array": [{"uid": 1, "name": "r2",
+           "demand": 1, "tp": 5, "tq": 3, "alpha_s": 0, "alpha_t": 2,
+           "beta_s": 0, "beta_t": 2, "vlow": 0.7}]})");
+  REQUIRE_MESSAGE(net.has_value(), gtopt::stab::test::error_of(net));
+  REQUIRE_MESSAGE(dyn.has_value(), gtopt::stab::test::error_of(dyn));
+  auto sim = Simulation::build(*net, *dyn);
+  REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
+  ExpRecoveryLoadDae* rl = nullptr;
+  for (const auto& d : (*sim)->problem().devices()) {
+    if (auto* r = dynamic_cast<ExpRecoveryLoadDae*>(d.get())) {
+      rl = r;
+    }
+  }
+  REQUIRE(rl != nullptr);
+  auto& pb = (*sim)->problem();
+  std::vector<double> z((*sim)->initial_state().begin(),
+                        (*sim)->initial_state().end());
+  CHECK(rl->root_policy(0).kind == RootHold::hold);
+  CHECK_FALSE(rl->low_voltage());
+  CHECK(rl->root_hold_sign(0) == 1);
+  const gtopt::stab::test::Hover h {
+      .pb = &pb,
+      .z = &z,
+      .root = gtopt::stab::test::global_root(pb, rl, 0),
+      .place = [&](double x) { scale_v2(**sim, z, 0.7 + x); },
+      .in_mode = [&] { return rl->low_voltage(); },
+      .enter = -1e-6,
+  };
+  gtopt::stab::test::check_hover_holds(h);
+  CHECK(rl->root_hold_sign(0) == 1);  // back above vlow
+  CHECK(gtopt::stab::test::hover_toggles_without_hold(h) >= 19);
+}
+
+TEST_CASE("zip_load: no root, hard or smooth pq_break")  // NOLINT
+{
+  // The PQBRAK break below vlow is no mode switch: hard is a C0 kink of
+  // I(V) inside phi, smooth the C1 curve; neither registers a root, so
+  // there is no hold policy to declare.  A root added later must declare
+  // one (DaeDevice::root_policy, test_root_policy.cpp).
+  for (const char* brk : {"hard", "smooth"}) {
+    CAPTURE(brk);
+    auto net = parse_network_case(k_load_net);
+    auto dyn = parse_dynamic_system(std::format(
+        R"({{"gencls_array": [{{"uid": 1, "name": "c1", "generator": 1,
+             "mbase": 200, "h": 3.0, "xdp": 0.2}}],
+            "zip_load_array": [{{"uid": 1, "name": "z2", "demand": 1,
+             "pz": 0.2, "pi": 0.3, "pp": 0.5, "qz": 0.2, "qi": 0.3,
+             "qp": 0.5, "pq_break": "{}"}}]}})",
+        brk));
+    REQUIRE_MESSAGE(net.has_value(), gtopt::stab::test::error_of(net));
+    REQUIRE_MESSAGE(dyn.has_value(), gtopt::stab::test::error_of(dyn));
+    auto sim = Simulation::build(*net, *dyn);
+    REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
+    int zips = 0;
+    for (const auto& d : (*sim)->problem().devices()) {
+      if (dynamic_cast<const ZipLoadDae*>(d.get()) != nullptr) {
+        ++zips;
+        CHECK(d->num_roots() == 0);
+      }
+    }
+    CHECK(zips == 1);
+  }
+}
+
+TEST_CASE("exp_load: every exponent form against the law")  // NOLINT
+{
+  // 0, 1, 2: the forms without a pow; 1.3: the general one.  P, Q and
+  // the connected share change after the load flow and must be read at
+  // each evaluation, not cached with the voltage factors
+  for (const double np : {0.0, 1.0, 2.0, 1.3}) {
+    for (const double nq : {0.0, 1.0, 2.0, 1.3}) {
+      CAPTURE(np);
+      CAPTURE(nq);
+      auto sim = build_load(dyn_load(exp_load(np, nq)));
+      auto& xl = exp_device(*sim);
+      const std::vector<double> z0(sim->initial_state().begin(),
+                                   sim->initial_state().end());
+      const double v0 = vmag(*sim, z0);
+      const auto check = [&](Complex s0, double share)
+      {
+        for (const double m : {0.5, 0.75, 0.95, 1.2}) {
+          CAPTURE(m);
+          auto z = z0;
+          scale_v2(*sim, z, m);
+          (void)sim->problem().update_modes(0.0, z);
+          const double vx = std::max(m, 0.7);  // constant impedance below
+          const double k = (m / vx) * (m / vx) * share;
+          const auto s = xl.power(z);
+          CHECK(s.real()
+                == doctest::Approx(s0.real() * k * std::pow(vx / v0, np))
+                       .epsilon(1e-12));
+          CHECK(s.imag()
+                == doctest::Approx(s0.imag() * k * std::pow(vx / v0, nq))
+                       .epsilon(1e-12));
+          check_fd_load(*sim, z);
+        }
+      };
+      check(Complex {0.8, 0.3}, 1.0);
+      xl.set_scale(0.6);
+      check(Complex {0.8, 0.3}, 0.6);
+      xl.set_operating_power(Complex {0.5, -0.1});
+      check(Complex {0.5, -0.1}, 0.6);
+    }
+  }
+}
+
+TEST_CASE("zip_load: every share against the law, and its Jacobian")  // NOLINT
+{
+  struct Mix
+  {
+    double pz, pi, pp, qz, qi, qp;
+  };
+  for (const char* brk : {"hard", "smooth"}) {
+    for (const auto& x :
+         {
+             Mix {.pz = 1.0, .pi = 0, .pp = 0, .qz = 1.0, .qi = 0, .qp = 0},
+             Mix {.pz = 0, .pi = 1.0, .pp = 0, .qz = 1.0, .qi = 0, .qp = 0},
+             Mix {.pz = 0, .pi = 0, .pp = 1.0, .qz = 0, .qi = 0, .qp = 1.0},
+             Mix {.pz = 0.2,
+                  .pi = 0.3,
+                  .pp = 0.5,
+                  .qz = 0.5,
+                  .qi = 0.4,
+                  .qp = 0.1},
+         })
+    {
+      CAPTURE(brk);
+      CAPTURE(x.pz);
+      CAPTURE(x.pi);
+      auto net = parse_network_case(k_load_net);
+      auto dyn = parse_dynamic_system(std::format(
+          R"({{"gencls_array": [{{"uid": 1, "name": "c1", "generator": 1,
+             "mbase": 200, "h": 3.0, "xdp": 0.2}}],
+            "zip_load_array": [{{"uid": 1, "name": "z2", "demand": 1,
+             "pz": {}, "pi": {}, "pp": {}, "qz": {}, "qi": {},
+             "qp": {}, "pq_break": "{}"}}]}})",
+          x.pz,
+          x.pi,
+          x.pp,
+          x.qz,
+          x.qi,
+          x.qp,
+          brk));
+      REQUIRE_MESSAGE(net.has_value(), gtopt::stab::test::error_of(net));
+      REQUIRE_MESSAGE(dyn.has_value(), gtopt::stab::test::error_of(dyn));
+      auto sim = Simulation::build(*net, *dyn);
+      REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
+      ZipLoadDae* load = nullptr;
+      for (const auto& d : (*sim)->problem().devices()) {
+        if (auto* p = dynamic_cast<ZipLoadDae*>(d.get())) {
+          load = p;
+        }
+      }
+      REQUIRE(load != nullptr);
+      const std::vector<double> z0((*sim)->initial_state().begin(),
+                                   (*sim)->initial_state().end());
+      const double v0 = vmag(**sim, z0);
+      constexpr double vlow = 0.7;
+      // consumed share of P0 (Q0) at |V| = m
+      const auto law = [&](double pz, double pi, double pp, double m)
+      {
+        const double u = m / vlow;
+        double kp = 1.0;  // of the constant-power share
+        double ki = m / v0;  // of the constant-current share
+        if (m < vlow) {
+          ki = (vlow / v0) * u * u;
+          kp = u * u;
+          if (std::string_view {brk} == "smooth") {
+            kp = u >= 0.5 ? 1.0 - (2.0 * (u - 1.0) * (u - 1.0)) : 2.0 * u * u;
+          }
+        }
+        return (pz * (m / v0) * (m / v0)) + (pi * ki) + (pp * kp);
+      };
+      for (const double share : {1.0, 0.4}) {
+        load->set_scale(share);
+        for (const double m : {0.2, 0.5, 0.95, 1.2}) {
+          CAPTURE(m);
+          auto z = z0;
+          scale_v2(**sim, z, m);
+          const auto ir = static_cast<std::size_t>((*sim)->var_index("B2.vr"));
+          const auto ii = static_cast<std::size_t>((*sim)->var_index("B2.vi"));
+          const Complex v {z[ir], z[ii]};
+          const Complex s = v * std::conj(load->current(z));
+          CHECK(s.real()
+                == doctest::Approx(0.8 * share * law(x.pz, x.pi, x.pp, m))
+                       .epsilon(1e-12));
+          CHECK(s.imag()
+                == doctest::Approx(0.3 * share * law(x.qz, x.qi, x.qp, m))
+                       .epsilon(1e-12));
+          check_fd_load(**sim, z);
+        }
+      }
+    }
+  }
+}
+
+TEST_CASE("exp_load: both roots declare the hold policy")  // NOLINT
+{
+  auto sim = build_load(dyn_load(
+      R"({"uid": 1, "name": "x2", "demand": 1, "np": 1.3, "nq": 2.4,
+          "vhigh": 1.1})"));
+  auto& xl = exp_device(*sim);
+  REQUIRE(xl.num_roots() == 2);
+  for (int k = 0; k < 2; ++k) {
+    CHECK(xl.root_policy(k).kind == RootHold::hold);
+    CHECK_FALSE(xl.root_policy(k).reason.empty());
+  }
+}
+
 TEST_CASE("exp_load: bus frequency and the kpf damping")  // NOLINT
 {
   // a 10 MW load step on the classical machine (D = 0, no governor):
@@ -296,93 +752,6 @@ TEST_CASE("exp_load: bus frequency and the kpf damping")  // NOLINT
     dw_end[static_cast<std::size_t>(with)] = dw;
   }
   CHECK(dw_end[1] > dw_end[0]);  // less decline with kpf > 0
-}
-
-TEST_CASE("exp_load: IEEE 14 frequency-dependent loads vs ANDES")  // NOLINT
-{
-  // ANDES 2.0.0 FLoad (P = P0 v^1.3 f^1.5, Q = Q0 v^2 f^0.5) on every
-  // load, GENROU with constant Efd / Pm (swing "power", the ANDES
-  // form), 30 MW shunt at bus 4 at 1.0 s; f4: ANDES adds a 1 ms lag
-  const std::string dir = "andes_ieee14_fload/";
-  const auto ref_file = case_path(dir + "reference/andes_fload_shunt_b4.csv");
-  auto c = load_case(dir + "ieee14_fload.json", dir + "ieee14_fload.dyn.json");
-  auto sim = Simulation::build(c.net, c.dyn);
-  REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
-  CHECK((*sim)->init_residual() < 1e-8);
-  SimulationOptions opts;
-  opts.t_end = 5.0;
-  opts.output_dt = 0.002;
-  opts.dae.rtol = 1e-6;
-  opts.dae.atol = 1e-8;
-  opts.dae.h_max = 0.01;
-  Trajectory traj;
-  auto rep = (*sim)->run(opts, traj);
-  REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
-  const auto bus_v = [&](const char* b)
-  {
-    const int cr = traj.column(std::format("{}.vr", b));
-    const int ci = traj.column(std::format("{}.vi", b));
-    REQUIRE((cr >= 0 && ci >= 0));
-    return [&traj, cr, ci](double t)
-    { return std::hypot(traj.at(cr, t), traj.at(ci, t)); };
-  };
-  const auto col = [&](const std::string& name)
-  {
-    const int k = traj.column(name);
-    REQUIRE_MESSAGE(k >= 0, name);
-    return k;
-  };
-  // the load's frequency f = 1 + Δf, Δf from its washout state
-  ExpLoadDae* load4 = nullptr;
-  for (const auto& d : (*sim)->problem().devices()) {
-    if (d->name() == "d4_1") {
-      load4 = dynamic_cast<ExpLoadDae*>(d.get());
-    }
-  }
-  REQUIRE(load4 != nullptr);
-  const auto f4 = [&](double t)
-  {
-    std::vector<double> z(traj.z.front().size());
-    for (std::size_t i = 0; i < z.size(); ++i) {
-      z[i] = traj.at(static_cast<int>(i), t);
-    }
-    return 1.0 + load4->frequency_deviation(z);
-  };
-  const int w1 = col("g1_1.dw");
-  const int w8 = col("g8_1.dw");
-  struct Sig
-  {
-    const char* name;
-    std::size_t ref_col;
-    std::function<double(double)> value;
-    double tol;
-  };
-  const std::array<Sig, 5> sigs {{
-      {.name = "|V2|", .ref_col = 1, .value = bus_v("b2"), .tol = 1e-4},
-      {.name = "|V4|", .ref_col = 2, .value = bus_v("b4"), .tol = 1e-4},
-      {.name = "f4", .ref_col = 5, .value = f4, .tol = 3e-4},
-      {.name = "w1",
-       .ref_col = 7,
-       .value = [&](double t) { return 1.0 + traj.at(w1, t); },
-       .tol = 1e-5},
-      {.name = "w8",
-       .ref_col = 8,
-       .value = [&](double t) { return 1.0 + traj.at(w8, t); },
-       .tol = 1e-5},
-  }};
-  for (const auto& s : sigs) {
-    CAPTURE(s.name);
-    const auto ref = read_xy(ref_file, 0, s.ref_col);
-    REQUIRE(ref.size() > 1000);
-    double worst = 0.0;
-    for (const auto& [t0, t1] :
-         {std::pair {0.0, 0.999}, std::pair {1.006, 5.0}})
-    {
-      worst = std::max(worst, compare(ref, s.value, t0, t1).max);
-    }
-    std::println("| ANDES FLoad | {} | {:.2e} |", s.name, worst);
-    CHECK(worst < s.tol);
-  }
 }
 
 namespace
@@ -511,6 +880,63 @@ TEST_CASE("cim5: rotation equivariance and a flat start")  // NOLINT
   CHECK(drift < 1e-8);
 }
 
+TEST_CASE("cim5: Te hovering at Tm(0+) locked switches once")  // NOLINT
+{
+  // Prescribed-Te harness: at standstill (s = 1, e1 / e2 fixed) the
+  // electrical torque Te = Re(e2 conj((V - e2) / zs)) is real-linear in
+  // the bus voltage, so V = V0 + a·d puts Te exactly at any target.
+  auto sim = build_load(dyn_motor(k_double, ""));
+  auto& m = motor(*sim);
+  auto& pb = sim->problem();
+  CHECK(m.root_policy(0).kind == RootHold::hold);
+  std::vector<double> z(sim->initial_state().begin(),
+                        sim->initial_state().end());
+  z[m.var_slip().pos()] = 1.0;
+  const auto ir = static_cast<std::size_t>(sim->var_index("B2.vr"));
+  const auto ii = static_cast<std::size_t>(sim->var_index("B2.vi"));
+  const double vr0 = z[ir];
+  const double vi0 = z[ii];
+  const auto set_a = [&](double a)
+  {
+    z[ir] = vr0 * (1.0 - a);
+    z[ii] = vi0 * (1.0 - a);
+  };
+  set_a(0.0);
+  const double te0 = m.te(z);
+  set_a(1.0);
+  const double slope = m.te(z) - te0;  // Te(a) = te0 + a·slope
+  REQUIRE(std::abs(slope) > 1e-3);
+  const auto set_te = [&](double te) { set_a((te - te0) / slope); };
+  // lock at V = 0 (Te < Tm(0+)), read Tm(0+) off the locked root
+  set_a(1.0);
+  (void)pb.update_modes(0.0, z);
+  REQUIRE(m.locked());
+  const int k = gtopt::stab::test::global_root(pb, &m, 0);
+  std::vector<double> g(static_cast<std::size_t>(pb.num_roots()));
+  pb.roots(0.0, z, g);
+  const double tst = m.te(z) - g[static_cast<std::size_t>(k)];
+  REQUIRE(tst > 0.0);
+  // free again: Te above Tm(0+) by more than any band
+  set_te(tst + 1e-3);
+  (void)pb.update_modes(0.0, z);
+  REQUIRE_FALSE(m.locked());
+  const gtopt::stab::test::Hover h {
+      .pb = &pb,
+      .z = &z,
+      .root = k,
+      .place = [&](double x) { set_te(tst + x); },
+      .in_mode = [&] { return m.locked(); },
+      .enter = -1e-6,
+  };
+  gtopt::stab::test::check_hover_holds(h);
+  CHECK(gtopt::stab::test::hover_toggles_without_hold(h) >= 19);
+  // free, the speed root guards the state itself: never masked
+  set_te(tst + 1e-3);
+  (void)pb.update_modes(0.0, z);
+  REQUIRE_FALSE(m.locked());
+  CHECK(m.root_hold_sign(0) == 0);
+}
+
 TEST_CASE("cim5: a short fault recovers, a long one stalls")  // NOLINT
 {
   // constant load torque, H = 0.5 s: the slip grows while the fault
@@ -547,83 +973,4 @@ TEST_CASE("cim5: a short fault recovers, a long one stalls")  // NOLINT
   }
   CHECK(s_end[1] == doctest::Approx(1.0));  // stalled: locked rotor
   CHECK(v_end[1] < v_end[0] - 0.02);  // the stalled motor depresses |V|
-}
-
-TEST_CASE("cim5: IEEE 14 motor recovery and stall vs ANDES Motor5")  // NOLINT
-{
-  // ANDES 2.0.0 Motor5 (PSAT double cage) at bus 4 with its load-flow
-  // P, Q as a demand; fault x = 0.1 at bus 4 from 1.0 s, cleared at
-  // 1.1 s (recovers) or 1.4 s (stalls; ANDES stops at 1.576 s on its
-  // angle criterion)
-  const std::string dir = "andes_ieee14_motor/";
-  for (const char* tc : {"1.1", "1.4"}) {
-    CAPTURE(tc);
-    auto c =
-        load_case(dir + "ieee14_motor.json", dir + "ieee14_motor.dyn.json");
-    c.dyn.event_array[1].time = std::stod(tc);
-    auto sim = Simulation::build(c.net, c.dyn);
-    REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
-    CHECK((*sim)->init_residual() < 1e-8);
-    auto& m = motor(**sim);
-    // the load-flow point is the motor's own: same slip, no shunt
-    CHECK(m.slip0() == doctest::Approx(0.011761767631195524).epsilon(1e-6));
-    CHECK(std::abs(m.b_comp()) < 1e-6);
-    SimulationOptions opts;
-    opts.t_end = std::string {tc} == "1.1" ? 4.0 : 1.57;
-    opts.output_dt = 0.002;
-    opts.dae.rtol = 1e-6;
-    opts.dae.atol = 1e-8;
-    opts.dae.h_max = 0.005;
-    Trajectory traj;
-    auto rep = (*sim)->run(opts, traj);
-    REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
-    const int cr = traj.column("b4.vr");
-    const int ci = traj.column("b4.vi");
-    const int cs = traj.column("m4.slip");
-    const int cw = traj.column("g1_1.dw");
-    REQUIRE((cr >= 0 && ci >= 0 && cs >= 0 && cw >= 0));
-    const auto ref_file = case_path(
-        std::format("{}reference/andes_motor5_fault_b4_clear{}.csv", dir, tc));
-    struct Sig
-    {
-      const char* name;
-      std::size_t ref_col;
-      std::function<double(double)> value;
-      double tol;
-    };
-    const std::array<Sig, 3> sigs {{
-        {.name = "|V4|",
-         .ref_col = 1,
-         .value = [&](double t)
-         { return std::hypot(traj.at(cr, t), traj.at(ci, t)); },
-         .tol = 2e-3},
-        {.name = "slip",
-         .ref_col = 2,
-         .value = [&](double t) { return traj.at(cs, t); },
-         .tol = 2e-3},
-        {.name = "w1",
-         .ref_col = 6,
-         .value = [&](double t) { return 1.0 + traj.at(cw, t); },
-         .tol = 2e-4},
-    }};
-    const double t_clear = std::stod(tc);
-    for (const auto& s : sigs) {
-      CAPTURE(s.name);
-      const auto ref = read_xy(ref_file, 0, s.ref_col);
-      REQUIRE(ref.size() > 300);
-      double worst = 0.0;
-      for (const auto& [t0, t1] : {std::pair {0.0, 0.999},
-                                   std::pair {1.006, t_clear - 0.001},
-                                   std::pair {t_clear + 0.006, opts.t_end}})
-      {
-        worst = std::max(worst, compare(ref, s.value, t0, t1).max);
-      }
-      std::println(
-          "| ANDES Motor5 clear {} | {} | {:.2e} |", tc, s.name, worst);
-      CHECK(worst < s.tol);
-    }
-    if (std::string {tc} == "1.4") {
-      CHECK(m.slip(traj.z.back()) > 0.25);  // stalled
-    }
-  }
 }

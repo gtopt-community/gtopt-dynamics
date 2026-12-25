@@ -1,0 +1,71 @@
+{
+  "options": {
+    "name": "openipsl_reecc1",
+    "s_base": 100.0,
+    "f_base": 60.0
+  },
+  "bus_array": [
+    {
+      "uid": 1,
+      "name": "GEN1",
+      "type": "pv",
+      "voltage": 1.0
+    },
+    {
+      "uid": 2,
+      "name": "FAULT",
+      "type": "pq",
+      "voltage": 1.0
+    },
+    {
+      "uid": 3,
+      "name": "GEN2",
+      "type": "slack",
+      "voltage": 1.0
+    }
+  ],
+  "line_array": [
+    {
+      "uid": 1,
+      "name": "pwLine2",
+      "bus_a": 1,
+      "bus_b": 2,
+      "r": 0.0025,
+      "x": 0.0025
+    },
+    {
+      "uid": 2,
+      "name": "pwLine",
+      "bus_a": 2,
+      "bus_b": 3,
+      "r": 0.025,
+      "x": 0.025,
+      "b": 0.05
+    },
+    {
+      "uid": 3,
+      "name": "pwLine1",
+      "bus_a": 2,
+      "bus_b": 3,
+      "r": 0.025,
+      "x": 0.025,
+      "b": 0.05
+    }
+  ],
+  "generator_array": [
+    {
+      "uid": 1,
+      "name": "pV",
+      "bus": 1,
+      "pgen": 1.5,
+      "v_set": 1.0
+    },
+    {
+      "uid": 2,
+      "name": "gENCLS2_1",
+      "bus": 3,
+      "pgen": -1.49880503,
+      "v_set": 1.0
+    }
+  ]
+}

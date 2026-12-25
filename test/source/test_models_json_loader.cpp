@@ -311,7 +311,7 @@ TEST_CASE(
     const auto r = loader.load_text("models.json", text);
     REQUIRE_FALSE(r.has_value());
     CHECK(r.error().contains("model 'fat'"));
-    CHECK(r.error().contains("too many blocks (65; 64 max)"));
+    CHECK(r.error().contains("too many blocks (97; 96 max)"));
   }
   SUBCASE("an edge to a block that does not exist")
   {

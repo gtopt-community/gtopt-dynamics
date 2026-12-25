@@ -57,7 +57,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data,
   gtopt::stab::SimulationOptions opts;
   opts.t_end = 0.02;
   opts.output_dt = 0.01;
-  opts.dae.linear_solver = "builtin";
+  opts.dae.linear_solver = "gtopt-lu";
   gtopt::stab::Trajectory traj;
   [[maybe_unused]] const auto res = (*sim)->run(opts, traj);
   return 0;

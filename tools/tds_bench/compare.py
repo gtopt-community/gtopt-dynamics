@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 A = os.path.join(
-    os.environ.get("BENCH_DIR", os.path.expanduser("~/tmp/stab-bench")), "acc"
+    os.environ.get("BENCH_DIR", "bench"), "acc"
 )
 PAIRS = {}  # case -> (bus_a, bus_b) machine buses chosen automatically
 

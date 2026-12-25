@@ -183,7 +183,7 @@ TEST_CASE("CSVGN1: steady state, schema, validation")  // NOLINT
     REQUIRE((net && dyn));
     auto s = Simulation::build(*net, *dyn);
     REQUIRE_FALSE(s.has_value());
-    CHECK(s.error().find("must be 0") != std::string::npos);
+    CHECK(s.error().find("has no steady state at P = 5") != std::string::npos);
   }
 }
 

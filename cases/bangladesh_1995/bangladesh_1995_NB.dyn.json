@@ -1,0 +1,873 @@
+{
+  "version": 2,
+  "source": {
+    "format": "PSS/E RAW + DYR",
+    "version": "33",
+    "file": "bd_power_grid_1995_NB_dyn.raw + bd_power_grid_1995.dyr"
+  },
+  "network": "bangladesh_1995_NB.net.json",
+  "options": {
+    "unmodeled_generator": "error"
+  },
+  "genrou_array": [
+    {
+      "uid": 1,
+      "name": "G 103",
+      "generator": 1,
+      "td0p": 6.15,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 4.02,
+      "d": 0.0,
+      "xd": 1.5131,
+      "xq": 1.5131,
+      "xdp": 0.202,
+      "xqp": 1.498,
+      "xdpp": 0.1919,
+      "xl": 0.1343,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 75.0,
+      "ra": 0.0
+    },
+    {
+      "uid": 2,
+      "name": "G 117",
+      "generator": 4,
+      "td0p": 6.15,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 4.02,
+      "d": 0.0,
+      "xd": 1.5131,
+      "xq": 1.5131,
+      "xdp": 0.202,
+      "xqp": 1.498,
+      "xdpp": 0.1919,
+      "xl": 0.1343,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 62.5,
+      "ra": 0.0
+    },
+    {
+      "uid": 3,
+      "name": "G 118",
+      "generator": 5,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 37.5,
+      "ra": 0.0
+    },
+    {
+      "uid": 4,
+      "name": "G 122",
+      "generator": 6,
+      "td0p": 6.45,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.935,
+      "d": 0.0,
+      "xd": 2.0,
+      "xq": 2.0,
+      "xdp": 0.34,
+      "xqp": 1.98,
+      "xdpp": 0.323,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 247.059,
+      "ra": 0.0
+    },
+    {
+      "uid": 5,
+      "name": "G 129",
+      "generator": 7,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 51.375,
+      "ra": 0.0
+    },
+    {
+      "uid": 6,
+      "name": "G 130",
+      "generator": 8,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 4.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 68.5,
+      "ra": 0.0
+    },
+    {
+      "uid": 7,
+      "name": "G 132",
+      "generator": 9,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 25.0,
+      "ra": 0.0
+    },
+    {
+      "uid": 8,
+      "name": "G 138",
+      "generator": 10,
+      "td0p": 6.45,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.935,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.34,
+      "xqp": 2.0493,
+      "xdpp": 0.323,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 247.059,
+      "ra": 0.0
+    },
+    {
+      "uid": 9,
+      "name": "G 139",
+      "generator": 11,
+      "td0p": 6.45,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.935,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.34,
+      "xqp": 2.0493,
+      "xdpp": 0.323,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 247.059,
+      "ra": 0.0
+    },
+    {
+      "uid": 10,
+      "name": "G 140",
+      "generator": 12,
+      "td0p": 6.45,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.935,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.34,
+      "xqp": 2.0493,
+      "xdpp": 0.323,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 247.059,
+      "ra": 0.0
+    },
+    {
+      "uid": 11,
+      "name": "G 142",
+      "generator": 13,
+      "td0p": 10.4,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 4.0,
+      "d": 0.0,
+      "xd": 2.648,
+      "xq": 2.648,
+      "xdp": 0.26,
+      "xqp": 2.6215,
+      "xdpp": 0.247,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 123.75,
+      "ra": 0.0
+    },
+    {
+      "uid": 12,
+      "name": "G 150",
+      "generator": 14,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 4.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 75.0,
+      "ra": 0.0
+    },
+    {
+      "uid": 13,
+      "name": "G 153",
+      "generator": 15,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 4.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 50.0,
+      "ra": 0.0
+    },
+    {
+      "uid": 14,
+      "name": "G 154",
+      "generator": 16,
+      "td0p": 7.26,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 1.71,
+      "xq": 1.71,
+      "xdp": 0.172,
+      "xqp": 1.6929,
+      "xdpp": 0.1634,
+      "xl": 0.1144,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 15.75,
+      "ra": 0.0
+    },
+    {
+      "uid": 15,
+      "name": "G 157",
+      "generator": 17,
+      "td0p": 6.5,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 4.48,
+      "d": 0.0,
+      "xd": 1.907,
+      "xq": 1.907,
+      "xdp": 0.278,
+      "xqp": 1.8879,
+      "xdpp": 0.2641,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 88.75,
+      "ra": 0.0
+    },
+    {
+      "uid": 16,
+      "name": "G 160",
+      "generator": 18,
+      "td0p": 7.26,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 1.71,
+      "xq": 1.71,
+      "xdp": 0.172,
+      "xqp": 1.6929,
+      "xdpp": 0.1634,
+      "xl": 0.1144,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 5.25,
+      "ra": 0.0
+    },
+    {
+      "uid": 17,
+      "name": "G 162",
+      "generator": 19,
+      "td0p": 7.26,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 1.71,
+      "xq": 1.71,
+      "xdp": 0.172,
+      "xqp": 1.6929,
+      "xdpp": 0.1634,
+      "xl": 0.1144,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 6.5,
+      "ra": 0.0
+    },
+    {
+      "uid": 18,
+      "name": "G 164",
+      "generator": 20,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 25.0,
+      "ra": 0.0
+    },
+    {
+      "uid": 19,
+      "name": "G 166",
+      "generator": 21,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 25.0,
+      "ra": 0.0
+    },
+    {
+      "uid": 20,
+      "name": "G 167",
+      "generator": 22,
+      "td0p": 7.26,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 1.71,
+      "xq": 1.71,
+      "xdp": 0.172,
+      "xqp": 1.6929,
+      "xdpp": 0.1634,
+      "xl": 0.1144,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 14.062,
+      "ra": 0.0
+    },
+    {
+      "uid": 21,
+      "name": "G 168",
+      "generator": 23,
+      "td0p": 7.26,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 1.71,
+      "xq": 1.71,
+      "xdp": 0.172,
+      "xqp": 1.6929,
+      "xdpp": 0.1634,
+      "xl": 0.1144,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 13.125,
+      "ra": 0.0
+    },
+    {
+      "uid": 22,
+      "name": "G 177",
+      "generator": 24,
+      "td0p": 6.7,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.775,
+      "d": 0.0,
+      "xd": 2.04,
+      "xq": 2.04,
+      "xdp": 0.271,
+      "xqp": 2.0196,
+      "xdpp": 0.2575,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 137.5,
+      "ra": 0.0
+    },
+    {
+      "uid": 23,
+      "name": "G 178",
+      "generator": 25,
+      "td0p": 10.4,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 4.0,
+      "d": 0.0,
+      "xd": 2.648,
+      "xq": 2.648,
+      "xdp": 0.26,
+      "xqp": 2.6215,
+      "xdpp": 0.247,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 70.0,
+      "ra": 0.0
+    },
+    {
+      "uid": 24,
+      "name": "G 179",
+      "generator": 26,
+      "td0p": 7.9,
+      "td0pp": 0.03,
+      "tq0p": 0.5,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 2.07,
+      "xq": 2.07,
+      "xdp": 0.2,
+      "xqp": 2.0493,
+      "xdpp": 0.19,
+      "xl": 0.133,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 13.125,
+      "ra": 0.0
+    }
+  ],
+  "gensal_array": [
+    {
+      "uid": 1,
+      "name": "G 110",
+      "generator": 2,
+      "td0p": 7.83,
+      "td0pp": 0.03,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 1.15,
+      "xq": 0.6,
+      "xdp": 0.37,
+      "xdpp": 0.3515,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 88.889,
+      "ra": 0.0
+    },
+    {
+      "uid": 2,
+      "name": "G 111",
+      "generator": 3,
+      "td0p": 5.65,
+      "td0pp": 0.03,
+      "tq0pp": 0.05,
+      "h": 3.0,
+      "d": 0.0,
+      "xd": 0.77,
+      "xq": 0.63,
+      "xdp": 0.26,
+      "xdpp": 0.247,
+      "xl": 0.15,
+      "s10": 0.0,
+      "s12": 0.0,
+      "mbase": 166.667,
+      "ra": 0.0
+    }
+  ],
+  "gencls_array": [
+    {
+      "uid": 1,
+      "name": "G 41",
+      "generator": 27,
+      "h": 0.0,
+      "d": 0.0,
+      "mbase": 1000.0,
+      "ra": 0.0,
+      "xdp": 0.001,
+      "infinite_inertia": true
+    }
+  ],
+  "unmapped_array": [],
+  "provenance_array": [
+    {
+      "array": "genrou_array",
+      "uid": 1,
+      "block": "GENROU",
+      "frame": "bus 103 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "gensal_array",
+      "uid": 1,
+      "block": "GENSAL",
+      "frame": "bus 110 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "gensal_array",
+      "uid": 2,
+      "block": "GENSAL",
+      "frame": "bus 111 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 2,
+      "block": "GENROU",
+      "frame": "bus 117 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 3,
+      "block": "GENROU",
+      "frame": "bus 118 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 4,
+      "block": "GENROU",
+      "frame": "bus 122 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 5,
+      "block": "GENROU",
+      "frame": "bus 129 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 6,
+      "block": "GENROU",
+      "frame": "bus 130 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 7,
+      "block": "GENROU",
+      "frame": "bus 132 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 8,
+      "block": "GENROU",
+      "frame": "bus 138 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 9,
+      "block": "GENROU",
+      "frame": "bus 139 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 10,
+      "block": "GENROU",
+      "frame": "bus 140 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 11,
+      "block": "GENROU",
+      "frame": "bus 142 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 12,
+      "block": "GENROU",
+      "frame": "bus 150 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 13,
+      "block": "GENROU",
+      "frame": "bus 153 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 14,
+      "block": "GENROU",
+      "frame": "bus 154 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 15,
+      "block": "GENROU",
+      "frame": "bus 157 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 16,
+      "block": "GENROU",
+      "frame": "bus 160 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 17,
+      "block": "GENROU",
+      "frame": "bus 162 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 18,
+      "block": "GENROU",
+      "frame": "bus 164 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 19,
+      "block": "GENROU",
+      "frame": "bus 166 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 20,
+      "block": "GENROU",
+      "frame": "bus 167 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 21,
+      "block": "GENROU",
+      "frame": "bus 168 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 22,
+      "block": "GENROU",
+      "frame": "bus 177 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 23,
+      "block": "GENROU",
+      "frame": "bus 178 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "genrou_array",
+      "uid": 24,
+      "block": "GENROU",
+      "frame": "bus 179 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    },
+    {
+      "array": "gencls_array",
+      "uid": 1,
+      "block": "GENCLS",
+      "frame": "bus 41 id '1'",
+      "fallback_params": [
+        "mbase",
+        "ra",
+        "xdp"
+      ],
+      "fallback_source": "PSS/E RAW generator record (MBASE, ZR/ZX source impedance)"
+    }
+  ],
+  "network_repair_array": []
+}

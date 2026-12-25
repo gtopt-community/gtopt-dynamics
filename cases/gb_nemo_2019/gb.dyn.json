@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "network": "gb.json",
+  "options": {
+    "unmodeled_generator": "constant_power"
+  },
+  "gencls_array": [
+    {
+      "uid": 1,
+      "name": "GB_SYNC.gencls",
+      "generator": 1,
+      "mbase": 40200,
+      "h": 5.0,
+      "d": 0.0,
+      "xdp": 0.0005,
+      "swing": "power"
+    }
+  ],
+  "tgov1_array": [
+    {
+      "uid": 1,
+      "name": "GB_SYNC.response",
+      "generator": 1,
+      "r": 0.368,
+      "t1": 3.0,
+      "vmax": 0.6987,
+      "vmin": 0.0,
+      "t2": 1.0,
+      "t3": 1.0
+    }
+  ],
+  "exp_load_array": [
+    {
+      "uid": 1,
+      "name": "GB_DEMAND.exp",
+      "demand": 1,
+      "np": 0.0,
+      "nq": 0.0,
+      "kpf": 1.0
+    }
+  ],
+  "event_array": [
+    {
+      "uid": 1,
+      "name": "NEMO_trip",
+      "time": 5.0,
+      "type": "generator_trip",
+      "generator": 2
+    }
+  ]
+}

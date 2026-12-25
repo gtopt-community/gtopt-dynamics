@@ -10,17 +10,37 @@ requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
 # gtopt_shared / gtopt_check_fingerprint come from the locked gtopt
 # checkout (setup_env.sh installs its scripts/ editable), never PyPI.
-dependencies = ["pyarrow>=17", "numpy>=1.26"]
+dependencies = ["pyarrow>=17", "numpy>=1.26", "comtrade>=0.3.2"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "pylint>=3.2", "mypy>=1.11"]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.6",
+    "pylint>=3.2",
+    "mypy>=1.11",
+    "pandas>=2.1",
+    "matplotlib>=3.7",
+]
+plot = ["matplotlib>=3.7"]
+# OpenModelica cross-validation (gtopt_stab_openipsl_run --backend ompython)
+omc = ["OMPython>=3.5"]
 
 [project.scripts]
 gtopt_stability_check_input = "gtopt_stability_checks.check_input:main"
 gtopt_stability_check_output = "gtopt_stability_checks.check_output:main"
+gtopt_stab_playback = "gtopt_stability_playback.cli:main"
+gtopt_stab_openipsl_export = "gtopt_stability_openipsl.cli:export_main"
+gtopt_stab_openipsl_run = "gtopt_stability_openipsl.cli:run_main"
+gtopt_stab_calibrate = "gtopt_stability_calibration.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["gtopt_stability_checks*"]
+include = [
+    "gtopt_stability_checks*",
+    "gtopt_stability_playback*",
+    "gtopt_stability_openipsl*",
+    "gtopt_stability_calibration*",
+]
 
 [tool.setuptools.package-data]
 gtopt_stability_checks = ["data/*.json", "py.typed"]
@@ -54,7 +74,12 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 branch = true
-source = ["gtopt_stability_checks"]
+source = [
+    "gtopt_stability_checks",
+    "gtopt_stability_playback",
+    "gtopt_stability_openipsl",
+    "gtopt_stability_calibration",
+]
 
 [tool.coverage.report]
 fail_under = 90

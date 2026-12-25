@@ -71,7 +71,7 @@ constexpr void visit_runtime_graph_problems(const RuntimeGraph& g, F&& report)
     return -1;
   };
   if (g.blocks.size() > k_max_blocks) {
-    report("too many blocks (64 max)", g.model);
+    report("too many blocks (96 max)", g.model);
     return;
   }
   // ids
@@ -200,11 +200,13 @@ constexpr void visit_runtime_graph_problems(const RuntimeGraph& g, F&& report)
     if (in.init_fallback && !in.endpoint.starts_with("slot.")) {
       report("init_fallback on an input that is not a slot", in.id);
     }
-    const bool is_const = in.endpoint == "const";
+    const bool is_const = in.endpoint == "const"
+        || (in.optional && in.endpoint.starts_with("slot."));
     if (!is_const && uses_f != in.has_param) {
       report(
           "bus.f / bus.df need param = the filter time constant (field "
-          "or number); const takes an optional param = its value",
+          "or number); const and an optional slot take an optional "
+          "param = its value (the slot's while it is empty)",
           in.id);
     }
   }
@@ -281,7 +283,13 @@ constexpr void visit_runtime_graph_problems(const RuntimeGraph& g, F&& report)
         report("input port not wired exactly once", g.blocks[b].id);
       }
     }
-    if (out_wired[b] == 0) {
+    // a block read only as the initial value of a state (init_from) is
+    // used too (the compile-time twin, block_graph.hpp, agrees)
+    if (out_wired[b] == 0
+        && std::ranges::none_of(g.blocks,
+                                [&](const auto& o)
+                                { return o.init_from == g.blocks[b].id; }))
+    {
       report("block output not used", g.blocks[b].id);
     }
   }

@@ -67,7 +67,7 @@ export interface Layout {
   buses: Positions;
 }
 
-/** One file of a multi-file case (docs/gtopt-integration.md §4.1). */
+/** One file of a multi-file case. */
 export interface CaseLayer {
   name: string;
   document: "network" | "dynamic";
@@ -243,7 +243,7 @@ export interface OpPointInfo {
 
 export type CoherenceStatus = "good" | "warning" | "critical" | "not_available";
 
-/** One coherence check V1..V7 (docs/gtopt-integration.md §4.3). */
+/** One coherence check V1..V7. */
 export interface CoherenceRow {
   id: string;
   title: string;

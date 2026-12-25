@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 A = os.path.join(
-    os.environ.get("BENCH_DIR", os.path.expanduser("~/tmp/stab-bench")), "acc"
+    os.environ.get("BENCH_DIR", "bench"), "acc"
 )
 a, b = sys.argv[1], sys.argv[2]
 grid = np.arange(0.0, 10.0 + 1e-9, 0.01)

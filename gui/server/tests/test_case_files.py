@@ -536,3 +536,32 @@ def test_shared_merge_rule(case: dict[str, Any]) -> None:
         for part in case["array"].split("."):
             node = node[part]
         assert len(node) == case["count"]
+
+
+def test_sen_typical_library_is_complete() -> None:
+    """Every device of lib/plant_types/sen_typical.json (the CEN SEN case,
+    through pf2gtopt.controllers) is a known model with all its required
+    parameters, and every type is flagged typical."""
+    from gtopt_shared.dyn_schema import MODELS
+
+    path = Path(__file__).parents[3] / "lib/plant_types/sen_typical.json"
+    lib = json.loads(path.read_text(encoding="utf-8"))
+    types = lib["plant_type_array"]
+    assert {t["name"] for t in types} == {
+        "sen_typ_thermal",
+        "sen_typ_hydro",
+        "sen_typ_ibr_pv",
+        "sen_typ_ibr_wind",
+        "sen_typ_ibr_bess",
+    }
+    for t in types:
+        assert t.get("source") == "typical" and t.get("reference"), t["name"]
+        for dev in t["devices"]:
+            model = MODELS[dev["model"]]
+            missing = set(model.required) - set(dev["values"]) - {"mbase"}
+            assert not missing, (t["name"], dev["model"], sorted(missing))
+            known = {*model.icons, *model.cons, *model.extra}
+            assert set(dev["values"]) <= known, (t["name"], dev["model"])
+    bess = next(t for t in types if t["name"] == "sen_typ_ibr_bess")
+    reec = next(d for d in bess["devices"] if d["model"] == "reecb")
+    assert reec["values"]["pmin"] == -1.0

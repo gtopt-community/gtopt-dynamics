@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="816" height="314" viewBox="0 0 816 314" font-family="sans-serif" font-size="11">
+<defs>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker>
+</defs>
+<style>
+.glyph{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.glyph-thick{fill:none;stroke:currentColor;stroke-width:9}
+.glyph-fill{fill:currentColor;stroke:none}
+.glyph-label{fill:currentColor;stroke:none;font-size:30px;font-weight:bold;text-anchor:middle}
+.wire{fill:none;stroke:#333;stroke-width:1.6}
+</style>
+<text x="24" y="28" font-size="15" font-weight="bold">ieeeg3</text>
+<text x="24" y="44" fill="#666">PSS/E IEEEG3 (IEEE type 3 speed-governing model), PSS/E Model Library; IEEE Committee Report, Dynamic models for steam and hydro turbines in power system studies, IEEE Trans. PAS-92 (1973) 1904-1915</text>
+<path class="wire" d="M31 131 L70.5 131 L70.5 259 L110 259" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 207 L70.5 207 L70.5 259 L110 259" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M584 231 L584 245 L110 245 L110 259" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M140 259 L156 259 L156 230 L172 230" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M228 230 L244 230 L244 196 L260 196" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M316 196 L341 196 L341 162 L366 162" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M316 196 L332 196 L332 230 L348 230" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M425 162 L489.5 162 L489.5 231 L554 231" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M444 230 L499 230 L499 231 L554 231" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M316 196 L344 196 L344 92 L372 92" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M420 92 L476 92" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M664 92 L680 92 L680 91 L696 91" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M726 91 L755.5 91 L755.5 169 L785 169" marker-end="url(#arrowhead)"/>
+<g class="blk" data-id="err" transform="translate(110 244)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−−</text>
+<text x="0" y="40" font-size="8" fill="#888">err</text>
+</g>
+<g class="blk" data-id="servo" transform="translate(172 208)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">(1/tg)</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·tp</text>
+<text x="56" y="-3" text-anchor="end" font-size="9" fill="#a33">uo</text>
+<text x="56" y="54" text-anchor="end" font-size="9" fill="#a33">uc</text>
+<text x="0" y="54" font-size="8" fill="#888">servo</text>
+</g>
+<g class="blk" data-id="gate" transform="translate(260 174)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">s·1</text>
+<text x="56" y="-3" text-anchor="end" font-size="9" fill="#a33">pmax</text>
+<text x="56" y="54" text-anchor="end" font-size="9" fill="#a33">pmin</text>
+<text x="0" y="54" font-size="8" fill="#888">gate</text>
+</g>
+<g class="blk" data-id="g_sigma" transform="translate(366 140)">
+<path d="M0 0 L59 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="23.6" y="26" text-anchor="middle" fill="#222">sigma</text>
+<text x="0" y="54" font-size="8" fill="#888">g_sigma</text>
+</g>
+<g class="blk" data-id="tdroop" transform="translate(348 208)">
+<rect width="96" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="48" y="17" text-anchor="middle" fill="#222">(delta*tr)·s</text>
+<line x1="6" y1="22" x2="90" y2="22" stroke="#222" stroke-width="1"/>
+<text x="48" y="35" text-anchor="middle" fill="#222">1+s·tr</text>
+<text x="0" y="54" font-size="8" fill="#888">tdroop</text>
+</g>
+<g class="blk" data-id="fb" transform="translate(554 216)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">++</text>
+<text x="0" y="40" font-size="8" fill="#888">fb</text>
+</g>
+<g class="blk" data-id="g_a23" transform="translate(372 70)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">a23</text>
+<text x="0" y="54" font-size="8" fill="#888">g_a23</text>
+</g>
+<g class="blk" data-id="water" transform="translate(476 70)">
+<rect width="188" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="94" y="17" text-anchor="middle" fill="#222">1+s·((a11-a13*a21/a23)*tw)</text>
+<line x1="6" y1="22" x2="182" y2="22" stroke="#222" stroke-width="1"/>
+<text x="94" y="35" text-anchor="middle" fill="#222">1+s·(a11*tw)</text>
+<text x="0" y="54" font-size="8" fill="#888">water</text>
+</g>
+<g class="blk" data-id="pmech" transform="translate(696 76)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+</text>
+<text x="0" y="40" font-size="8" fill="#888">pmech</text>
+</g>
+<circle cx="24" cy="131" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="120" text-anchor="middle" fill="#222">Pref</text>
+<circle cx="24" cy="207" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="196" text-anchor="middle" fill="#222">Δω</text>
+<circle cx="792" cy="169" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="792" y="158" text-anchor="middle" fill="#222">PMECH</text>
+</svg>

@@ -72,8 +72,8 @@ public:
                 JacobianSink& jac) const override
   {
     for (const auto& bv : m_ctx_.bus) {
-      jac.add(eq_of(bv.vr), bv.vr, 1.0);
-      jac.add(eq_of(bv.vi), bv.vi, 1.0);
+      jac.add_unsymmetric(eq_of(bv.vr), bv.vr, 1.0);
+      jac.add_unsymmetric(eq_of(bv.vi), bv.vi, 1.0);
     }
   }
   [[nodiscard]] std::expected<void, std::string> initialize(

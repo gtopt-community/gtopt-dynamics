@@ -1,0 +1,82 @@
+{
+  "options": {
+    "name": "openipsl_ultc",
+    "s_base": 100.0,
+    "f_base": 50.0
+  },
+  "bus_array": [
+    {
+      "uid": 1,
+      "name": "B1",
+      "type": "slack"
+    },
+    {
+      "uid": 2,
+      "name": "B2",
+      "type": "pq"
+    },
+    {
+      "uid": 3,
+      "name": "B3",
+      "type": "pq"
+    },
+    {
+      "uid": 4,
+      "name": "B4",
+      "type": "pq"
+    }
+  ],
+  "line_array": [
+    {
+      "uid": 1,
+      "name": "Line12_a",
+      "bus_a": 1,
+      "bus_b": 2,
+      "r": 0.0,
+      "x": 0.65
+    },
+    {
+      "uid": 2,
+      "name": "Line12_b",
+      "bus_a": 1,
+      "bus_b": 2,
+      "r": 0.0,
+      "x": 0.40625
+    },
+    {
+      "uid": 3,
+      "name": "ultc",
+      "bus_a": 3,
+      "bus_b": 2,
+      "r": 0.0,
+      "x": 0.0001,
+      "tap": 1.0375
+    },
+    {
+      "uid": 4,
+      "name": "Line34",
+      "bus_a": 3,
+      "bus_b": 4,
+      "r": 0.0,
+      "x": 0.8
+    }
+  ],
+  "generator_array": [
+    {
+      "uid": 1,
+      "name": "slack",
+      "bus": 1,
+      "pgen": 40.0,
+      "v_set": 1.05
+    }
+  ],
+  "demand_array": [
+    {
+      "uid": 1,
+      "name": "load",
+      "bus": 4,
+      "p": 40.0,
+      "q": 0.0
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+ "network": "openipsl_psse.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "gENCLS",
+   "generator": 2,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.2,
+   "infinite_inertia": true
+  }
+ ],
+ "gensal_array": [
+  {
+   "uid": 1,
+   "name": "gENSAL",
+   "generator": 1,
+   "mbase": 100.0,
+   "td0p": 6.7,
+   "td0pp": 0.028,
+   "tq0pp": 0.0358,
+   "h": 4.41,
+   "d": 0.0,
+   "xd": 1.22,
+   "xq": 0.76,
+   "xdp": 0.297,
+   "xdpp": 0.2,
+   "xl": 0.12,
+   "s10": 0.186,
+   "s12": 0.802
+  }
+ ],
+ "scrx_array": [
+  {
+   "uid": 1,
+   "name": "sCRX",
+   "generator": 1,
+   "ta_tb": 0.1,
+   "tb": 10.0,
+   "k": 100.0,
+   "te": 0.05,
+   "emin": 0.0,
+   "emax": 5.0,
+   "rc_rfd": 0.0,
+   "cswitch": 0
+  }
+ ],
+ "hygov_array": [
+  {
+   "uid": 1,
+   "name": "hYGOV",
+   "generator": 1,
+   "r_perm": 0.05,
+   "r_temp": 0.3,
+   "tr": 5.0,
+   "tf": 0.05,
+   "tg": 0.5,
+   "velm": 0.02,
+   "gmax": 0.415,
+   "gmin": 0.0,
+   "tw": 1.25,
+   "at": 1.2,
+   "dturb": 0.2,
+   "qnl": 0.08
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "pwFault",
+   "time": 2.0,
+   "type": "bus_fault",
+   "bus": 4,
+   "x": 1e-06
+  },
+  {
+   "uid": 2,
+   "name": "pwFault_clear",
+   "time": 2.15,
+   "type": "clear_fault",
+   "bus": 4
+  }
+ ]
+}

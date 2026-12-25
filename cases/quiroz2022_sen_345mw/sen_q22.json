@@ -1,0 +1,52 @@
+{
+  "options": {
+    "name": "quiroz2022_sen_345mw",
+    "s_base": 10000.0,
+    "f_base": 50.0
+  },
+  "bus_array": [
+    {
+      "uid": 1,
+      "name": "SEN",
+      "type": "slack"
+    },
+    {
+      "uid": 2,
+      "name": "LOST_POI"
+    }
+  ],
+  "generator_array": [
+    {
+      "uid": 1,
+      "name": "SEN_SYNC",
+      "bus": 1,
+      "pgen": 6655.0,
+      "v_set": 1.0
+    },
+    {
+      "uid": 2,
+      "name": "LOST",
+      "bus": 2,
+      "pgen": 345.0
+    }
+  ],
+  "demand_array": [
+    {
+      "uid": 1,
+      "name": "SEN_DEMAND",
+      "bus": 1,
+      "p": 7000.0,
+      "q": 0
+    }
+  ],
+  "line_array": [
+    {
+      "uid": 1,
+      "name": "LOST_LINK",
+      "bus_a": 2,
+      "bus_b": 1,
+      "r": 0.0,
+      "x": 0.001
+    }
+  ]
+}

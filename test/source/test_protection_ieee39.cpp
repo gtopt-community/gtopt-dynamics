@@ -19,10 +19,15 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <doctest/doctest.h>
 #include <gtopt_stability/frequency_metrics.hpp>
+#include <gtopt_stability/models/protection_dae.hpp>
+#include <gtopt_stability/run_output.hpp>
 #include <gtopt_stability/simulation.hpp>
 
 #include "error_of.hpp"
@@ -36,6 +41,10 @@ namespace
 
 constexpr double k_load_mw = 6097.1;  // total demand of the case [MW]
 
+/// Stages 1, 2 and 5 on the 19 loads: 7 + 7 + 2.5 % of 6097.1 MW =
+/// 1006.02 MW, the shed of every run with the UFLS.
+constexpr long k_ufls_trips = 57;
+
 struct Run
 {
   Trajectory traj {};
@@ -46,16 +55,32 @@ struct Run
   /// pickup and reset (either order) of one stage < 1e-8 s apart: the
   /// same crossing handled twice with opposite verdicts
   long event_pairs {0};
+  /// pickups / resets per stage ("device/stage") after `t_settle`
+  std::map<std::string, std::pair<long, long>, std::less<>> after {};
+  long pickups {0};  ///< all pickups of the run
+  long resets {0};  ///< all resets of the run
+  RunOutput summary {};  ///< make_run_output (relay_pickups / resets)
+  /// Semantic checks of the UFLS relay log, at the accepted step of each
+  /// event: the meter frequency of the stage [Hz] against its threshold
+  /// (pickup: f < thr; reset: f > thr + dropout), a stage tripping twice
+  /// and a pickup after the stage's trip.  One line per violation.
+  std::vector<std::string> violations {};
+  long trips {0};  ///< UFLS stage trips
 };
 
 struct RunSpec
 {
   bool ufls {true};
   double t_end {30.0};
-  /// Added to Load 03's P [p.u.] (the slack G 01 takes it): moves the
+  /// Added to Load 03's P [p.u.] (the slack G 02 takes it): moves the
   /// operating point, hence the initial state, by about this much.
   double dp_pu {0.0};
   std::optional<double> f_dropout_hz {};  ///< options.relay_f_dropout_hz
+  std::optional<bool> reset_band {};  ///< options.relay_reset_band
+  /// Pickups / resets counted per stage after this time [s]: past the
+  /// spike of the measured frequencies at the trip (angle jump at 1 s,
+  /// washout tf = 0.02 s: 2.5 tf later it is down to 8 %).
+  double t_settle {1.05};
   bool watch_operated {false};  ///< options.relay_watch_operated
   double root_rearm_tol {DaeOptions {}.root_rearm_tol};
 };
@@ -68,9 +93,16 @@ Run run_ieee39(const RunSpec& spec)
     c.dyn.edac_array.clear();
   }
   c.dyn.options.relay_f_dropout_hz = spec.f_dropout_hz;
+  c.dyn.options.relay_reset_band = spec.reset_band;
   c.dyn.options.relay_watch_operated = spec.watch_operated;
   if (spec.dp_pu != 0.0) {
     c.net.demand_array.front().p += spec.dp_pu * c.net.options.sbase();
+  }
+  std::map<std::string, double, std::less<>> thr_hz;  // stage -> f_hz
+  for (const auto& e : c.dyn.edac_array) {
+    if (e.f_hz) {
+      thr_hz[e.name] = *e.f_hz;
+    }
   }
   auto sim = Simulation::build(c.net, c.dyn);
   REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
@@ -78,6 +110,10 @@ Run run_ieee39(const RunSpec& spec)
   opts.t_end = spec.t_end;
   opts.output_dt = 0.01;
   opts.dae.root_rearm_tol = spec.root_rearm_tol;
+  // every accepted step: the relay events sit on step ends (located roots)
+  std::vector<std::pair<double, std::vector<double>>> steps;
+  opts.on_step = [&steps](double t, std::span<const double> z)
+  { steps.emplace_back(t, std::vector<double>(z.begin(), z.end())); };
   Run r;
   auto rep = (*sim)->run(opts, r.traj);
   REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
@@ -87,17 +123,92 @@ Run run_ieee39(const RunSpec& spec)
       rep->root_hits.empty() ? 0 : std::ranges::max(rep->root_hits);
   r.duplicates = std::ranges::fold_left(rep->root_duplicates, 0L, std::plus {});
   std::map<std::string, std::pair<double, std::string>, std::less<>> last;
+  r.summary = make_run_output(c.net, **sim, opts, *rep);
   for (const auto& e : (*sim)->topology().events()) {
     if (e.action != "pickup" && e.action != "reset") {
       continue;
     }
+    const bool pickup = e.action == "pickup";
+    ++(pickup ? r.pickups : r.resets);
     const auto key = std::format("{}/{}", e.device, e.stage);
+    if (e.t > spec.t_settle) {
+      auto& n = r.after[key];
+      ++(pickup ? n.first : n.second);
+    }
     if (const auto it = last.find(key); it != last.end()
         && it->second.second != e.action && e.t - it->second.first < 1e-8)
     {
       ++r.event_pairs;
     }
     last[key] = {e.t, std::string {e.action}};
+  }
+  // the semantic checks (frequency stages only; the meter is named in
+  // the event detail, "f(fm_Bus 08) [Hz] < 59.3")
+  const double dropout = spec.reset_band.value_or(true)
+      ? spec.f_dropout_hz.value_or(k_relay_f_dropout_hz)
+      : 0.0;
+  std::map<std::string, int, std::less<>> trips;
+  for (const auto& e : (*sim)->topology().events()) {
+    const auto slash = e.device.find('/');
+    const auto name =
+        slash == std::string::npos ? e.device : e.device.substr(slash + 1);
+    const auto thr = thr_hz.find(name);
+    if (thr == thr_hz.end()) {
+      continue;
+    }
+    if (e.action == "trip") {
+      ++r.trips;
+      if (++trips[name] > 1) {
+        r.violations.push_back(std::format("{} trips twice ({} s)", name, e.t));
+      }
+      continue;
+    }
+    if (e.action != "pickup" && e.action != "reset") {
+      continue;
+    }
+    if (e.action == "pickup" && trips.contains(name)) {
+      r.violations.push_back(
+          std::format("{} picks up after its trip ({} s)", name, e.t));
+    }
+    const auto a = e.detail.find("f(");
+    const auto b = e.detail.find(')', a);
+    REQUIRE(a != std::string::npos);
+    REQUIRE(b != std::string::npos);
+    const int k = (*sim)->var_index(e.detail.substr(a + 2, b - a - 2) + ".f");
+    REQUIRE(k >= 0);
+    const auto it = std::ranges::min_element(
+        steps, {}, [&e](const auto& st) { return std::abs(st.first - e.t); });
+    REQUIRE(it != steps.end());
+    // the crossing is located to the root tolerance: 1e-4 Hz of slack
+    const double f = 60.0 * it->second[static_cast<std::size_t>(k)];
+    // the first step after the event: a reset taken at another stage's
+    // shed sees the meter after the shed's jump (the closest step is the
+    // one before it: Load 20 s5 at 3.30014 s, 59.458 Hz there, 59.551 Hz
+    // 1e-4 s later)
+    const auto nx = std::ranges::find_if(
+        steps, [&e](const auto& st) { return st.first > e.t + 1e-12; });
+    const double f_next =
+        nx == steps.end() ? f : 60.0 * nx->second[static_cast<std::size_t>(k)];
+    if (e.action == "pickup" && e.t > spec.t_settle && f >= thr->second + 1e-4)
+    {
+      r.violations.push_back(
+          std::format("{} picks up at {} s with f = {} Hz >= {}",
+                      name,
+                      e.t,
+                      f,
+                      thr->second));
+    }
+    if (e.action == "reset"
+        && std::max(f, f_next) <= thr->second + dropout - 1e-4)
+    {
+      r.violations.push_back(
+          std::format("{} resets at {} s with f = {} Hz <= {} + {}",
+                      name,
+                      e.t,
+                      f,
+                      thr->second,
+                      dropout));
+    }
   }
   return r;
 }
@@ -174,25 +285,39 @@ TEST_CASE("IEEE 39: G 09 trip without UFLS keeps falling")  // NOLINT
 // longer watches its conditions (constant root functions), so the meters
 // that keep swinging about the thresholds after the shed no longer stop
 // the integrator at every crossing.  With the reset at the threshold
-// (Li et al.'s semantics, relay_f_dropout_hz 0) a stage whose meter
-// hovers at 59.3 Hz picks up and resets ~10 times before it trips, and
+// (relay_f_dropout_hz 0, the case's setting before the reset band) a
+// stage whose meter hovers at 59.3 Hz picks up and resets ~10 times
+// before it trips, and
 // whether a 0.3 s timer runs out depends on the exact crossing times: a
 // 1e-10 p.u. perturbation of the initial point moves the nadir 0.7 mHz
 // (1.9 mHz before the root re-arm band).  With a 0.02 Hz dropout
-// differential (a relay's reset value) the nadir agrees within 0.1 mHz.
+// differential (a relay's reset value) the two runs agree within 0.1 mHz
+// while the same stages graze their reset; where one more or one less
+// does, the nadir is 59.2268 or 59.2277 Hz.
+//
+// How many times a hovering meter crosses its threshold is not a property
+// of the case at dropout 0: the most crossings of one root were 7 to 14
+// in builds whose arithmetic differs in the last bits only (the order of
+// one sum in the LU or in the network currents), and 8 against 11 for the
+// 1e-10 perturbation within one build.  What does not move is checked:
+// every pickup ends in a reset or in the trip of its stage, and the same
+// 57 stages trip (that no crossing is handled twice: the next test).
 TEST_CASE(
     "IEEE 39: UFLS run insensitive to a 1e-10 initial perturbation")  // NOLINT
 {
   struct Expect
   {
-    double dropout;
-    double nadir_tol;  ///< [Hz]
-    long max_hits;
+    double dropout {0.0};
+    double nadir_tol {0.0};  ///< [Hz]
+    std::optional<long> max_hits {};  ///< crossings of one root
   };
   for (const auto& [dropout, tol, hits] :
        {
+           Expect {.dropout = k_relay_f_dropout_hz,
+                   .nadir_tol = 1e-4,
+                   .max_hits = 4},
            Expect {.dropout = 0.02, .nadir_tol = 1e-4, .max_hits = 4},
-           Expect {.dropout = 0.0, .nadir_tol = 5e-3, .max_hits = 12},
+           Expect {.dropout = 0.0, .nadir_tol = 5e-3, .max_hits = {}},
        })
   {
     CAPTURE(dropout);
@@ -212,10 +337,14 @@ TEST_CASE(
             b.max_root_hits,
             ")");
     CHECK(std::abs(ma.nadir_hz - mb.nadir_hz) < tol);
-    CHECK(a.max_root_hits <= hits);
-    if (dropout > 0.0) {
-      CHECK(a.shed_mw == doctest::Approx(b.shed_mw).epsilon(1e-9));
+    if (hits) {
+      CHECK(a.max_root_hits <= *hits);
     }
+    CHECK(a.trips == k_ufls_trips);
+    CHECK(b.trips == k_ufls_trips);
+    CHECK(a.pickups - a.resets == a.trips);
+    CHECK(b.pickups - b.resets == b.trips);
+    CHECK(a.shed_mw == doctest::Approx(b.shed_mw).epsilon(1e-9));
   }
 }
 
@@ -230,9 +359,12 @@ TEST_CASE(
 // sequence.
 TEST_CASE("IEEE 39: no crossing is reported twice")  // NOLINT
 {
-  const auto old = run_ieee39({.root_rearm_tol = 0.0});
-  const auto a = run_ieee39({});
-  const auto b = run_ieee39({.watch_operated = true});
+  // the reset at the threshold (relay_reset_band false): with a dropout
+  // band the held root starts a band away from zero and no crossing
+  // can come back across it (see the chatter test below)
+  const auto old = run_ieee39({.reset_band = false, .root_rearm_tol = 0.0});
+  const auto a = run_ieee39({.reset_band = false});
+  const auto b = run_ieee39({.reset_band = false, .watch_operated = true});
   const auto ma = g01_metrics(a);
   const auto mb = g01_metrics(b);
   MESSAGE("pickup/reset pairs < 1e-8 s: no band ",
@@ -261,4 +393,89 @@ TEST_CASE("IEEE 39: no crossing is reported twice")  // NOLINT
   CHECK(b.event_pairs == 0);
   CHECK(a.duplicates < old.duplicates);
   CHECK(a.shed_mw == doctest::Approx(b.shed_mw).epsilon(1e-9));
+}
+
+// Chatter of the UFLS stages (cases/ieee39_ufls, Athay H).  With the
+// reset at the threshold (relay_reset_band false) the meters hovering at
+// 59.5 / 59.3 Hz pick their stages up and reset them over and over
+// (~300 pickup / reset events per run); the operating times then hang on
+// the exact crossing instants (Load 26 stage 1 moved 3.590 -> 3.892 s
+// after a 1e-6 load-model change).  With the default dropout
+// (k_relay_f_dropout_hz) a stage resets only when its meter is back
+// above f_hz + k_relay_f_dropout_hz.
+//
+// The relay log is checked on its meaning (Run::violations): every
+// pickup has the meter below the threshold, every reset has it above
+// threshold + dropout, no stage trips twice, a tripped stage never
+// picks up again; and the band run has fewer pickups + resets than the
+// band-0 run.  A stage may pick up more than once: the meter recovers
+// above f_hz + dropout and falls back.  Measured (1 ms trace of
+// fm_Bus XX.f): Load 08 s2 resets at 4.7272 s
+// (meter 59.3294 Hz > 59.32) and picks up at 4.7511 s (59.2986 Hz);
+// Load 20 s5 at 3.3001 s (59.5471 > 59.52; its own stage 1 shed then) /
+// 3.3155 s (59.4969); Load 26 s2 at 4.6691 s (59.3454) / 4.7581 s
+// (59.2992); Load 29 s5 at 3.5010 s (59.5199, its stage 1 shed at
+// 3.5005 s) / 3.5058 s (59.4957): every re-pickup follows a genuine
+// recrossing.
+//
+// How many such recrossings there are is not checked: Load 29 s5 resets
+// 1e-4 Hz from its reset value, so the last bits of the arithmetic decide
+// it.  Pickups / resets of four builds that differ in the order of a sum
+// (the LU, the network currents) or in the output tolerance: 87 / 30,
+// 88 / 31, 91 / 34, 91 / 34 with the default band, 108 / 51, 105 / 48,
+// 115 / 58, 108 / 51 with band 0.  The difference is 57 in all eight, the
+// stages that trip: each trips once, whatever its recrossings.
+TEST_CASE("IEEE 39: UFLS stages do not chatter at pickup")  // NOLINT
+{
+  const auto def = run_ieee39({});
+  const auto old = run_ieee39({.reset_band = false});
+  const auto pin = run_ieee39({.f_dropout_hz = 0.0});
+  long after_pickups = 0;
+  long after_resets = 0;
+  for (const auto& [stage, n] : def.after) {
+    after_pickups += n.first;
+    after_resets += n.second;
+  }
+  for (const auto& v : def.violations) {
+    MESSAGE(v);
+  }
+  CHECK(def.violations.empty());
+  CHECK(def.trips == k_ufls_trips);
+  CHECK(old.trips == k_ufls_trips);
+  // every pickup ends in a reset or in the trip of its stage
+  CHECK(def.pickups - def.resets == def.trips);
+  CHECK(old.pickups - old.resets == old.trips);
+  MESSAGE("pickup / reset events: default band ",
+          def.pickups,
+          " / ",
+          def.resets,
+          " (after 1.05 s ",
+          after_pickups,
+          " / ",
+          after_resets,
+          "); band 0 ",
+          old.pickups,
+          " / ",
+          old.resets,
+          "; most root hits ",
+          def.max_root_hits,
+          " vs ",
+          old.max_root_hits);
+  CHECK(def.pickups + def.resets < old.pickups + old.resets);
+  CHECK(after_pickups - after_resets == def.trips);
+  // the counters of the run summary (--report)
+  CHECK(def.summary.relay_pickups == def.pickups);
+  CHECK(def.summary.relay_resets == def.resets);
+  CHECK(old.summary.relay_resets == old.resets);
+  // the shed is the case's: stages 1, 2 and 5 on all 19 loads
+  CHECK(def.shed_mw > 830.0);
+  CHECK(def.shed_mw < 830.0 + (0.07 * k_load_mw));
+  // band 0 == the old explicit pin, bit for bit
+  REQUIRE(old.traj.t.size() == pin.traj.t.size());
+  const auto wo = old.traj.series("G 01.dw");
+  const auto wp = pin.traj.series("G 01.dw");
+  CHECK(std::ranges::equal(old.traj.t, pin.traj.t));
+  CHECK(std::ranges::equal(wo, wp));
+  CHECK(old.pickups == pin.pickups);
+  CHECK(old.resets == pin.resets);
 }

@@ -1,0 +1,413 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "esdc4b",
+      "reference": "IEEE 421.5-2016 DC4B; PSS/E ESDC4B (OpenIPSL PSSE.ES.DC4B)",
+      "inputs": [
+        {
+          "id": "vt",
+          "label": "|Vt|",
+          "unit": "p.u.",
+          "endpoint": "machine.vt"
+        },
+        {
+          "id": "vref",
+          "label": "Vref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "vs",
+          "label": "VOTHSG",
+          "unit": "p.u.",
+          "endpoint": "slot.pss.vs",
+          "optional": true
+        },
+        {
+          "id": "efdmax",
+          "label": "EFDMAX",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": 1000
+        },
+        {
+          "id": "voel",
+          "label": "VOEL",
+          "unit": "p.u.",
+          "endpoint": "slot.oel.voel",
+          "optional": true
+        },
+        {
+          "id": "vuel",
+          "label": "VUEL",
+          "unit": "p.u.",
+          "endpoint": "slot.uel.vuel",
+          "optional": true
+        },
+        {
+          "id": "vscl",
+          "label": "VSCL",
+          "unit": "p.u.",
+          "endpoint": "slot.scl.vscl",
+          "optional": true
+        },
+        {
+          "id": "voel_g",
+          "label": "VOEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.oel.voel_g",
+          "optional": true,
+          "param": 10000
+        },
+        {
+          "id": "vuel_g",
+          "label": "VUEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.uel.vuel_g",
+          "optional": true,
+          "param": -10000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "efd",
+          "label": "Efd",
+          "unit": "p.u.",
+          "endpoint": "machine.efd"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "tr",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tr"
+          },
+          "state": "vc"
+        },
+        {
+          "id": "verr",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-+-+++"
+        },
+        {
+          "id": "pir",
+          "kernel": "pi",
+          "params": {
+            "kp": "kpr",
+            "ki": "kir"
+          },
+          "limit": "nonwindup",
+          "lim_min": "=vrmin/ka",
+          "lim_max": "=vrmax/ka",
+          "state": "vpi"
+        },
+        {
+          "id": "dr",
+          "kernel": "washout",
+          "params": {
+            "k": "kdr",
+            "t": "tdr"
+          },
+          "state": "vpd"
+        },
+        {
+          "id": "pid",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "vpid",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "=vrmin/ka",
+          "lim_max": "=vrmax/ka",
+          "state": "vpid"
+        },
+        {
+          "id": "prod",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "g_ka",
+          "kernel": "gain",
+          "params": {
+            "k": "ka"
+          }
+        },
+        {
+          "id": "g_vrmax",
+          "kernel": "gain",
+          "params": {
+            "k": "vrmax"
+          }
+        },
+        {
+          "id": "vr",
+          "kernel": "exciter_field_vl",
+          "params": {
+            "ke": 1,
+            "te": "ta",
+            "e1": 0,
+            "se1": 0,
+            "e2": 0,
+            "se2": 0
+          },
+          "limit": "nonwindup",
+          "lim_min": "vrmin",
+          "lim_max": 1000,
+          "state": "vr",
+          "label": "KA/(1 + sTA)"
+        },
+        {
+          "id": "exc",
+          "kernel": "exciter_field_vl",
+          "params": {
+            "ke": "ke",
+            "te": "te",
+            "e1": "e1",
+            "se1": "se1",
+            "e2": "e2",
+            "se2": "se2"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vemin",
+          "lim_max": 1000,
+          "state": "efd",
+          "label": "1/(KE + SE(Efd) + sTE)"
+        },
+        {
+          "id": "fb",
+          "kernel": "washout",
+          "params": {
+            "k": "kf",
+            "t": "tf"
+          },
+          "state": "xf"
+        },
+        {
+          "id": "uel_hv",
+          "kernel": "max_gate",
+          "params": {}
+        },
+        {
+          "id": "oel_lv",
+          "kernel": "min_gate",
+          "params": {}
+        }
+      ],
+      "edges": [
+        {
+          "from": "vt",
+          "to": "tr.in"
+        },
+        {
+          "from": "vref",
+          "to": "verr.in"
+        },
+        {
+          "from": "tr.out",
+          "to": "verr.in2"
+        },
+        {
+          "from": "vs",
+          "to": "verr.in3"
+        },
+        {
+          "from": "fb.out",
+          "to": "verr.in4"
+        },
+        {
+          "from": "verr.out",
+          "to": "pir.in"
+        },
+        {
+          "from": "verr.out",
+          "to": "dr.in"
+        },
+        {
+          "from": "pir.out",
+          "to": "pid.in"
+        },
+        {
+          "from": "dr.out",
+          "to": "pid.in2"
+        },
+        {
+          "from": "pid.out",
+          "to": "vpid.in"
+        },
+        {
+          "from": "oel_lv.out",
+          "to": "prod.in"
+        },
+        {
+          "from": "vt",
+          "to": "prod.in2"
+        },
+        {
+          "from": "prod.out",
+          "to": "g_ka.in"
+        },
+        {
+          "from": "g_ka.out",
+          "to": "vr.in"
+        },
+        {
+          "from": "vt",
+          "to": "g_vrmax.in"
+        },
+        {
+          "from": "g_vrmax.out",
+          "to": "vr.in2"
+        },
+        {
+          "from": "vr.out",
+          "to": "exc.in"
+        },
+        {
+          "from": "efdmax",
+          "to": "exc.in2"
+        },
+        {
+          "from": "exc.out",
+          "to": "fb.in"
+        },
+        {
+          "from": "exc.out",
+          "to": "efd"
+        },
+        {
+          "from": "voel",
+          "to": "verr.in5"
+        },
+        {
+          "from": "vuel",
+          "to": "verr.in6"
+        },
+        {
+          "from": "vscl",
+          "to": "verr.in7"
+        },
+        {
+          "from": "vpid.out",
+          "to": "uel_hv.in"
+        },
+        {
+          "from": "vuel_g",
+          "to": "uel_hv.in2"
+        },
+        {
+          "from": "uel_hv.out",
+          "to": "oel_lv.in"
+        },
+        {
+          "from": "voel_g",
+          "to": "oel_lv.in2"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "IEEE 421.5 DC4B PID DC exciter (PSS/E ESDC4B)",
+        "references": [
+          {
+            "title": "IEEE 421.5-2016 DC4B; PSS/E ESDC4B (OpenIPSL PSSE.ES.DC4B)"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/DC4B.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "openipsl-unverified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "tr",
+            "x": 110.0,
+            "y": 310.0
+          },
+          {
+            "id": "verr",
+            "x": 212.0,
+            "y": 76.0
+          },
+          {
+            "id": "pir",
+            "x": 288.0,
+            "y": 140.0
+          },
+          {
+            "id": "dr",
+            "x": 302.0,
+            "y": 70.0
+          },
+          {
+            "id": "pid",
+            "x": 408.0,
+            "y": 146.0
+          },
+          {
+            "id": "vpid",
+            "x": 470.0,
+            "y": 140.0
+          },
+          {
+            "id": "prod",
+            "x": 734.0,
+            "y": 370.0
+          },
+          {
+            "id": "g_ka",
+            "x": 824.0,
+            "y": 370.0
+          },
+          {
+            "id": "g_vrmax",
+            "x": 198.0,
+            "y": 430.0
+          },
+          {
+            "id": "vr",
+            "x": 904.0,
+            "y": 400.0
+          },
+          {
+            "id": "exc",
+            "x": 1012.0,
+            "y": 400.0
+          },
+          {
+            "id": "fb",
+            "x": 1124.0,
+            "y": 176.0
+          },
+          {
+            "id": "uel_hv",
+            "x": 558.0,
+            "y": 190.0
+          },
+          {
+            "id": "oel_lv",
+            "x": 646.0,
+            "y": 250.0
+          }
+        ],
+        "canvas": {
+          "w": 1270.0,
+          "h": 514.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

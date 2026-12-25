@@ -51,6 +51,8 @@ std::string_view sw_kind_name(SwitchAction::Kind k)
       return "shed_load";
     case SwitchAction::Kind::reconnect_load:
       return "reconnect_load";
+    case SwitchAction::Kind::block_reclose:
+      return "block_reclose";
   }
   return "unknown";
 }
@@ -74,7 +76,8 @@ void TopologyManager::add_generator(std::string name,
                                     int bus,
                                     MaybeIdx<DeviceTag> device,
                                     MachineDae* machine,
-                                    bool infinite)
+                                    bool infinite,
+                                    bool converter)
 {
   m_gens_.push_back(Gen {
       .name = std::move(name),
@@ -82,12 +85,13 @@ void TopologyManager::add_generator(std::string name,
       .device = device,
       .machine = machine,
       .infinite = infinite,
+      .converter = converter,
   });
 }
 
 void TopologyManager::add_demand(std::string name,
                                  int bus,
-                                 MaybeIdx<DeviceTag> device,
+                                 DeviceIdx device,
                                  LoadDevice* load)
 {
   m_loads_.push_back(Load {
@@ -96,6 +100,33 @@ void TopologyManager::add_demand(std::string name,
       .device = device,
       .load = load,
   });
+}
+
+void TopologyManager::set_generator_infinite(int g, bool on)
+{
+  m_gens_[static_cast<std::size_t>(g)].infinite = on;
+}
+
+void TopologyManager::set_injection_present(int g,
+                                            bool on,
+                                            std::span<const double> z)
+{
+  auto& gen = m_gens_[static_cast<std::size_t>(g)];
+  if (gen.present != on) {
+    gen.present = on;
+    m_problem_->set_device_active(gen.device.value(), on, z);
+  }
+}
+
+void TopologyManager::set_demand_present(int d,
+                                         bool on,
+                                         std::span<const double> z)
+{
+  auto& l = m_loads_[static_cast<std::size_t>(d)];
+  if (l.present != on) {
+    l.present = on;
+    m_problem_->set_device_active(l.device, on, z);
+  }
 }
 
 void TopologyManager::add_bus_device(
@@ -124,20 +155,19 @@ std::string TopologyManager::branch_name(int k) const
 
 double TopologyManager::demand_scale(int d) const
 {
-  const auto& l = m_loads_[static_cast<std::size_t>(d)];
-  return l.load != nullptr ? l.load->scale() : 1.0;
+  return m_loads_[static_cast<std::size_t>(d)].load->scale();
 }
 
 double TopologyManager::demand_p0_mw(int d) const
 {
-  const auto& l = m_loads_[static_cast<std::size_t>(d)];
-  return l.load != nullptr ? l.load->s0().real() * m_ctx_->s_base : 0.0;
+  return m_loads_[static_cast<std::size_t>(d)].load->s0().real()
+      * m_ctx_->s_base;
 }
 
 double TopologyManager::load_p_mw(const Load& l,
                                   std::span<const double> z) const
 {
-  if (l.load == nullptr) {
+  if (!l.present) {
     return 0.0;
   }
   const Complex v = DaeContext::voltage(z, m_ctx_->bus_vars(l.bus));
@@ -216,7 +246,11 @@ std::expected<bool, std::string> TopologyManager::apply_one(
       }
       const bool on = a.kind == SwitchAction::Kind::close_branch;
       ev.target = branch_name(a.target);
-      if (m_network_->branch(a.target).active == on) {
+      if (on && close_blocked(a.target) && !m_network_->branch(a.target).active)
+      {
+        ev.action = "close_blocked";
+        ev.detail = "reclose blocked by a special protection scheme";
+      } else if (m_network_->branch(a.target).active == on) {
         ev.detail = on ? "already closed" : "already open";
       } else {
         const Complex i = m_network_->from_current(a.target, z);
@@ -259,16 +293,37 @@ std::expected<bool, std::string> TopologyManager::apply_one(
         ev.amount_mw = pm_mw * f;
         break;
       }
+      if (g.converter && !g.device.has_value()) {
+        return std::unexpected(std::format(
+            "{}: generator '{}' is an HVDC converter terminal (no own "
+            "device): switch its HVDC link",
+            a.source,
+            g.name));
+      }
       if (g.machine != nullptr) {
         ev.amount_mw = g.machine->stator(z).pe * g.machine->mbase();
       } else {
-        ev.detail = "fixed injection";
+        ev.detail = g.converter ? "converter" : "fixed injection";
       }
       if (g.device.has_value()) {
         m_problem_->set_device_active(g.device.value(), /*on=*/false, z);
         rows = true;
       }
       g.connected = false;
+      break;
+    }
+    case SwitchAction::Kind::block_reclose: {
+      if (a.target < 0
+          || std::cmp_greater_equal(a.target, m_network_->num_branches()))
+      {
+        return std::unexpected(
+            std::format("{}: unknown branch index {}", a.source, a.target));
+      }
+      if (m_close_blocked_.size() < m_network_->num_branches()) {
+        m_close_blocked_.resize(m_network_->num_branches(), 0);
+      }
+      m_close_blocked_[static_cast<std::size_t>(a.target)] = 1;
+      ev.target = branch_name(a.target);
       break;
     }
     case SwitchAction::Kind::shed_load:
@@ -279,8 +334,8 @@ std::expected<bool, std::string> TopologyManager::apply_one(
       }
       const auto& l = m_loads_[static_cast<std::size_t>(a.target)];
       ev.target = l.name;
-      if (l.load == nullptr) {
-        ev.detail = "no load device (zero demand)";
+      if (l.load->s0() == Complex {}) {
+        ev.detail = "zero demand";
         break;
       }
       const double p0 = demand_p0_mw(a.target);
@@ -399,17 +454,15 @@ bool TopologyManager::refresh_islands(double t, std::span<double> z)
     const auto b = static_cast<std::size_t>(l.bus);
     if (!l.dead && live[b] == 0) {
       l.dead = true;
-      m_lost_mw_ += l.load != nullptr
-          ? l.load->scale() * l.load->s0().real() * ctx.s_base
-          : 0.0;
-      if (l.device.has_value()) {
-        m_problem_->set_device_active(l.device.value(), /*on=*/false, z);
+      m_lost_mw_ += l.load->scale() * l.load->s0().real() * ctx.s_base;
+      if (l.present) {
+        m_problem_->set_device_active(l.device, /*on=*/false, z);
       }
     }
   }
   for (const auto& g : m_gens_) {
     const auto b = static_cast<std::size_t>(g.bus);
-    if (g.connected && g.machine == nullptr && !g.infinite
+    if (g.connected && g.machine == nullptr && !g.infinite && !g.converter
         && g.device.has_value() && live[b] == 0)
     {
       m_problem_->set_device_active(g.device.value(), /*on=*/false, z);
@@ -471,15 +524,15 @@ bool TopologyManager::refresh_islands(double t, std::span<double> z)
     const auto b = static_cast<std::size_t>(l.bus);
     if (l.dead && live[b] != 0) {
       l.dead = false;
-      if (l.device.has_value()) {
-        m_problem_->set_device_active(l.device.value(), /*on=*/true, z);
+      if (l.present) {
+        m_problem_->set_device_active(l.device, /*on=*/true, z);
       }
     }
   }
   for (const auto& g : m_gens_) {
     const auto b = static_cast<std::size_t>(g.bus);
-    if (g.connected && g.machine == nullptr && !g.infinite
-        && g.device.has_value() && live[b] != 0
+    if (g.connected && g.machine == nullptr && !g.infinite && !g.converter
+        && g.device.has_value() && g.present && live[b] != 0
         && !m_problem_->device_active(g.device.value()))
     {
       m_problem_->set_device_active(g.device.value(), /*on=*/true, z);
@@ -514,7 +567,7 @@ bool TopologyManager::refresh_islands(double t, std::span<double> z)
       double lost = 0.0;
       for (const auto& l : m_loads_) {
         if (std::cmp_equal(label[static_cast<std::size_t>(l.bus)], isl.id)
-            && l.load != nullptr && live[static_cast<std::size_t>(l.bus)] == 0)
+            && live[static_cast<std::size_t>(l.bus)] == 0)
         {
           lost += l.load->scale() * l.load->s0().real() * ctx.s_base;
         }
@@ -554,6 +607,7 @@ TopologyManager::State TopologyManager::state() const
       .islands = m_islands_,
       .bus_island = m_bus_island_,
       .bus_live = m_bus_live_,
+      .close_blocked = m_close_blocked_,
       .shed_mw = m_shed_mw_,
       .lost_mw = m_lost_mw_,
       .initialised = m_initialised_,
@@ -564,7 +618,7 @@ TopologyManager::State TopologyManager::state() const
   }
   for (const auto& l : m_loads_) {
     s.load_dead.push_back(l.dead ? 1 : 0);
-    s.load_scale.push_back(l.load != nullptr ? l.load->scale() : 1.0);
+    s.load_scale.push_back(l.load->scale());
   }
   return s;
 }
@@ -579,9 +633,7 @@ void TopologyManager::restore(const State& s)
   }
   for (std::size_t d = 0; d < m_loads_.size(); ++d) {
     m_loads_[d].dead = s.load_dead[d] != 0;
-    if (m_loads_[d].load != nullptr) {
-      m_loads_[d].load->set_scale(s.load_scale[d]);
-    }
+    m_loads_[d].load->set_scale(s.load_scale[d]);
   }
   m_pending_ = s.pending;
   m_log_ = s.log;
@@ -589,6 +641,7 @@ void TopologyManager::restore(const State& s)
   m_islands_ = s.islands;
   m_bus_island_ = s.bus_island;
   m_bus_live_ = s.bus_live;
+  m_close_blocked_ = s.close_blocked;
   m_shed_mw_ = s.shed_mw;
   m_lost_mw_ = s.lost_mw;
   m_initialised_ = s.initialised;

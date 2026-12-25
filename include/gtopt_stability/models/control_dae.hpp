@@ -24,6 +24,7 @@
 #include <string>
 #include <string_view>
 
+#include <gtopt_stability/dae_problem.hpp>
 #include <gtopt_stability/dynamic.hpp>
 #include <gtopt_stability/models/machine_dae.hpp>
 
@@ -32,20 +33,108 @@ namespace gtopt::stab
 
 /// Non-windup limited state T·x' = f (f = u − x for a lag).
 ///  free:     T x' = f;  roots: max − x, x − min
-///  at max:   x' = 0;    root: f   (released when f < 0)
-///  at min:   x' = 0;    root: −f  (released when f > 0)
+///  at max:   x' = 0;    root: f + r   (released when f <= −r)
+///  at min:   x' = 0;    root: −f + r  (released when f >= r)
+/// r = release_margin(x, c): the roundoff floor c·eps·max(1, |x|) (plus
+/// the drift of x beyond its bound, which the release removes): a
+/// drive within it is zero, and zero never switches a mode (a decision
+/// floor, not a hysteresis: the release root is located where the drive
+/// leaves the floor, so the release it reports is decided on a drive
+/// past it).
 struct NonWindup
 {
   double vmin {-1e30};
   double vmax {1e30};
   int mode {0};  ///< 0 free, +1 at max, −1 at min
   [[nodiscard]] bool free() const noexcept { return mode == 0; }
-  void roots(double x, double f, std::span<double> g) const;
-  /// Root k crossed: switch, snap x on its bound when clamping.
-  bool on_root(int k, double& x);
-  /// Mode from scratch at a consistent point.
-  bool update(double x, double f);
+  /// `c`: the roundoff factor of the release floor (release_tol).
+  /// `floor` (DaeDevice::release_floor, on under EventState::consistent):
+  /// the release root at a bound is f + release_margin (−f + ... at
+  /// min); off: f (−f), the behaviour before, bit for bit.
+  void roots(double x,
+             double f,
+             std::span<double> g,
+             double c = k_default_roundoff_factor,
+             bool floor = true) const;
+  /// The drive's release threshold at a bound: f must point inside by
+  /// more than this to free the state.  The mode-hold `band`, at least
+  /// a roundoff floor c·eps·max(1, |x|): a clamped state drifts from its
+  /// bound by roundoff (WECC 240 SEXS efd at 3 p.u.: 1e-14 to 7e-14),
+  /// and so does a drive at rest.  `c`: `DaeOptions::roundoff_factor`
+  /// (DaeDevice::roundoff_factor), the same c as the bdf floors; 0 =
+  /// unset reads as k_default_roundoff_factor (1e3: 2.2e-13 at |x| <= 1),
+  /// never as no floor.
+  [[nodiscard]] static double release_tol(
+      double x, double band, double c = k_default_roundoff_factor) noexcept;
+  /// The release threshold of the clamped mode at x: release_tol(x, 0,
+  /// c) plus the drift of x beyond its bound.  The release puts x back
+  /// on the bound, which moves a lag's drive (f = u − x, ∂f/∂x = −1) by
+  /// that drift toward outside; the decision reads the drive of the
+  /// state the restart starts from (for an integrator, ∂f/∂x = 0, it is
+  /// conservative by the drift, a roundoff amount).
+  [[nodiscard]] double release_margin(
+      double x, double c = k_default_roundoff_factor) const noexcept;
+  /// Root k crossed with drive f there (`band`: the mode-hold band, as
+  /// `update`).  Free, the bound is entered (x snapped on it) unless f
+  /// points inside by more than `release_tol`: the very test `update`
+  /// releases with, so the restart's update never undoes an entry.  A
+  /// bound root crossed with f pointing inside (the state moving back in
+  /// from a roundoff overshoot, or the peak of a graze) switches nothing
+  /// and only puts x back on the bound when it is beyond it: an entry
+  /// there was undone by the restart's update at once, and the root,
+  /// unmasked after the switch, re-fired as the state moved in (WECC
+  /// 240: 103 duplicate crossings).  At a bound, the release root frees
+  /// the state unless f still points outward, and puts x back on the
+  /// bound when its roundoff drift left it beyond: a free state beyond
+  /// its bound crosses it inward right after, a second hit.  A release
+  /// needs f <= −release_tol(x, 0, c) (the far side of the release
+  /// root): a drive within the roundoff floor is zero and switches
+  /// nothing.  `c`: the roundoff factor of release_tol.
+  /// `floor` off: a release needs only f not pointing outward (side·f
+  /// <= 0), the behaviour before.
+  bool on_root(int k,
+               double& x,
+               double f,
+               double band = 0.0,
+               double c = k_default_roundoff_factor,
+               bool floor = true);
+  /// Mode from scratch at a consistent point; at a bound the state is
+  /// released only when f points inside by more than `release_tol(x,
+  /// band, c)` (`band`: the run's mode-hold band; 0: the sign up to the
+  /// roundoff floor).
+  bool update(double x,
+              double f,
+              double band = 0.0,
+              double c = k_default_roundoff_factor);
+  /// `DaeDevice::root_hold_sign` of both roots: at a bound the roots
+  /// (f, 1 at max; 1, −f at min) are positive while the mode holds: +1;
+  /// free they guard the state itself, which nothing clips (a mask would
+  /// let it overshoot by the band): 0.
+  [[nodiscard]] int hold_sign() const noexcept { return mode != 0 ? 1 : 0; }
+  /// The policy of both roots.
+  [[nodiscard]] static constexpr RootPolicy policy() noexcept
+  {
+    return RootPolicy::held(
+        "non-windup limit: the release condition held at the bound; free, "
+        "the bound roots guard a state nothing clips (sign 0)");
+  }
 };
+
+/// A clamp mode decided on u in [lo, hi] still holds at u within `band`
+/// of its surface (free: u in [lo − band, hi + band]; at max: u > hi −
+/// band; at min: u < lo + band).  band 0: exactly the cases a
+/// re-derivation from u keeps.
+[[nodiscard]] inline bool clamp_mode_holds(
+    int mode, double u, double lo, double hi, double band) noexcept
+{
+  if (mode > 0) {
+    return u > hi - band;
+  }
+  if (mode < 0) {
+    return u < lo + band;
+  }
+  return u <= hi + band && u >= lo - band;
+}
 
 /// Output clamp y = clip(u, −lim, lim) on an algebraic unknown.
 struct OutputClamp
@@ -53,12 +142,35 @@ struct OutputClamp
   double vmin {-1e30};
   double vmax {1e30};
   int mode {0};
+  /// Free mode held with u beyond a limit (`update` kept it, u within its
+  /// band): the band, and the free law y = u holds out to vmin − held /
+  /// vmax + held; 0 otherwise (free clips at the limits).  A free output
+  /// clipped at the limit there had a kink at u = vmin inside the mode,
+  /// at the very point the restart left u (OEL2C 'inv' leaving VINVMIN:
+  /// u = vmin − 1.4e-12 after the release's re-initialisation, Newton
+  /// failing at every step size down to h_min).
+  double held {0.0};
   void roots(double u, std::span<double> g) const;
   bool on_root(int k);
-  bool update(double u);
-  /// The output: the mode's limit, else u within [vmin, vmax].  Free
-  /// and beyond a limit is a crossing the roots missed (stepped over
-  /// between two steps): the output still holds the limit.
+  /// Mode from scratch at a consistent point; with `band` > 0 the mode is
+  /// kept while u is within band of the surface it was decided on (free:
+  /// u in [vmin − band, vmax + band]; at max: u > vmax − band; at min: u <
+  /// vmin + band), the side `roots` keeps positive.  band = 0: the sign
+  /// at the point (the behaviour before).  Also sets `held`; true when
+  /// the mode changed.
+  bool update(double u, double band = 0.0);
+  /// `DaeDevice::root_hold_sign` of both roots: positive while the mode
+  /// holds, in every mode.
+  [[nodiscard]] static constexpr int hold_sign() noexcept { return 1; }
+  /// The policy of both roots.
+  [[nodiscard]] static constexpr RootPolicy policy() noexcept
+  {
+    return RootPolicy::held(
+        "output clamp: both roots positive while the mode holds");
+  }
+  /// The output: the mode's limit, else u within [vmin − held, vmax +
+  /// held].  Free and beyond that is a crossing the roots missed (stepped
+  /// over between two steps): the output still holds the limit.
   [[nodiscard]] double out(double u) const noexcept
   {
     if (mode > 0) {
@@ -67,12 +179,14 @@ struct OutputClamp
     if (mode < 0) {
       return vmin;
     }
-    return u > vmax ? vmax : (u < vmin ? vmin : u);
+    const double lo = vmin - held;
+    const double hi = vmax + held;
+    return u > hi ? hi : (u < lo ? lo : u);
   }
-  /// d out / d u: free and within the limits.
+  /// d out / d u: free and within [vmin − held, vmax + held].
   [[nodiscard]] bool passes(double u) const noexcept
   {
-    return mode == 0 && u >= vmin && u <= vmax;
+    return mode == 0 && u >= vmin - held && u <= vmax + held;
   }
 };
 
@@ -122,6 +236,8 @@ public:
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
   bool update_modes(double t, std::span<const double> z) override;
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
   [[nodiscard]] std::optional<double> reference(
       std::string_view ref) const override
   {
@@ -186,6 +302,8 @@ public:
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
   bool update_modes(double t, std::span<const double> z) override;
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
   [[nodiscard]] std::optional<double> reference(
       std::string_view ref) const override
   {
@@ -248,6 +366,8 @@ public:
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
   bool update_modes(double t, std::span<const double> z) override;
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
   [[nodiscard]] std::optional<double> reference(
       std::string_view ref) const override
   {
@@ -301,6 +421,8 @@ public:
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
   bool update_modes(double t, std::span<const double> z) override;
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
   [[nodiscard]] bool has_limits() const noexcept override { return true; }
   [[nodiscard]] double limit_overshoot(
       std::span<const double> z) const override;
@@ -348,6 +470,12 @@ public:
     double pz {1.0}, pi {0.0}, pp {0.0};
     double qz {1.0}, qi {0.0}, qp {0.0};
     double vlow {0.7};
+    /// The constant-power shares below vlow: false = constant impedance
+    /// at once (a kink of I(V)); true = the C¹ PSS/E PQBRAK curve
+    /// P = P0·k(|V|/vlow), k(x) = 1 − 2(x − 1)² on [0.5, 1), 2x² below
+    /// (OpenIPSL PSSE.Load).  The constant-current shares switch at
+    /// vlow either way.
+    bool smooth_pq_break {false};
   };
   ZipLoadDae(const DaeContext& ctx, Data d);
   [[nodiscard]] std::string_view model() const noexcept override
@@ -379,8 +507,19 @@ public:
   void set_operating_power(Complex s0) override { m_d_.s0 = s0; }
 
 private:
-  /// c(m) of I = c·V and dc/dm.
-  [[nodiscard]] std::pair<Complex, Complex> coef(double m) const;
+  /// c(m) of I = c·V and, with derivatives only, dc/dm.
+  struct Coef
+  {
+    Complex c {};
+    Complex dc_dm {};
+  };
+  template<bool Derivatives>
+  [[nodiscard]] Coef coef(double m) const;
+  /// No constant current nor power share: c does not depend on |V|.
+  [[nodiscard]] bool constant_z() const noexcept
+  {
+    return m_d_.pi == 0.0 && m_d_.pp == 0.0 && m_d_.qi == 0.0 && m_d_.qp == 0.0;
+  }
 
   const DaeContext& m_ctx_;
   Data m_d_;

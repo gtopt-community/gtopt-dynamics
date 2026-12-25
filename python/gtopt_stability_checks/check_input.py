@@ -36,7 +36,16 @@ from gtopt_stability_checks._run_engine import EngineError, case_args, run_json
 
 TOOL = "gtopt_stability_check_input"
 #: Dynamic arrays with a machine base and a generator reference.
-MACHINE_ARRAYS = ("gencls", "genrou", "gensal", "sixth", "regca")
+MACHINE_ARRAYS = (
+    "gencls",
+    "genrou",
+    "gensal",
+    "sixth",
+    "regca",
+    "regfma1",
+    "regfmb1",
+    "dvoc",
+)
 
 
 @dataclass

@@ -1,0 +1,919 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "tgov5",
+      "reference": "PSS/E TGOV5; IEEE PES-TR1 (2013) Fig. 2-10 (the fuel delay as a Padé 2/2)",
+      "inputs": [
+        {
+          "id": "dw",
+          "label": "Δω",
+          "unit": "p.u.",
+          "endpoint": "machine.dw"
+        },
+        {
+          "id": "pe",
+          "label": "PELEC",
+          "unit": "p.u.",
+          "endpoint": "machine.pe"
+        },
+        {
+          "id": "pref",
+          "label": "MW demand",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "c1",
+          "label": "C1",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "c1"
+        },
+        {
+          "id": "c2",
+          "label": "C2",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "c2"
+        },
+        {
+          "id": "c3",
+          "label": "C3",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "c3"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pm",
+          "label": "PMECH",
+          "unit": "p.u.",
+          "endpoint": "machine.pm"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "lead",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "t2",
+            "t2": "t1",
+            "ratio": "=if(t1>0,t2/t1,1)"
+          },
+          "state": "ll"
+        },
+        {
+          "id": "g_k",
+          "kernel": "gain",
+          "params": {
+            "k": "k"
+          }
+        },
+        {
+          "id": "err",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+--"
+        },
+        {
+          "id": "g_t3",
+          "kernel": "gain_inv",
+          "params": {
+            "den": "t3"
+          }
+        },
+        {
+          "id": "valve",
+          "kernel": "rate_integrator",
+          "params": {
+            "k": 1,
+            "t": 1,
+            "rmin": "uc",
+            "rmax": "uo"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vmin",
+          "lim_max": "vmax",
+          "state": "x"
+        },
+        {
+          "id": "flow",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "lag4",
+          "kernel": "lag",
+          "params": {
+            "t": "t4"
+          },
+          "state": "ms"
+        },
+        {
+          "id": "lag5",
+          "kernel": "lag",
+          "params": {
+            "t": "t5"
+          },
+          "state": "y5"
+        },
+        {
+          "id": "lag6",
+          "kernel": "lag",
+          "params": {
+            "t": "t6"
+          },
+          "state": "y6"
+        },
+        {
+          "id": "lag7",
+          "kernel": "lag",
+          "params": {
+            "t": "t7"
+          },
+          "state": "y7"
+        },
+        {
+          "id": "g1",
+          "kernel": "gain",
+          "params": {
+            "k": "k1"
+          }
+        },
+        {
+          "id": "g3",
+          "kernel": "gain",
+          "params": {
+            "k": "k3"
+          }
+        },
+        {
+          "id": "g5",
+          "kernel": "gain",
+          "params": {
+            "k": "k5"
+          }
+        },
+        {
+          "id": "g7",
+          "kernel": "gain",
+          "params": {
+            "k": "k7"
+          }
+        },
+        {
+          "id": "pmech",
+          "kernel": "sum",
+          "params": {},
+          "state": "pm",
+          "signs": "++++"
+        },
+        {
+          "id": "g_b",
+          "kernel": "gain",
+          "params": {
+            "k": "b"
+          }
+        },
+        {
+          "id": "dmw",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "psp_po",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "g_k12",
+          "kernel": "gain",
+          "params": {
+            "k": "k12"
+          }
+        },
+        {
+          "id": "c2s",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "corr",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "s1",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "pe_f",
+          "kernel": "lag",
+          "params": {
+            "k": "kmw",
+            "t": "tmw"
+          },
+          "state": "pef"
+        },
+        {
+          "id": "g_kl",
+          "kernel": "gain",
+          "params": {
+            "k": "kl"
+          }
+        },
+        {
+          "id": "s2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+--"
+        },
+        {
+          "id": "load",
+          "kernel": "rate_integrator",
+          "params": {
+            "k": "k14",
+            "t": 1,
+            "rmin": "rmin",
+            "rmax": "rmax"
+          },
+          "limit": "nonwindup",
+          "lim_min": "lmin",
+          "lim_max": "lmax",
+          "state": "po"
+        },
+        {
+          "id": "g_k13",
+          "kernel": "gain",
+          "params": {
+            "k": "k13"
+          }
+        },
+        {
+          "id": "psp",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "perr",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "db",
+          "kernel": "deadband",
+          "params": {
+            "lo": "=-dpe",
+            "hi": "dpe"
+          }
+        },
+        {
+          "id": "ctl_ll",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tr",
+            "t2": "tr1",
+            "ratio": "=if(tr1>0,tr/tr1,1)"
+          },
+          "state": "xr"
+        },
+        {
+          "id": "ctl",
+          "kernel": "pi",
+          "params": {
+            "kp": "=ki*ti",
+            "ki": "ki"
+          },
+          "limit": "nonwindup",
+          "lim_min": "cmin",
+          "lim_max": "cmax",
+          "state": "c"
+        },
+        {
+          "id": "g_k11",
+          "kernel": "gain",
+          "params": {
+            "k": "k11"
+          }
+        },
+        {
+          "id": "g_k10",
+          "kernel": "gain",
+          "params": {
+            "k": "k10"
+          }
+        },
+        {
+          "id": "fuel_in",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+++"
+        },
+        {
+          "id": "delay",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "=-td/2",
+            "b2": "=td*td/12",
+            "a1": "=td/2",
+            "a2": "=td*td/12"
+          },
+          "state": "xd"
+        },
+        {
+          "id": "lag_f",
+          "kernel": "lag",
+          "params": {
+            "t": "tf"
+          },
+          "state": "xf"
+        },
+        {
+          "id": "lag_w",
+          "kernel": "lag",
+          "params": {
+            "t": "tw"
+          },
+          "state": "fuel"
+        },
+        {
+          "id": "drum_in",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "drum",
+          "kernel": "integrator",
+          "params": {
+            "k": 1,
+            "t": "cb"
+          },
+          "state": "pd"
+        },
+        {
+          "id": "g_k9",
+          "kernel": "gain",
+          "params": {
+            "k": "k9"
+          }
+        },
+        {
+          "id": "lossc",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "ms2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "loss",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "pt",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        }
+      ],
+      "edges": [
+        {
+          "from": "dw",
+          "to": "lead.in"
+        },
+        {
+          "from": "lead.out",
+          "to": "g_k.in"
+        },
+        {
+          "from": "load.out",
+          "to": "err.in"
+        },
+        {
+          "from": "g_k.out",
+          "to": "err.in2"
+        },
+        {
+          "from": "valve.out",
+          "to": "err.in3"
+        },
+        {
+          "from": "err.out",
+          "to": "g_t3.in"
+        },
+        {
+          "from": "g_t3.out",
+          "to": "valve.in"
+        },
+        {
+          "from": "valve.out",
+          "to": "flow.in"
+        },
+        {
+          "from": "pt.out",
+          "to": "flow.in2"
+        },
+        {
+          "from": "flow.out",
+          "to": "lag4.in"
+        },
+        {
+          "from": "lag4.out",
+          "to": "lag5.in"
+        },
+        {
+          "from": "lag5.out",
+          "to": "lag6.in"
+        },
+        {
+          "from": "lag6.out",
+          "to": "lag7.in"
+        },
+        {
+          "from": "lag4.out",
+          "to": "g1.in"
+        },
+        {
+          "from": "lag5.out",
+          "to": "g3.in"
+        },
+        {
+          "from": "lag6.out",
+          "to": "g5.in"
+        },
+        {
+          "from": "lag7.out",
+          "to": "g7.in"
+        },
+        {
+          "from": "g1.out",
+          "to": "pmech.in"
+        },
+        {
+          "from": "g3.out",
+          "to": "pmech.in2"
+        },
+        {
+          "from": "g5.out",
+          "to": "pmech.in3"
+        },
+        {
+          "from": "g7.out",
+          "to": "pmech.in4"
+        },
+        {
+          "from": "pmech.out",
+          "to": "pm"
+        },
+        {
+          "from": "dw",
+          "to": "g_b.in"
+        },
+        {
+          "from": "pref",
+          "to": "dmw.in"
+        },
+        {
+          "from": "g_b.out",
+          "to": "dmw.in2"
+        },
+        {
+          "from": "psp.out",
+          "to": "psp_po.in"
+        },
+        {
+          "from": "load.out",
+          "to": "psp_po.in2"
+        },
+        {
+          "from": "psp_po.out",
+          "to": "g_k12.in"
+        },
+        {
+          "from": "c2",
+          "to": "c2s.in"
+        },
+        {
+          "from": "g_k12.out",
+          "to": "c2s.in2"
+        },
+        {
+          "from": "c2s.out",
+          "to": "corr.in"
+        },
+        {
+          "from": "db.out",
+          "to": "corr.in2"
+        },
+        {
+          "from": "dmw.out",
+          "to": "s1.in"
+        },
+        {
+          "from": "corr.out",
+          "to": "s1.in2"
+        },
+        {
+          "from": "pe",
+          "to": "pe_f.in"
+        },
+        {
+          "from": "load.out",
+          "to": "g_kl.in"
+        },
+        {
+          "from": "s1.out",
+          "to": "s2.in"
+        },
+        {
+          "from": "pe_f.out",
+          "to": "s2.in2"
+        },
+        {
+          "from": "g_kl.out",
+          "to": "s2.in3"
+        },
+        {
+          "from": "s2.out",
+          "to": "load.in"
+        },
+        {
+          "from": "pref",
+          "to": "g_k13.in"
+        },
+        {
+          "from": "g_k13.out",
+          "to": "psp.in"
+        },
+        {
+          "from": "c3",
+          "to": "psp.in2"
+        },
+        {
+          "from": "psp.out",
+          "to": "perr.in"
+        },
+        {
+          "from": "pt.out",
+          "to": "perr.in2"
+        },
+        {
+          "from": "perr.out",
+          "to": "db.in"
+        },
+        {
+          "from": "perr.out",
+          "to": "ctl_ll.in"
+        },
+        {
+          "from": "ctl_ll.out",
+          "to": "ctl.in"
+        },
+        {
+          "from": "dmw.out",
+          "to": "g_k11.in"
+        },
+        {
+          "from": "lag4.out",
+          "to": "g_k10.in"
+        },
+        {
+          "from": "ctl.out",
+          "to": "fuel_in.in"
+        },
+        {
+          "from": "g_k11.out",
+          "to": "fuel_in.in2"
+        },
+        {
+          "from": "g_k10.out",
+          "to": "fuel_in.in3"
+        },
+        {
+          "from": "fuel_in.out",
+          "to": "delay.in"
+        },
+        {
+          "from": "delay.out",
+          "to": "lag_f.in"
+        },
+        {
+          "from": "lag_f.out",
+          "to": "lag_w.in"
+        },
+        {
+          "from": "lag_w.out",
+          "to": "drum_in.in"
+        },
+        {
+          "from": "lag4.out",
+          "to": "drum_in.in2"
+        },
+        {
+          "from": "drum_in.out",
+          "to": "drum.in"
+        },
+        {
+          "from": "drum.out",
+          "to": "g_k9.in"
+        },
+        {
+          "from": "c1",
+          "to": "lossc.in"
+        },
+        {
+          "from": "g_k9.out",
+          "to": "lossc.in2"
+        },
+        {
+          "from": "lag4.out",
+          "to": "ms2.in"
+        },
+        {
+          "from": "lag4.out",
+          "to": "ms2.in2"
+        },
+        {
+          "from": "ms2.out",
+          "to": "loss.in"
+        },
+        {
+          "from": "lossc.out",
+          "to": "loss.in2"
+        },
+        {
+          "from": "drum.out",
+          "to": "pt.in"
+        },
+        {
+          "from": "loss.out",
+          "to": "pt.in2"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E TGOV5 steam turbine-governor with boiler and coordinated control",
+        "references": [
+          {
+            "title": "PSS/E TGOV5; IEEE PES-TR1 (2013) Fig. 2-10 (the fuel delay as a Padé 2/2)"
+          },
+          {
+            "title": "IEEE PES-TR1 (2013), Steam Turbine Modeling for the 21st Century",
+            "url": "https://www.pes-psrc.org/kbase/reports/"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "reduction-only"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "lead",
+            "x": 110.0,
+            "y": 620.0
+          },
+          {
+            "id": "g_k",
+            "x": 198.0,
+            "y": 636.0
+          },
+          {
+            "id": "err",
+            "x": 278.0,
+            "y": 652.0
+          },
+          {
+            "id": "g_t3",
+            "x": 344.0,
+            "y": 648.0
+          },
+          {
+            "id": "valve",
+            "x": 434.0,
+            "y": 600.0
+          },
+          {
+            "id": "flow",
+            "x": 522.0,
+            "y": 600.0
+          },
+          {
+            "id": "lag4",
+            "x": 610.0,
+            "y": 540.0
+          },
+          {
+            "id": "lag5",
+            "x": 698.0,
+            "y": 228.0
+          },
+          {
+            "id": "lag6",
+            "x": 786.0,
+            "y": 228.0
+          },
+          {
+            "id": "lag7",
+            "x": 936.0,
+            "y": 190.0
+          },
+          {
+            "id": "g1",
+            "x": 1090.0,
+            "y": 70.0
+          },
+          {
+            "id": "g3",
+            "x": 790.0,
+            "y": 144.0
+          },
+          {
+            "id": "g5",
+            "x": 940.0,
+            "y": 260.0
+          },
+          {
+            "id": "g7",
+            "x": 1090.0,
+            "y": 190.0
+          },
+          {
+            "id": "pmech",
+            "x": 1186.0,
+            "y": 168.0
+          },
+          {
+            "id": "g_b",
+            "x": 114.0,
+            "y": 688.0
+          },
+          {
+            "id": "dmw",
+            "x": 206.0,
+            "y": 726.0
+          },
+          {
+            "id": "psp_po",
+            "x": 2252.0,
+            "y": 856.0
+          },
+          {
+            "id": "g_k12",
+            "x": 2340.0,
+            "y": 856.0
+          },
+          {
+            "id": "c2s",
+            "x": 2420.0,
+            "y": 862.0
+          },
+          {
+            "id": "corr",
+            "x": 1926.0,
+            "y": 642.0
+          },
+          {
+            "id": "s1",
+            "x": 2040.0,
+            "y": 702.0
+          },
+          {
+            "id": "pe_f",
+            "x": 340.0,
+            "y": 310.0
+          },
+          {
+            "id": "g_kl",
+            "x": 2256.0,
+            "y": 728.0
+          },
+          {
+            "id": "s2",
+            "x": 2102.0,
+            "y": 702.0
+          },
+          {
+            "id": "load",
+            "x": 2164.0,
+            "y": 754.0
+          },
+          {
+            "id": "g_k13",
+            "x": 114.0,
+            "y": 808.0
+          },
+          {
+            "id": "psp",
+            "x": 448.0,
+            "y": 848.0
+          },
+          {
+            "id": "perr",
+            "x": 1704.0,
+            "y": 620.0
+          },
+          {
+            "id": "db",
+            "x": 1766.0,
+            "y": 632.0
+          },
+          {
+            "id": "ctl_ll",
+            "x": 1786.0,
+            "y": 494.0
+          },
+          {
+            "id": "ctl",
+            "x": 1900.0,
+            "y": 440.0
+          },
+          {
+            "id": "g_k11",
+            "x": 526.0,
+            "y": 510.0
+          },
+          {
+            "id": "g_k10",
+            "x": 702.0,
+            "y": 482.0
+          },
+          {
+            "id": "fuel_in",
+            "x": 800.0,
+            "y": 460.0
+          },
+          {
+            "id": "delay",
+            "x": 874.0,
+            "y": 482.0
+          },
+          {
+            "id": "lag_f",
+            "x": 1086.0,
+            "y": 482.0
+          },
+          {
+            "id": "lag_w",
+            "x": 1174.0,
+            "y": 482.0
+          },
+          {
+            "id": "drum_in",
+            "x": 1262.0,
+            "y": 528.0
+          },
+          {
+            "id": "drum",
+            "x": 1324.0,
+            "y": 520.0
+          },
+          {
+            "id": "g_k9",
+            "x": 1412.0,
+            "y": 500.0
+          },
+          {
+            "id": "lossc",
+            "x": 1492.0,
+            "y": 506.0
+          },
+          {
+            "id": "ms2",
+            "x": 698.0,
+            "y": 600.0
+          },
+          {
+            "id": "loss",
+            "x": 1554.0,
+            "y": 548.0
+          },
+          {
+            "id": "pt",
+            "x": 1642.0,
+            "y": 616.0
+          }
+        ],
+        "canvas": {
+          "w": 2540.0,
+          "h": 940.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

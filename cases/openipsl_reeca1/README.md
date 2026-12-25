@@ -215,7 +215,8 @@ h_min at 2.0475 s without it).
     (Psel − Pord) before `integrator3(k = 1/Tpord)` (`REECA1.mo`), a
     limit on Tpord·dPord/dt; not reproduced (gtopt follows the
     specification).  The eight tests use ±99, so no limit is reached.
-  Validated in `cases/andes_ieee14_regca` (Pref step of +0.2 p.u., dPmax
+  Checked on the IEEE 14-bus system in ANDES (case not distributed
+  here; Pref step of +0.2 p.u., dPmax
   0.1 p.u./s): "andes" has ANDES's slope 5 p.u./s (2.5e-4 p.u. on the
   ramp from ANDES's event timing, 2e-9 p.u. elsewhere); "wecc" follows
   the hand ramp 0.1 p.u./s to 4e-13 p.u. until the tpfilt lag at its end.
@@ -230,3 +231,10 @@ h_min at 2.0475 s without it).
 Model sources: WECC REMTF, *WECC Second Generation Wind Turbine Models*
 (2014); EPRI 3002006525, *Model User Guide for Generic Renewable Energy
 System Models* (2015); Siemens PSS/E Model Library (REECA1).
+
+## Licence of the data
+
+The data derived from OpenIPSL (<https://github.com/OpenIPSL/OpenIPSL>),
+BSD-3-Clause, Copyright (c) 2016-2026 Luigi Vanfretti, ALSETLab
+(formerly SmarTS Lab) and contributors, stay under that licence:
+[`LICENSE-OpenIPSL`](LICENSE-OpenIPSL).

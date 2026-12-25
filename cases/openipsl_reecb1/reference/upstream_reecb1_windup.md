@@ -1,6 +1,6 @@
 # Upstream report: OpenIPSL REECB1 PIs wind up
 
-Status: posted with the owner's approval as OpenIPSL/OpenIPSL#482 (2026-12-07).
+Status: posted as OpenIPSL/OpenIPSL#482 (2026-12-07).
 (Checked against OpenIPSL 46b137b.)
 
 ## Title

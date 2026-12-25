@@ -82,6 +82,7 @@ struct json_data_contract<gtopt::stab::StabGenerator>
 {
   using type = json_member_list<json_number<"uid", Uid>,
                                 json_string<"name", Name>,
+                                json_bool_null<"active", OptBool>,
                                 json_number<"bus", Uid>,
                                 json_number<"pgen", Real>,
                                 json_number_null<"qgen", OptReal>,
@@ -91,8 +92,15 @@ struct json_data_contract<gtopt::stab::StabGenerator>
 
   constexpr static auto to_json_data(gtopt::stab::StabGenerator const& v)
   {
-    return std::forward_as_tuple(
-        v.uid, v.name, v.bus, v.pgen, v.qgen, v.v_set, v.qmin, v.qmax);
+    return std::forward_as_tuple(v.uid,
+                                 v.name,
+                                 v.active,
+                                 v.bus,
+                                 v.pgen,
+                                 v.qgen,
+                                 v.v_set,
+                                 v.qmin,
+                                 v.qmax);
   }
 };
 

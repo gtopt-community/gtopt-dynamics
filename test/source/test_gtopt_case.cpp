@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
 /**
  * @file      test_gtopt_case.cpp
- * @brief     The gtopt case loader (P0-6): planning +
+ * @brief     The gtopt case loader: planning +
  *            operating point → NetworkCase, the capability Q split
  *            (D7 / D8), round trip T1 on the stability side
  *
@@ -29,7 +29,6 @@
 #include <utility>
 #include <vector>
 
-#include <arrow/table.h>
 #include <doctest/doctest.h>
 #include <gtopt/ac_network.hpp>
 #include <gtopt/ac_power_flow.hpp>
@@ -38,11 +37,13 @@
 #include <gtopt/json_canonical.hpp>
 #include <gtopt/planning.hpp>
 #include <gtopt/planning_options_lp.hpp>
+#include <gtopt/platform/process.hpp>
 #include <gtopt/simulation_lp.hpp>
 #include <gtopt/system_lp.hpp>
 #include <gtopt_stability/gtopt_case.hpp>
+#include <gtopt_stability/out_of_service.hpp>
 #include <gtopt_stability/simulation.hpp>
-#include <unistd.h>
+#include <gtopt_stability/trajectory_output.hpp>
 
 #include "error_of.hpp"
 
@@ -179,7 +180,7 @@ TEST_CASE("gtopt case: a point of another network is refused")  // NOLINT
   // the fingerprint is checked in gtopt_case_from_system; a changed
   // planning (one reactance) is another network
   const auto tmp = std::filesystem::temp_directory_path()
-      / std::format("gtopt_coh3_{}", ::getpid());
+      / std::format("gtopt_coh3_{}", gtopt::platform::current_pid());
   std::filesystem::create_directories(tmp);
   std::ifstream in(coh3_dir() / "coh3.json");
   std::stringstream ss;
@@ -507,7 +508,15 @@ TEST_CASE("gtopt case: zero-impedance policy reaches the DAE")  // NOLINT
   };
   SUBCASE("floor: |z| floored, never 1/(0 + 0j)")
   {
-    const auto gc = gtopt_case_from_system(*z->system, stage, op, {});
+    // explicit: the run's default is `merge` in gtopt 1.5.0
+    const auto gc = gtopt_case_from_system(
+        *z->system,
+        stage,
+        op,
+        {
+            .zero_impedance = gtopt::acpf::ZeroImpedanceMode::floor,
+            .allow_tie_mode_mismatch = true,
+        });
     REQUIRE_MESSAGE(gc.has_value(), gtopt::stab::test::error_of(gc));
     const auto cpl = line(*gc, 1);
     CHECK(cpl.active.value_or(false));
@@ -557,7 +566,7 @@ TEST_CASE("gtopt case: zero-impedance policy reaches the DAE")  // NOLINT
   }
   SUBCASE("the run's tie mode by default, another one is an error")
   {
-    // gtopt's AC check: `merge` since 0fb268c4e6 (ac_check_tie_mode),
+    // gtopt's AC check: `merge` in current versions (ac_check_tie_mode),
     // `floor` before it
     const auto run = gtopt_run_tie_mode(z->planning.options.model_options);
     const auto gc = gtopt_case_from_system(*z->system, stage, op, {});
@@ -610,11 +619,13 @@ TEST_CASE("gtopt case: DC link ends get their own demand uids")  // NOLINT
 TEST_CASE(
     "gtopt case: a missing column is an error, never a default")  // NOLINT
 {
-  // the fixture point with one column dropped (Arrow in, Arrow out)
+  // the fixture point with one column dropped
   const auto drop = [](std::string_view cls, std::string_view col)
   {
-    const auto tmp = std::filesystem::temp_directory_path()
-        / std::format("gtopt_coh3_{}_{}_{}", cls, col, ::getpid());
+    const auto tmp =
+        std::filesystem::temp_directory_path()
+        / std::format(
+            "gtopt_coh3_{}_{}_{}", cls, col, gtopt::platform::current_pid());
     std::filesystem::remove_all(tmp);
     std::filesystem::copy(coh3_dir() / "op", tmp);
     // the paths first: the loop replaces files in the directory
@@ -627,14 +638,27 @@ TEST_CASE(
       if (!name.starts_with(std::format("ac_check_op_{}_s", cls))) {
         continue;
       }
-      auto t = gtopt::read_csv_table_file(path);
+      const auto t = gtopt::read_csv_strings_file(path);
       REQUIRE(t.has_value());
-      const int i = (*t)->schema()->GetFieldIndex(col);
-      REQUIRE(i >= 0);
-      auto r = (*t)->RemoveColumn(i);
-      REQUIRE(r.ok());
-      auto csv = gtopt::table_to_csv(**r);
-      REQUIRE(csv.has_value());
+      const auto dropped = t->column(col);
+      REQUIRE(dropped.has_value());
+      const auto without = [&](std::vector<std::string> cells)
+      {
+        cells.erase(cells.begin()
+                    + static_cast<std::ptrdiff_t>(dropped.value_or(0)));
+        return cells;
+      };
+      std::vector<gtopt::CsvColumn> columns;
+      for (auto& name : without(t->header)) {
+        columns.push_back({
+            .name = std::move(name),
+            .kind = gtopt::CsvKind::text,
+        });
+      }
+      gtopt::CsvTable table {std::move(columns)};
+      for (const auto& row : t->rows) {
+        table.add_row(without(row));
+      }
       // written as plain CSV: the fixture tables are .csv.zst, and the
       // reader takes either, so drop the compression suffix
       auto out = path;
@@ -642,7 +666,7 @@ TEST_CASE(
         std::filesystem::remove(out);
         out.replace_extension();
       }
-      std::ofstream(out, std::ios::trunc) << *csv;
+      REQUIRE(table.write(out).has_value());
     }
     return tmp;
   };
@@ -658,6 +682,22 @@ TEST_CASE(
           != std::string::npos);
     std::filesystem::remove_all(dir);
   }
+}
+
+TEST_CASE("gtopt case: Parquet tables without Arrow")  // NOLINT
+{
+  if (parquet_available) {
+    return;
+  }
+  const auto dir = std::filesystem::temp_directory_path()
+      / std::format("gtopt_coh3_pq_{}", gtopt::platform::current_pid());
+  std::filesystem::create_directories(dir);
+  std::ofstream(dir / "ac_check_op_meta_s1_p1.parquet") << "PAR1";
+  const auto op =
+      read_operating_point(dir, {.scenario = 1, .stage = 1, .block = 1});
+  REQUIRE_FALSE(op.has_value());
+  CHECK(op.error().contains("requires Arrow"));
+  std::filesystem::remove_all(dir);
 }
 
 TEST_CASE("gtopt case: parse_op_key")  // NOLINT
@@ -705,7 +745,7 @@ TEST_CASE("gtopt case: the run's tie mode from its manifest")  // NOLINT
 {
   using gtopt::acpf::ZeroImpedanceMode;
   const auto root = std::filesystem::temp_directory_path()
-      / std::format("stab-manifest-{}", ::getpid());
+      / std::format("stab-manifest-{}", gtopt::platform::current_pid());
   std::filesystem::remove_all(root);
   const auto op = root / "op";
   std::filesystem::create_directories(op);
@@ -739,4 +779,154 @@ TEST_CASE("gtopt case: the run's tie mode from its manifest")  // NOLINT
                             { return a.contains("the manifest's is used"); }));
   CHECK((gc->network.bus_array.size() == 2)
         == (other == ZeroImpedanceMode::merge));
+}
+
+TEST_CASE("gtopt case: commitment u = 0 becomes active = false")  // NOLINT
+{
+  // gtopt's operating point has g1 off (status 0, the commitment u = 0):
+  // it stays in the stability case out of service (out_of_service.hpp:
+  // off the load flow, its machine model resolves and is tripped at
+  // t = 0), not dropped; off_units_inactive = false keeps the earlier
+  // removal
+  const auto z = zi_case();
+  const auto& stage = z->simulation->stages().front();
+  auto op = zi_point(*z);
+  op.generators = {{.uid = 1, .status = 0, .p = 0.0, .q = 0.0, .vset = 1.0}};
+  GtoptCaseOptions o {
+      .zero_impedance = gtopt::acpf::ZeroImpedanceMode::floor,
+      .allow_tie_mode_mismatch = true,
+  };
+  const auto gc = gtopt_case_from_system(*z->system, stage, op, o);
+  REQUIRE_MESSAGE(gc.has_value(), gtopt::stab::test::error_of(gc));
+  REQUIRE(gc->network.generator_array.size() == 1);
+  const auto& g1 = gc->network.generator_array.front();
+  CHECK(g1.uid == 1);
+  CHECK(out_of_service(g1));
+  CHECK(g1.pgen == 0.0);
+  CHECK(g1.qgen.value_or(-1.0) == 0.0);
+  CHECK_FALSE(g1.v_set.has_value());  // the point's vset is not taken
+  REQUIRE(gc->q_limits.size() == 1);
+  CHECK(gc->q_limits.front().qmin == 0.0);
+  CHECK(gc->q_limits.front().qmax == 0.0);
+  REQUIRE(gc->q_machine.size() == 1);
+  CHECK(gc->q_machine.front() == 0.0);
+
+  o.off_units_inactive = false;
+  const auto removed = gtopt_case_from_system(*z->system, stage, op, o);
+  REQUIRE_MESSAGE(removed.has_value(), gtopt::stab::test::error_of(removed));
+  CHECK(removed->network.generator_array.empty());
+  CHECK(removed->q_limits.empty());
+  CHECK(removed->q_machine.empty());
+
+  // a unit in service stays as before: no status written
+  op.generators.front().status = 1;
+  op.generators.front().p = 50.0;
+  const auto on = gtopt_case_from_system(
+      *z->system,
+      stage,
+      op,
+      {
+          .zero_impedance = gtopt::acpf::ZeroImpedanceMode::floor,
+          .allow_tie_mode_mismatch = true,
+      });
+  REQUIRE_MESSAGE(on.has_value(), gtopt::stab::test::error_of(on));
+  REQUIRE(on->network.generator_array.size() == 1);
+  CHECK_FALSE(on->network.generator_array.front().active.has_value());
+}
+
+TEST_CASE("gtopt case: f_base and Demand.zip of the contract")  // NOLINT
+{
+  const auto build = [](std::string_view model_options, std::string_view zip)
+  {
+    std::string text {k_zi_planning};
+    const auto mo = std::string {R"("model_options": {"tiny_reactance_mode": "tie")"};
+    const auto at = text.find(mo);
+    REQUIRE(at != std::string::npos);
+    text.insert(at + mo.size(), model_options);
+    const auto dm = std::string {R"("lmax": 50)"};
+    const auto bt = text.find(dm);
+    REQUIRE(bt != std::string::npos);
+    text.insert(bt + dm.size(), zip);
+    auto z = std::make_unique<ZiCase>();
+    z->planning = gtopt::parse_planning_json(text);
+    z->options =
+        std::make_unique<gtopt::PlanningOptionsLP>(z->planning.options);
+    z->simulation = std::make_unique<gtopt::SimulationLP>(
+        z->planning.simulation, *z->options);
+    z->system = std::make_unique<gtopt::SystemLP>(z->planning.system,
+                                                  *z->simulation);
+    return z;
+  };
+  SUBCASE("no f_base anywhere: 50 Hz; no zip: no record")
+  {
+    const auto z = build("", "");
+    const auto gc = gtopt_case_from_system(
+        *z->system, z->simulation->stages().front(), zi_point(*z), {});
+    REQUIRE_MESSAGE(gc.has_value(), gtopt::stab::test::error_of(gc));
+    CHECK(gc->network.options.fbase() == doctest::Approx(50.0));
+    CHECK(gc->zip_loads.empty());
+  }
+  SUBCASE("the planning's f_base reaches the network (60 Hz)")
+  {
+    const auto z = build(R"(, "f_base": 60)", "");
+    const auto gc = gtopt_case_from_system(
+        *z->system, z->simulation->stages().front(), zi_point(*z), {});
+    REQUIRE_MESSAGE(gc.has_value(), gtopt::stab::test::error_of(gc));
+    CHECK(gc->network.options.fbase() == doctest::Approx(60.0));
+    // the caller's wins, and the disagreement is recorded
+    const auto over =
+        gtopt_case_from_system(*z->system,
+                               z->simulation->stages().front(),
+                               zi_point(*z),
+                               {.f_base = 50.0});
+    REQUIRE_MESSAGE(over.has_value(), gtopt::stab::test::error_of(over));
+    CHECK(over->network.options.fbase() == doctest::Approx(50.0));
+    CHECK(std::ranges::any_of(over->approximations,
+                              [](const auto& a)
+                              { return a.contains("f_base"); }));
+  }
+  SUBCASE("a non-positive f_base is an error")
+  {
+    const auto z = build("", "");
+    const auto gc = gtopt_case_from_system(*z->system,
+                                           z->simulation->stages().front(),
+                                           zi_point(*z),
+                                           {.f_base = 0.0});
+    REQUIRE_FALSE(gc.has_value());
+    CHECK(gc.error().contains("f_base"));
+  }
+  SUBCASE("Demand.zip: shares verbatim, an all-zero triple is fixed PQ")
+  {
+    const auto z = build(
+        "", R"(, "zip": {"pz": 0.3, "pi": 0.2, "pp": 0.5, "qz": 0, "qi": 0, "qp": 0})");
+    const auto gc = gtopt_case_from_system(
+        *z->system, z->simulation->stages().front(), zi_point(*z), {});
+    REQUIRE_MESSAGE(gc.has_value(), gtopt::stab::test::error_of(gc));
+    REQUIRE(gc->zip_loads.size() == 1);
+    const auto& r = gc->zip_loads.front();
+    CHECK(r.demand == gtopt::Uid {1});
+    CHECK(*r.pz == doctest::Approx(0.3));
+    CHECK(*r.pi == doctest::Approx(0.2));
+    CHECK(*r.pp == doctest::Approx(0.5));
+    CHECK(*r.qz == 0.0);
+    CHECK(*r.qi == 0.0);
+    CHECK(*r.qp == 1.0);
+    // merged into a dyn.json: its own record for the demand wins
+    DynamicSystem dyn {};
+    CHECK(merge_zip_loads(dyn, gc->zip_loads) == 1);
+    REQUIRE(dyn.zip_load_array.size() == 1);
+    DynamicSystem own {};
+    own.zip_load_array.push_back(
+        {.uid = 9, .name = "own", .demand = 1, .pz = 1.0, .qz = 1.0});
+    CHECK(merge_zip_loads(own, gc->zip_loads) == 0);
+    CHECK(own.zip_load_array.front().name == "own");
+  }
+  SUBCASE("Demand.zip shares that do not sum to 1 are an error")
+  {
+    const auto z = build("", R"(, "zip": {"pz": 0.3, "pp": 0.3})");
+    const auto gc = gtopt_case_from_system(
+        *z->system, z->simulation->stages().front(), zi_point(*z), {});
+    REQUIRE_FALSE(gc.has_value());
+    CHECK(gc.error().contains("zip P"));
+  }
 }

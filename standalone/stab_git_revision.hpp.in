@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
+// Generated from standalone/stab_git_revision.hpp.in by gtopt's
+// cmake_local/GitRevision.cmake: do not edit.
+#pragma once
+
+#include <string_view>
+
+namespace gtopt::stab
+{
+
+/// `git describe` of the gtopt-dynamics source tree at build time
+/// ("unknown" outside a git checkout).
+inline constexpr std::string_view k_git_revision = "@GTOPT_GIT_REVISION@";
+
+}  // namespace gtopt::stab

@@ -1,0 +1,8 @@
+// OpenIPSL Tests.Branches.Generic.ULTC (as published) and ULTC_ss (the
+// load at its load-flow voltage, ULTC_ss.mo): 350 s, tolerance 1e-8,
+// 10 ms output plus the event instants.
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("ULTC_ss.mo"); getErrorString();
+simulate(ULTC_ss.ULTC_ss, stopTime=350, numberOfIntervals=35000, tolerance=1e-8, outputFormat="csv", fileNamePrefix="ULTC_ss", variableFilter="time|B[1-4]\\.v|B[1-4]\\.angle|ultc\\.m|ultc\\.x1|ultc\\.vm|load\\.P|load\\.Q|load\\.v"); getErrorString();
+simulate(OpenIPSL.Tests.Branches.Generic.ULTC, stopTime=350, numberOfIntervals=35000, tolerance=1e-8, outputFormat="csv", fileNamePrefix="ULTC_published", variableFilter="time|B[1-4]\\.v|B[1-4]\\.angle|ultc\\.m|ultc\\.x1|ultc\\.vm|load\\.P|load\\.Q|load\\.v"); getErrorString();

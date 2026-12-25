@@ -54,7 +54,7 @@ namespace gtopt::stab
 
 struct ValidateOptions
 {
-  /// Simulation horizon [s]: events after it are errors (unset: no
+  /// Simulation horizon [s]: events at or after it are errors (unset: no
   /// horizon check).
   std::optional<double> t_end {};
 };

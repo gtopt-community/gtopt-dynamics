@@ -238,11 +238,13 @@ manifest, both the constraint and its price.
 \label{sec:interface}
 
 The contract between master and slave is a plain C table,
-\texttt{gtopt\_oracle\_ops} (ABI~1), owned by \gtopt{}---the host
+\texttt{gtopt\_oracle\_ops} (oracle ABI~2, shipped with \gtopt{}~1.5.0
+together with its plugin loader), owned by \gtopt{}---the host
 defines the ABI, as it does for the sparse-LU and NLP plugin
 tables---and implemented by the plugin behind one entry point,
-\texttt{gtopt\_oracle\_stability\_v1()}.  The table exposes
-\texttt{create}, \texttt{destroy}, \texttt{workspace\_bytes},
+\texttt{gtopt\_oracle\_stability\_v1()}.  After its own
+\texttt{struct\_size} and \texttt{abi}, the table exposes
+\texttt{version}, \texttt{create}, \texttt{destroy}, \texttt{workspace\_bytes},
 \texttt{lookup}, \texttt{set\_generators}, \texttt{set\_demands},
 \texttt{set\_bus\_voltages}, \texttt{set\_branch\_status},
 \texttt{set\_gradient\_generators}, \texttt{initialize},

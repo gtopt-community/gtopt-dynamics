@@ -339,31 +339,21 @@ TEST_CASE("HYGOV: 3-bus line trip vs PSS/E (PSD test 31)")  // NOLINT
   CHECK(ew.max < 1e-5);
 }
 
-TEST_CASE(
-    "contract-only models: listed by the registry, rejected early")  // NOLINT
+TEST_CASE("contract-only models: none left in the registry")  // NOLINT
 {
-  // the schema models with no DAE yet; HYGOV, IEEEST, IEEEG1, ESST4B,
-  // PSS2A left it
-  std::vector<std::string_view> names;
-  for (const auto* k : contract_only_models()) {
-    names.push_back(k->name);
-    CHECK(k->build == nullptr);
+  // every schema model has a DAE since OpenIPSL wave 1 (ESST1A and
+  // PSS1A were the last contract-only rows)
+  CHECK(contract_only_models().empty());
+  for (const auto* const name :
+       {"hygov", "ieeest", "ieeeg1", "esst4b", "esst1a", "pss1a"})
+  {
+    CAPTURE(name);
+    REQUIRE(find_model_kind(name) != nullptr);
+    CHECK(find_model_kind(name)->build != nullptr);
+    CHECK(find_model_kind(name)->contract_records == nullptr);
   }
-  CHECK(names == std::vector<std::string_view> {"esst1a", "pss1a"});
-  CHECK(find_model_kind("hygov")->build != nullptr);
-  CHECK(find_model_kind("ieeest")->build != nullptr);
-  CHECK(find_model_kind("ieeeg1")->build != nullptr);
-  CHECK(find_model_kind("esst4b")->build != nullptr);
   auto c = hygov_case();
-  CHECK(contract_only_errors(c.dyn).empty());
   c.dyn.pss1a_array.push_back(Pss1a {.uid = 1, .name = "st", .generator = 2});
-  c.dyn.pss1a_array.push_back(Pss1a {.uid = 2, .name = "st2", .generator = 2});
-  const auto errs = contract_only_errors(c.dyn);
-  REQUIRE(errs.size() == 1);
-  CHECK(errs[0].find("model PSS1A is not implemented") != std::string::npos);
-  CHECK(errs[0].find("2 record(s) in pss1a_array") != std::string::npos);
-  CHECK(count_rule(validate_case(c.net, c.dyn), "model.unsupported") == 1);
-  auto s = Simulation::build(c.net, c.dyn);
-  REQUIRE_FALSE(s.has_value());
-  CHECK(s.error().find("model PSS1A is not implemented") != std::string::npos);
+  CHECK(contract_only_errors(c.dyn).empty());
+  CHECK(count_rule(validate_case(c.net, c.dyn), "model.unsupported") == 0);
 }

@@ -15,7 +15,7 @@ development reference machine, with one thread; each timing is the minimum of 3 
 shared). The timings in the tables do not include the output projection
 (§2b), which is a fixed cost per sample, equal for the three
 integrators. **All** systems (BDF, trapezoidal, Chebyshev windows,
-reinitialization) are factorized with gtopt's builtin LU, which is the
+reinitialization) are factorized with gtopt's gtopt-lu, which is the
 reference; KLU, Eigen and SuperLU are only used if requested with
 `--lu` (§5). The accuracy tables do not depend on the build type.
 
@@ -29,6 +29,7 @@ reference; KLU, Eigen and SuperLU are only used if requested with
 | `psd_three_bus` / sexs | GENROU + SEXS | same | PSS/E (V102, Efd) |
 | `kundur_k2a` | 4 × sixth order + SEXS + TGOV1 + STAB1 | bolted fault at B1, 1.0–1.1 s | PowerFactory RMS (TOPS, MIT) |
 | `ieee9_classical` | 3 × GENCLS, Z load | fault at B7 at 1.0 s, cleared at 1.083 s by opening L5-7 | independent integrator (Kron + RK4, h = 1e-4) |
+| `bangladesh_1995` | 103 buses, 27 machines (24 GENROU, 2 GENSAL, swing GENCLS as the infinite interconnection), no exciters/governors/PSS | the dataset's reference test: bus fault at bus 140, 0.12–0.24 s, applied through a `*.dyn.json` event overlay | the dataset's documented stable outcome (both load cases), IEEE DataPort kdr1-6d12, CC BY 4.0; the converged load flow also reproduces the RAW's printed solution (max \|dangle\| = 5e-5 deg, the RAW's print resolution). Converted with the retired `tools/psse2gtopt` (see the case README); "not validated" per the dataset — see the case README |
 
 Modelling findings during the validation:
 
@@ -123,6 +124,15 @@ projection costs ~1 Newton iteration per sample (Kundur 10 s, output
 every 10 ms: 900 iterations, 2 factorizations, about 5 ms);
 `--consistent-output 0` gives the previous output.
 
+`--output-projection-tol X` (`SimulationOptions::output_projection_tol`,
+default 1e-10 p.u.) ends the projection of a sample.  With 1e-6 a national case
+needs half the projection's Newton iterations (4 241 → 2 101) and a third
+of its factorizations (116 → 38), and |V| changes by at most 1.1e-6 p.u.,
+far below the integration error at the default rtol.  The trajectory
+itself does not change.  `project_samples = false` skips the projection
+when nobody reads an algebraic unknown; the outcome of the run, a voltage
+collapse included, is the same (`test_engine_collapse.cpp`).
+
 ## 3. A versus B and convergence (Kundur, 0–5 s)
 
 The reference is BDF with rtol = 1e-8, atol = 1e-10 and h_max = 10 ms.
@@ -204,7 +214,7 @@ Notes:
   trajectory`).
 - **Work versus precision.** Maximum error of δ against BDF with
   rtol = 1e-10, atol = 1e-12, h_max = 5 ms (Kundur: δ1 over 0–5 s;
-  IEEE 9: δ2 over 0–3 s), atol = rtol·1e-2, builtin LU:
+  IEEE 9: δ2 over 0–3 s), atol = rtol·1e-2, gtopt-lu:
 
   | Case | Solver | rtol | Max. error (rad) | wall ms | Newton | steps | LU |
   |---|---|---|---|---|---|---|---|
@@ -245,7 +255,7 @@ Notes:
   (n or 2n) instead of one of size N·n with dense N×N blocks: 2.3 times
   less time than the coupled window for the same trajectory.
 - **What remains.** With the LU now cheap, the profile of a Kundur run
-  (10 s, rtol 1e-4) is: builtin factorizations 18 %, builtin solves
+  (10 s, rtol 1e-4) is: gtopt-lu factorizations 18 %, gtopt-lu solves
   6 %, Schur substitution 5 %, Chebyshev coefficients and Clenshaw 5 %
   (with the cosine table; before 8 %), and the rest in the evaluation
   of the models. Almost every window is refactorized: H changes in
@@ -280,25 +290,27 @@ Notes:
 
 ## 5. LU backends
 
-gtopt's **builtin** LU is the reference and the default everywhere
+gtopt's **gtopt-lu** is the reference and the default everywhere
 (BDF, trapezoidal, Chebyshev windows and reinitialization). KLU, Eigen
 and SuperLU run **only if requested** (`--lu klu|eigen|superlu`,
-`DaeOptions::linear_solver`); `auto` is builtin. There is no automatic
-fallback: if the builtin rejects a pivot, the run ends with an error
-that names `--lu`. The same case is run with every backend (test
+`DaeOptions::linear_solver`); `auto` is gtopt-lu. There is no fallback
+to another backend: a static-order failure is re-pivoted by gtopt-lu
+itself with threshold pivoting (`--lu-threshold-fallback`, default on,
+growth trigger 1e4), and only a matrix that fails that too ends the run
+with an error that names `--lu`. The same case is run with every backend (test
 `Kundur fault clearing on every LU backend`). Kundur, 10 s,
 rtol = 1e-4, wall-clock time (minimum of 9 runs):
 
 | LU | BDF | Schur Chebyshev (default) | coupled Chebyshev |
 |---|---|---|---|
-| builtin | 7 ms | **38 ms** | 78 ms |
+| gtopt-lu | 7 ms | **38 ms** | 78 ms |
 | KLU | 8 ms | 37 ms | 53 ms |
 | Eigen SparseLU | 17 ms | 93 ms | 173 ms |
-| before: builtin | 6 ms | — | 914 ms (1 081 ms re-measured) |
+| before: gtopt-lu | 6 ms | — | 914 ms (1 081 ms re-measured) |
 
 Notes:
 
-- **Why the builtin took 914 ms.** It was not a lack of pivoting in the
+- **Why gtopt-lu took 914 ms.** It was not a lack of pivoting in the
   LU, it was the usage: the coupled window was ordered by node
   (j·n + p). In that order the diagonal carries D_jj, which is zero at
   the central node for every even N, and the D⊗M block causes fill-in
@@ -310,18 +322,18 @@ Notes:
     unknown becomes contiguous and, reversed, has no vanishing pivots
     (min |pivot| / max |D| ≥ 0.05 up to N = 16, against 1e-16 in the
     node ordering with even N). `--cheb-node-major 1` returns to the
-    previous ordering, which with builtin fails with an explicit error;
+    previous ordering, which with gtopt-lu fails with an explicit error;
   - the **decoupled Schur solve** (§4), with systems of BDF size in the
     problem's ordering;
   - a `SymbolicCache` so the analysis is not repeated per degree.
 - **Reinitialization.** The consistent reinitialization matrix
-  (identity in the differential rows) is factorized with the builtin in
+  (identity in the differential rows) is factorized with gtopt-lu in
   the problem's ordering. Only when KLU is explicitly requested, and KLU
   declares it singular (its block triangular form is fixed in
   `analyze` and sees a numerically null transversal even though
-  cond = 78), that single matrix goes to the builtin and the next step
+  cond = 78), that single matrix goes to gtopt-lu and the next step
   returns to KLU.
-- **gtopt needed no changes**: the builtin LU factorizes all
+- **gtopt needed no changes**: the gtopt-lu factorizes all
   gtopt-dynamics matrices in the right ordering, so no partial pivoting
   was added to `sparse_lu`.
 

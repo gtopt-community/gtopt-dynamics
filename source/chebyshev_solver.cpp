@@ -32,11 +32,24 @@ std::expected<void, std::string> ChebyshevSolver::setup(DaeProblem& problem,
   m_j0_.assign(m_nnz_, 0.0);
   m_be_vals_.assign(m_nnz_, 0.0);
   m_be_jphi_.assign(m_nnz_, 0.0);
+  m_lu_tally_ = &m_stats_.lu;
+  m_be_lu_.set_conditioning(newton_lu_conditioning(opts));
+  m_be_lu_.set_tally(m_lu_tally_);
+  m_be_lu_.set_threshold_fallback(opts.lu_threshold_fallback);
   if (auto r = m_be_lu_.setup(
           problem.pattern(), opts.linear_solver, opts.symbolic_cache);
       !r)
   {
     return r;
+  }
+  if (opts.var_scaling == VarScaling::nominal) {
+    // z̃ = z/s: the columns of the Euler and Schur-block LUs (the coupled
+    // window takes the row equilibration only)
+    m_scale_lu_.assign(m_n_, 1.0);
+    problem.var_scales_lu(m_scale_lu_);
+    m_be_lu_.set_variable_scales(m_scale_lu_);
+  } else {
+    m_scale_lu_.clear();
   }
   m_err_mask_.assign(m_n_, 0);
   for (std::size_t i = 0; i < m_n_; ++i) {
@@ -45,6 +58,7 @@ std::expected<void, std::string> ChebyshevSolver::setup(DaeProblem& problem,
                                                                          : 0;
   }
   m_w_.assign(m_n_, 0.0);
+  m_w_lu_.assign(opts.lu_scaling == LuScaling::weights ? m_n_ : 0, 0.0);
   // diagonal slots and masses in LU order (the Schur blocks' J + c·M)
   const auto lu_of = problem.lu_of_var();
   const auto diag = problem.diag_slot();
@@ -53,7 +67,7 @@ std::expected<void, std::string> ChebyshevSolver::setup(DaeProblem& problem,
   for (std::size_t i = 0; i < m_n_; ++i) {
     const auto p = static_cast<std::size_t>(lu_of[i]);
     m_diag_lu_[p] = diag[i];
-    m_mass_lu_[p] = problem.var(static_cast<int>(i)).mass;
+    m_mass_lu_[p] = problem.mass(static_cast<int>(i));
   }
   if (opts.cheb_linear != "schur" && opts.cheb_linear != "coupled") {
     return std::unexpected(
@@ -62,6 +76,7 @@ std::expected<void, std::string> ChebyshevSolver::setup(DaeProblem& problem,
   }
   m_degrees_.clear();
   m_stats_ = {};
+  m_stats_.lu.shown = lu_stats_shown(opts);
   return {};
 }
 
@@ -129,16 +144,22 @@ std::expected<ChebyshevSolver::Degree*, std::string> ChebyshevSolver::degree(
       }
     }
     dg->schur.emplace();
+    dg->schur->set_conditioning(newton_lu_conditioning(m_opts_));
+    dg->schur->set_tally(m_lu_tally_);
     if (auto r = dg->schur->setup(bp,
                                   m_diag_lu_,
                                   m_mass_lu_,
                                   dsub,
                                   n,
                                   m_opts_.linear_solver,
-                                  &m_lu_cache_);
+                                  &m_lu_cache_,
+                                  m_opts_.lu_threshold_fallback);
         !r)
     {
       return std::unexpected(r.error());
+    }
+    if (!m_scale_lu_.empty()) {
+      dg->schur->set_variable_scales(m_scale_lu_);
     }
   }
   auto* raw = dg.get();
@@ -167,7 +188,8 @@ void ChebyshevSolver::reinit(double t,
   m_coef_.clear();
   m_g_old_.assign(static_cast<std::size_t>(m_problem_->num_roots()), 0.0);
   m_problem_->roots(t, m_z_, m_g_old_);
-  m_rearm_.arm(*m_problem_, m_opts_.root_rearm_tol, t, m_g_old_);
+  m_rearm_.arm(
+      *m_problem_, m_opts_.root_rearm_tol, t, m_g_old_, m_opts_.root_hold);
   m_root_scratch_.offset = m_rearm_.offsets();
 }
 
@@ -177,6 +199,9 @@ std::expected<void, std::string> ChebyshevSolver::ensure_coupled(
   if (dg.coupled_ready) {
     return {};
   }
+  dg.lu.set_conditioning(newton_lu_conditioning(m_opts_));
+  dg.lu.set_tally(m_lu_tally_);
+  dg.lu.set_threshold_fallback(m_opts_.lu_threshold_fallback);
   if (auto r = dg.lu.setup(dg.pattern, m_opts_.linear_solver); !r) {
     return std::unexpected(r.error());
   }
@@ -197,13 +222,20 @@ std::expected<void, std::string> ChebyshevSolver::solve_window(
   for (std::size_t i = 0; i < rhs.size(); ++i) {
     m_perm_buf_[static_cast<std::size_t>(dg.perm[i])] = rhs[i];
   }
-  if (auto r = dg.lu.solve(m_perm_buf_); !r) {
+  if (auto r = dg.lu.solve_step(m_perm_buf_); !r) {
     return r;
   }
   for (std::size_t i = 0; i < rhs.size(); ++i) {
     rhs[i] = m_perm_buf_[static_cast<std::size_t>(dg.perm[i])];
   }
   return {};
+}
+
+void ChebyshevSolver::pass_column_weights()
+{
+  if (!m_w_lu_.empty()) {
+    m_problem_->to_lu(m_w_, m_w_lu_);
+  }
 }
 
 std::expected<void, std::string> ChebyshevSolver::assemble_window(
@@ -214,10 +246,15 @@ std::expected<void, std::string> ChebyshevSolver::assemble_window(
     if (!dg.schur) {
       return std::unexpected(std::string {"Schur window LU not set up"});
     }
+    pass_column_weights();
+    if (!m_w_lu_.empty()) {
+      dg.schur->set_column_weights(m_w_lu_);
+    }
     if (auto r = dg.schur->factor(m_j0_, 2.0 / h); !r) {
       return std::unexpected(r.error());
     }
     m_stats_.factorizations += static_cast<long>(dg.schur->num_blocks());
+    dg.schur->record_condition(m_stats_, m_t_);
     m_stats_.lu_nnz = std::max(m_stats_.lu_nnz, dg.schur->fill_nnz());
     m_stats_.system_size = std::max(m_stats_.system_size, 2 * m_n_);
     dg.h_fact = h;
@@ -252,7 +289,7 @@ std::expected<void, std::string> ChebyshevSolver::assemble_window(
     const double djj = dg.d[((static_cast<std::size_t>(j) + 1) * m1)
                             + static_cast<std::size_t>(j) + 1];
     for (std::size_t i = 0; i < m_n_; ++i) {
-      const double mi = m_problem_->var(static_cast<int>(i)).mass;
+      const double mi = m_problem_->mass(static_cast<int>(i));
       if (mi > 0.0) {
         put(off + diag[i], scale * djj * mi);
       }
@@ -261,7 +298,7 @@ std::expected<void, std::string> ChebyshevSolver::assemble_window(
   Index e = n * nnzb;
   for (int j = 0; j < n; ++j) {
     for (std::size_t i = 0; i < m_n_; ++i) {
-      const double mi = m_problem_->var(static_cast<int>(i)).mass;
+      const double mi = m_problem_->mass(static_cast<int>(i));
       if (m_problem_->differential_mask()[i] == 0) {
         continue;
       }
@@ -275,10 +312,11 @@ std::expected<void, std::string> ChebyshevSolver::assemble_window(
       }
     }
   }
-  if (auto r = dg.lu.factor(values); !r) {
+  if (auto r = dg.lu.factor(values, "cheb_window"); !r) {
     return std::unexpected(r.error());
   }
   ++m_stats_.factorizations;
+  record_condition(dg.lu, m_stats_, m_t_, exact ? "window_exact" : "window");
   m_stats_.lu_nnz = std::max(m_stats_.lu_nnz, dg.lu.fill_nnz());
   m_stats_.system_size =
       std::max(m_stats_.system_size, static_cast<std::size_t>(n) * m_n_);
@@ -308,7 +346,8 @@ ChebyshevSolver::window(double h)
   for (std::size_t j = 0; j < m1; ++j) {
     tj[j] = t0 + (0.5 * h * (dg.s[j] + 1.0));
   }
-  DaeProblem::error_weights(m_z_, m_opts_.rtol, m_opts_.atol, m_w_);
+  m_problem_->error_weights(
+      m_z_, m_opts_.rtol, m_opts_.atol, weight_scaling(m_opts_), m_w_);
 
   std::vector<double> x0(un * m_n_);
   for (std::size_t j = 0; j < un; ++j) {
@@ -447,10 +486,9 @@ ChebyshevSolver::window(double h)
   }
   // a state the Newton iterations left non-finite is garbage under any
   // error test, cheb_fixed included
-  if (!std::ranges::all_of(
-          std::span<const double> {x}.subspan(
-              static_cast<std::ptrdiff_t>((un - 1) * m_n_)),
-          [](double v) { return std::isfinite(v); }))
+  if (!std::ranges::all_of(std::span<const double> {x}.subspan(
+                               static_cast<std::ptrdiff_t>((un - 1) * m_n_)),
+                           [](double v) { return std::isfinite(v); }))
   {
     return WindowResult::error_fail;
   }
@@ -489,7 +527,8 @@ std::expected<bool, std::string> ChebyshevSolver::be_step(double h)
 {
   const double t_new = m_t_ + h;
   const double alpha = 1.0 / h;
-  DaeProblem::error_weights(m_z_, m_opts_.rtol, m_opts_.atol, m_w_);
+  m_problem_->error_weights(
+      m_z_, m_opts_.rtol, m_opts_.atol, weight_scaling(m_opts_), m_w_);
   std::vector<double> z(m_z_);
   std::vector<double> zd(m_n_);
   std::vector<double> res(m_n_);
@@ -499,10 +538,15 @@ std::expected<bool, std::string> ChebyshevSolver::be_step(double h)
     m_problem_->jacobian_phi(t_new, z, m_be_jphi_);
     ++m_stats_.jac_evals;
     m_problem_->combine(m_be_jphi_, alpha, m_be_vals_);
-    if (auto r = m_be_lu_.factor(m_be_vals_); !r) {
+    pass_column_weights();
+    if (!m_w_lu_.empty()) {
+      m_be_lu_.set_column_weights(m_w_lu_);
+    }
+    if (auto r = m_be_lu_.factor(m_be_vals_, "cheb_be"); !r) {
       return std::unexpected(r.error());
     }
     ++m_stats_.factorizations;
+    record_condition(m_be_lu_, m_stats_, t_new, "be_step");
     for (std::size_t i = 0; i < m_n_; ++i) {
       zd[i] = alpha * (z[i] - m_z_[i]);
     }
@@ -511,7 +555,7 @@ std::expected<bool, std::string> ChebyshevSolver::be_step(double h)
       r = -r;
     }
     m_problem_->to_lu(res, rhs);
-    if (auto r = m_be_lu_.solve(rhs); !r) {
+    if (auto r = m_be_lu_.solve_step(rhs); !r) {
       return std::unexpected(r.error());
     }
     ++m_stats_.solves;
@@ -573,8 +617,7 @@ std::expected<AdvanceResult, std::string> ChebyshevSolver::advance(
         ++m_stats_.rejected_error;
         if (!std::isfinite(m_last_err_)) {
           m_h_ = h * 0.5;  // garbage estimate: shrink blindly
-        } else if (m_opts_.cheb_adapt_degree
-                   && n + 2 <= m_opts_.cheb_max_degree
+        } else if (m_opts_.cheb_adapt_degree && n + 2 <= m_opts_.cheb_max_degree
                    && m_last_rho_ < 0.8)
         {
           m_deg_ = n + 2;

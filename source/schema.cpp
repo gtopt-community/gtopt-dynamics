@@ -186,7 +186,7 @@ constexpr std::array schema_field_meta {
     },
     FieldMeta {
         .field = "swing",
-        .choices = "pss_e|torque|power",
+        .choices = "pss_e|torque|power|torque_terminal|power_terminal",
         .description = "swing-equation form (default pss_e)",
     },
     FieldMeta {
@@ -666,6 +666,100 @@ constexpr std::array schema_field_meta {
         .field = "velmin",
         .unit = "p.u./s",
         .description = "minimum gate velocity",
+    },
+    // ---- governor: IEEEG3 (PSS/E IEEEG3, IEEE 1973 hydro governor)
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "tg",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "gate servo time constant TG",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "tp",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "pilot valve time constant TP",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "uo",
+        .unit = "p.u./s",
+        .minimum = 0.0,
+        .description = "maximum gate opening velocity Uo",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "uc",
+        .unit = "p.u./s",
+        .description = "maximum gate closing velocity Uc (< 0)",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "pmax",
+        .unit = "p.u.",
+        .description = "maximum gate opening PMAX",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "pmin",
+        .unit = "p.u.",
+        .description = "minimum gate opening PMIN",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "sigma",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "permanent droop σ",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "delta",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "temporary droop δ",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "tr",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "dashpot (temporary droop) time constant TR",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "tw",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "water inertia time constant TW",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "a11",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "turbine coefficient a11 (∂q/∂h; ideal 0.5)",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "a13",
+        .unit = "p.u.",
+        .description = "turbine coefficient a13 (∂q/∂g; ideal 1.0)",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "a21",
+        .unit = "p.u.",
+        .description = "turbine coefficient a21 (∂P/∂h; ideal 1.5)",
+    },
+    FieldMeta {
+        .model = "ieeeg3",
+        .field = "a23",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "turbine coefficient a23 (∂P/∂g; ideal 1.0)",
     },
     // ---- governor: GGOV1 (PSS/E GGOV1, GE general governor)
     // ------------------------------
@@ -1935,6 +2029,105 @@ constexpr std::array schema_field_meta {
         .minimum = 0.0,
         .description = "output limit",
     },
+    // ---- playback source -----------------------------------------------
+    FieldMeta {
+        .model = "playback",
+        .field = "generator",
+        .reference = "generator",
+        .description = "boundary generator: its bus becomes an ideal source "
+                       "driven by the recording",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "file",
+        .description = "CSV / Parquet series (Arrow), relative to the "
+                       "side-car; read into the inline arrays at load",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "time_column",
+        .description = "time column of the file (default t)",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "vm_column",
+        .description = "voltage magnitude column of the file (default vm)",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "va_column",
+        .description = "voltage angle column of the file (default va)",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "f_column",
+        .description = "frequency column of the file (default f)",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "time",
+        .unit = "s",
+        .description = "recording time of the samples, strictly increasing",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "vm",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "recorded voltage magnitude (divided by v_base)",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "va",
+        .description = "recorded voltage angle (angle_unit); relative "
+                       "changes are played",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "f",
+        .unit = "Hz",
+        .description = "recorded frequency, integrated to the angle when no "
+                       "va",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "angle_unit",
+        .choices = "deg|rad",
+        .description = "unit of va (default deg)",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "v_base",
+        .minimum = 0.0,
+        .description = "vm is divided by it (e.g. kV base), default 1",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "f_nominal",
+        .unit = "Hz",
+        .minimum = 0.0,
+        .description = "nominal frequency of f (default: the system's)",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "magnitude",
+        .choices = "relative|offset",
+        .description = "relative: |V_lf|·vm/vm(t0) (default); offset: "
+                       "|V_lf| + vm − vm(t0)",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "t_offset",
+        .unit = "s",
+        .description = "recording time at simulation time 0",
+    },
+    FieldMeta {
+        .model = "playback",
+        .field = "max_step",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "largest integrator step while playing (0: none)",
+    },
     // ---- shunt FACTS: CSVGN1 ------------------------------------------
     FieldMeta {
         .model = "csvgn1",
@@ -2009,6 +2202,608 @@ constexpr std::array schema_field_meta {
         .unit = "Mvar",
         .minimum = 0.0,
         .description = "reactor rating (default: system base)",
+    },
+    // ---- LCC-HVDC (models/lcc_hvdc_dae.hpp) ---------------------
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "generator_r",
+        .reference = "generator",
+        .description = "load-flow generator of the rectifier (P < 0)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "generator_i",
+        .reference = "generator",
+        .description = "load-flow generator of the inverter (P > 0)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "sbase",
+        .unit = "MW",
+        .minimum = 0.0,
+        .description = "DC power base, the link rating (default: system base)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "r_dc",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "DC loop resistance (unset: from the load-flow losses)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "l_dc",
+        .unit = "s",
+        .minimum = 0.0,
+        .description =
+            "DC loop inductance L/Z_base incl. smoothing reactors (> 0)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "vd0_r",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description =
+            "rectifier no-load DC voltage at 1 p.u. AC, operating tap (1.35)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "vd0_i",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description =
+            "inverter no-load DC voltage at 1 p.u. AC, operating tap (1.35)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "dx_r",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "rectifier commutation drop (3/pi) Xc (0.1)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "dx_i",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "inverter commutation drop (3/pi) Xc (0.1)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "alpha_min",
+        .unit = "deg",
+        .minimum = 0.0,
+        .description = "minimum firing angle (5)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "alpha_max",
+        .unit = "deg",
+        .minimum = 0.0,
+        .description = "maximum firing angle (150)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "gamma_min",
+        .unit = "deg",
+        .minimum = 0.0,
+        .description = "inverter extinction angle in normal operation (17)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "gamma_max",
+        .unit = "deg",
+        .minimum = 0.0,
+        .description =
+            "largest extinction angle of inverter current control (80)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "kp_r",
+        .unit = "1/p.u.",
+        .description = "rectifier current controller gain on cos(alpha)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "ki_r",
+        .unit = "1/(p.u. s)",
+        .description = "rectifier current controller integral gain",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "kp_i",
+        .unit = "1/p.u.",
+        .description = "inverter current controller gain on cos(gamma)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "ki_i",
+        .unit = "1/(p.u. s)",
+        .description = "inverter current controller integral gain",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "margin",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "inverter current margin below the order (0.1)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "t_idm",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "DC current measurement lag (0)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "t_vdm",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "DC voltage measurement lag (power order and VDCOL) (0)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "mode",
+        .choices = "power|current",
+        .description =
+            R"(rectifier order: "power" (default, I = P/Vd) | "current")",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "vdcol_v_low",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "VDCOL: DC voltage of the lowest current (0.4)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "vdcol_v_high",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "VDCOL: DC voltage of the full current (0.9)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "vdcol_i_low",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "VDCOL: lowest current order (0.3)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "i_max",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "current order limit (1.1)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "u_cf",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description =
+            "inverter AC voltage that starts a commutation failure (0: off)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "t_cf",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "minimum duration of a commutation failure (0.1)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "b_filter_r",
+        .unit = "p.u.",
+        .description =
+            "rectifier filter bank at 1 p.u. AC (unset: from the load-flow Q)",
+    },
+    FieldMeta {
+        .model = "lcc_hvdc",
+        .field = "b_filter_i",
+        .unit = "p.u.",
+        .description =
+            "inverter filter bank at 1 p.u. AC (unset: from the load-flow Q)",
+    },
+    // ---- VSC-HVDC (models/hvdc_dae.hpp) ---------------------------------
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "generator_a",
+        .reference = "generator",
+        .description = "load-flow generator of end a",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "generator_b",
+        .reference = "generator",
+        .description = "load-flow generator of end b",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "p_end",
+        .choices = "a|b",
+        .description = R"(end controlling P: "a" (default) | "b")",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "sbase",
+        .unit = "MVA",
+        .minimum = 0.0,
+        .description = "converter rating (default: system base)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "r_dc",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "total series resistance (unset: load flow)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "l_dc",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "total series inductance L/Z_base (default 0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "c_dc_a",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "capacitance at end a, C·Z_base",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "c_dc_b",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "capacitance at end b, C·Z_base",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "dc_imbalance_max",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "limit of the capacitor currents",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "vdc_ref",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "DC voltage reference (default 1)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "in",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "current rating",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "ipmax",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "P-end active-current limit (default in)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "priority",
+        .choices = "d|q|rte",
+        .description = R"(current limit priority: "d" (default) | "q" | "rte")",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t_id",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "inner active-current loop (default 0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t_iq",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "inner reactive-current loop (default 0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "kp_pll",
+        .description = "PLL proportional gain (0: ideal alignment)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "ki_pll",
+        .unit = "1/s",
+        .description = "PLL integral gain",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "kp_p",
+        .unit = "p.u. current / p.u. power",
+        .description = "P controller proportional gain",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "ki_p",
+        .unit = "1/s",
+        .description = "P controller integral gain",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t_mp",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "P measurement lag (default 0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "dpref_max",
+        .unit = "p.u./s",
+        .minimum = 0.0,
+        .description = "P reference rate limit (unset: none)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t_slew",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "time constant of the rate limiters (1e-3)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "pmax",
+        .unit = "p.u.",
+        .description = "P order upper limit (default in)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "pmin",
+        .unit = "p.u.",
+        .description = "P order lower limit (default −in)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "kp_dc",
+        .unit = "p.u. current / p.u. V",
+        .description = "DC voltage controller proportional gain",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "ki_dc",
+        .unit = "1/s",
+        .description = "DC voltage controller integral gain",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "r_comp",
+        .unit = "p.u.",
+        .description = "DC line-drop compensation resistance",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "comp_max",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "|compensation| limit (default 0.15)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "vdcref_max",
+        .unit = "p.u.",
+        .description = "DC voltage reference upper limit",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "vdcref_min",
+        .unit = "p.u.",
+        .description = "DC voltage reference lower limit",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "kp_dp",
+        .unit = "p.u. current / p.u. V",
+        .description = "DeltaP (DC voltage band limiter at the P end) "
+                       "proportional gain (default 0: off)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "ki_dp",
+        .unit = "1/s",
+        .description = "DeltaP integral gain (default 0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "udc_max",
+        .unit = "p.u.",
+        .description = "band upper edge (default 1.05)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "udc_min",
+        .unit = "p.u.",
+        .description = "band lower edge (default 0.95)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "ip_deadband",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "\"rte\": activation margin (0.01)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "mode_a",
+        .choices = "q|v",
+        .description = R"("q" (default) | "v")",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "mode_b",
+        .choices = "q|v",
+        .description = R"("q" (default) | "v")",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "kp_ac",
+        .unit = "p.u. Q / p.u. V",
+        .description = "AC voltage controller proportional gain",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "ki_ac",
+        .unit = "1/s",
+        .description = "AC voltage controller integral gain",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "lambda",
+        .unit = "p.u. V / p.u. Q",
+        .description = "voltage droop on Q (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t_mu",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "AC voltage measurement lag (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t_mq",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "Q measurement lag (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t_q",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "Q order to reactive current lag (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "duref_max",
+        .unit = "p.u./s",
+        .minimum = 0.0,
+        .description = "AC voltage reference rate limit",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "dqref_max",
+        .unit = "p.u./s",
+        .minimum = 0.0,
+        .description = "Q reference rate limit",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "qmax",
+        .unit = "p.u.",
+        .description = "Q order upper limit (default in)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "qmin",
+        .unit = "p.u.",
+        .description = "Q order lower limit (default −in)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "u_qmax",
+        .unit = "p.u.",
+        .description = "AC voltage above which (plus du_q) the Q order is <= 0 "
+                       "(unset: none)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "u_qmin",
+        .unit = "p.u.",
+        .description =
+            "AC voltage below which the Q order is >= 0 (unset: none)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "du_q",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "width of those ramps (default 1e-3)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "k_iqmod",
+        .unit = "p.u. / p.u. V",
+        .description = "fault reactive current gain (0: off)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "u_iqmod_low",
+        .unit = "p.u.",
+        .description =
+            "AC voltage below which the fault reactive current is > 0 (0.8)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "u_iqmod_high",
+        .unit = "p.u.",
+        .description =
+            "AC voltage above which the fault reactive current is < 0 (1.2)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "k_f",
+        .unit = "p.u./p.u.",
+        .description = "P droop on the P-end frequency (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "f_db",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "frequency droop deadband (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "tf_meter",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "bus frequency meter washout (0.02)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "k_pod",
+        .unit = "p.u. P / p.u. f",
+        .description = "POD gain on f_a − f_b (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "tw_pod",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "POD washout (default 5)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t1_pod",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "POD lead (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "t2_pod",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "POD lag (0)",
+    },
+    FieldMeta {
+        .model = "vsc_hvdc",
+        .field = "pod_max",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "POD output limit (default 0.1)",
     },
     // ---- converters ----------------------------------------------------
     FieldMeta {
@@ -2101,13 +2896,13 @@ constexpr std::array schema_field_meta {
         .model = "regca",
         .field = "iqrmax",
         .unit = "p.u./s",
-        .description = "reactive current rate limit (up)",
+        .description = "reactive current rate limit, up (if Qgen0 > 0)",
     },
     FieldMeta {
         .model = "regca",
         .field = "iqrmin",
         .unit = "p.u./s",
-        .description = "reactive current rate limit (down)",
+        .description = "reactive current rate limit, down (if Qgen0 < 0)",
     },
     FieldMeta {
         .model = "regca",
@@ -2122,6 +2917,484 @@ constexpr std::array schema_field_meta {
         .choices = "wecc|andes",
         .description = "what rrpwr / iqrmax / iqrmin limit: wecc = dI/dt "
                        "(default, WECC spec), andes = Tg*dI/dt (ANDES)",
+    },
+    // ---- grid-forming converters --------------------------------------
+    FieldMeta {
+        .model = "regfma1",
+        .field = "qvflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description =
+            "1 (default): Qref = 0 (pure Q-V droop); 0: Qref = initial Q",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "vflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description =
+            "1 (default): PI on the filtered |V|; 0: E = Vcmd (limited)",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "re",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "coupling resistance (machine base)",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "xl",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "coupling reactance (machine base)",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "mp",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "P-f droop (frequency deviation per p.u. P)",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "mq",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "Q-V droop (voltage per p.u. Q)",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "tpf",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "active power filter",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "tqf",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "reactive power filter",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "tvf",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "voltage filter",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "emax",
+        .unit = "p.u.",
+        .description = "internal voltage upper limit",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "emin",
+        .unit = "p.u.",
+        .description = "internal voltage lower limit",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "kpv",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "voltage PI proportional gain",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "kiv",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "voltage PI integral gain",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "pmax",
+        .unit = "p.u.",
+        .description = "P overload limiter upper limit",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "pmin",
+        .unit = "p.u.",
+        .description = "P overload limiter lower limit",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "kppmax",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "P limiter proportional gain",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "kipmax",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "P limiter integral gain",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "qmax",
+        .unit = "p.u.",
+        .description = "Q overload limiter upper limit",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "qmin",
+        .unit = "p.u.",
+        .description = "Q overload limiter lower limit",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "kpqmax",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "Q limiter proportional gain",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "kiqmax",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "Q limiter integral gain",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "imax",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "fault current limit",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "current_limiter",
+        .unit = "-",
+        .choices = "clamp|virtual_resistor|none",
+        .description = "clamp (default, PSS/E REGFMA1), virtual_resistor (Du "
+                       "2024) or none",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "t_track",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "settling time of the non-windup integrators at a limit "
+                       "(default 1e-5)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "omegaflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "droop frequency input: 0 (default) VSM speed, 1 PLL",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "vdrpflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "Q-V droop input: 0 (default) Q, 1 reactive current",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "qvflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "1 (default): Qref = 0; 0: Qref = initial Q",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "pqflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "1 (default) P priority, 0 Q priority",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "fflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "P-f droop on (1, default) or off (0)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "esflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "energy storage (1, default): may absorb P; 0: not",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "re",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "coupling resistance (machine base)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "xl",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "coupling reactance (machine base)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "mq",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "Q-V droop",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "kpv",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "voltage PI proportional gain",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "kiv",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "voltage PI integral gain",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "mp",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "P-f droop",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "dwmax",
+        .unit = "p.u.",
+        .description = "VSM speed deviation upper limit",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "dwmin",
+        .unit = "p.u.",
+        .description = "VSM speed deviation lower limit",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "kppll",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "PLL proportional gain",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "kipll",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "PLL integral gain",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "dwpllmax",
+        .unit = "p.u.",
+        .description = "PLL frequency upper limit",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "dwpllmin",
+        .unit = "p.u.",
+        .description = "PLL frequency lower limit",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "tp",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "droop input filter (0: none)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "h",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "virtual inertia constant",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "d1",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "damping on the speed relative to the PLL",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "d2",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "transient (washout) damping",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "wd",
+        .unit = "rad/s",
+        .minimum = 0.0,
+        .description = "washout corner frequency",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "imaxss",
+        .unit = "p.u.",
+        .description = "steady-state current limit (<= 0: 1/xl)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "kf",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "priority current factor (0: 1)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "ki",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "active current limiting integral gain",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "imaxf",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "transient (fault) current limit",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "tpf",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "active power filter",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "tqf",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "reactive power filter",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "tvf",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "voltage filter",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "tif",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "current filter",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "ke",
+        .unit = "-",
+        .minimum = 0.0,
+        .description = "scale of the absorption current limit",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "vpllfrz",
+        .unit = "p.u.",
+        .description = "PLL freeze voltage (<= 0: off)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "t_track",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "settling time of the non-windup integrators at a limit "
+                       "(default 1e-5)",
+    },
+    FieldMeta {
+        .model = "dvoc",
+        .field = "re",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "coupling resistance (machine base)",
+    },
+    FieldMeta {
+        .model = "dvoc",
+        .field = "xl",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "coupling reactance (machine base)",
+    },
+    FieldMeta {
+        .model = "dvoc",
+        .field = "eta",
+        .unit = "rad/s",
+        .minimum = 0.0,
+        .description = "synchronisation gain",
+    },
+    FieldMeta {
+        .model = "dvoc",
+        .field = "alpha",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "voltage regulation gain",
+    },
+    FieldMeta {
+        .model = "dvoc",
+        .field = "kappa",
+        .unit = "rad",
+        .description = "network impedance angle (default pi/2)",
+    },
+    FieldMeta {
+        .model = "dvoc",
+        .field = "imax",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "current limit",
+    },
+    FieldMeta {
+        .model = "dvoc",
+        .field = "current_limiter",
+        .unit = "-",
+        .choices = "clamp|virtual_resistor|none",
+        .description = "clamp (default), virtual_resistor or none",
+    },
+    FieldMeta {
+        .model = "regfma1",
+        .field = "mbase",
+        .unit = "MVA",
+        .minimum = 0.0,
+        .description = "converter rating (default: system base)",
+    },
+    FieldMeta {
+        .model = "regfmb1",
+        .field = "mbase",
+        .unit = "MVA",
+        .minimum = 0.0,
+        .description = "converter rating (default: system base)",
+    },
+    FieldMeta {
+        .model = "dvoc",
+        .field = "mbase",
+        .unit = "MVA",
+        .minimum = 0.0,
+        .description = "converter rating (default: system base)",
     },
     FieldMeta {
         .model = "reeca",
@@ -2483,6 +3756,220 @@ constexpr std::array schema_field_meta {
         .choices = "wecc|andes",
         .description = "what dpmax / dpmin limit: wecc = dPref/dt (default, "
                        "WECC spec, PSS/E), andes = tpfilt*dPref/dt (ANDES)",
+    },
+    FieldMeta {
+        .model = "regcb",
+        .field = "frame",
+        .unit = "-",
+        .choices = "terminal|pll",
+        .description = "reference frame of Ed/Eq: terminal (default, the "
+                       "terminal voltage angle) or pll (a PLL with kppll, "
+                       "kipll, wmax, wmin, vdip, as Dynawo REGCb)",
+    },
+    FieldMeta {
+        .model = "regcb",
+        .field = "rateflg",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description =
+            "1 (default): rrpwr limits the active power; 0: the active current",
+    },
+    FieldMeta {
+        .model = "regcb",
+        .field = "dqflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "current limit priority: 0 (default) Q, 1 P",
+    },
+    FieldMeta {
+        .model = "regcb",
+        .field = "xe",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "source reactance (VSC filter), typically 0.1-0.2",
+    },
+    FieldMeta {
+        .model = "regcb",
+        .field = "te",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "source voltage lag (firing delay emulation)",
+    },
+    FieldMeta {
+        .model = "regcb",
+        .field = "imax",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "converter current rating",
+    },
+    FieldMeta {
+        .model = "regcc",
+        .field = "rateflg",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description =
+            "1 (default): rrpwr limits the active power; 0: the active current",
+    },
+    FieldMeta {
+        .model = "regcc",
+        .field = "dqflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "current limit priority: 0 (default) Q, 1 P",
+    },
+    FieldMeta {
+        .model = "regcc",
+        .field = "kip",
+        .unit = "p.u./p.u.",
+        .minimum = 0.0,
+        .description = "inner current loop proportional gain",
+    },
+    FieldMeta {
+        .model = "regcc",
+        .field = "kii",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "inner current loop integral gain",
+    },
+    FieldMeta {
+        .model = "regcc",
+        .field = "kppll",
+        .unit = "rad/s/p.u.",
+        .minimum = 0.0,
+        .description = "PLL proportional gain (Dynawo KpPLL x omega_nom)",
+    },
+    FieldMeta {
+        .model = "regcc",
+        .field = "kipll",
+        .unit = "rad/s2/p.u.",
+        .minimum = 0.0,
+        .description = "PLL integral gain (Dynawo KiPLL x omega_nom)",
+    },
+    FieldMeta {
+        .model = "regcc",
+        .field = "vdip",
+        .unit = "p.u.",
+        .description = "the PLL is frozen while Vt_filt < vdip",
+    },
+    FieldMeta {
+        .model = "regcc",
+        .field = "t_track",
+        .unit = "s",
+        .minimum = 0.0,
+        .description =
+            "tracking constant of the command rate limiters (default 1e-3)",
+    },
+    FieldMeta {
+        .model = "reecc",
+        .field = "t",
+        .unit = "s",
+        .minimum = 0.0,
+        .description =
+            "discharge time at 1 p.u. power: capacity [MWh]/mbase [MVA] x 3600",
+    },
+    FieldMeta {
+        .model = "reecc",
+        .field = "socini",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "initial state of charge",
+    },
+    FieldMeta {
+        .model = "reecc",
+        .field = "socmax",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "no charging (Ipmin = 0) at or above it",
+    },
+    FieldMeta {
+        .model = "reecc",
+        .field = "socmin",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "no discharging (Ipmax = 0) at or below it",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "vcmpflag",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description =
+            "1 (default): Vcmp = |Vt - (rc + j xc) It|; 0: Vt + kc Qgen",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "tr1",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "lag of the compensated voltage (> 0)",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "ke",
+        .unit = "-",
+        .minimum = 0.0,
+        .description = "Ipmin = -ke Ipmax (0: no charging, 1: storage)",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "vblkl",
+        .unit = "p.u.",
+        .description =
+            "current blocking at Vt_filt <= vblkl (momentary cessation)",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "vblkh",
+        .unit = "p.u.",
+        .description = "current blocking at Vt_filt >= vblkh",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "tblkdelay",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "the current limits are released tblkdelay after the "
+                       "voltage is back",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "vq",
+        .unit = "p.u.",
+        .description = "VDLq voltages, up to 10, ascending (empty: no limit)",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "iq",
+        .unit = "p.u.",
+        .description = "VDLq reactive current limits",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "vp",
+        .unit = "p.u.",
+        .description = "VDLp voltages, up to 10, ascending (empty: no limit)",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "ip",
+        .unit = "p.u.",
+        .description = "VDLp active current limits",
+    },
+    FieldMeta {
+        .model = "reecd",
+        .field = "baseload",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 0.0,
+        .description = "baseload flag: only 0 is modelled",
     },
     FieldMeta {
         .model = "reecb",
@@ -3030,6 +4517,14 @@ constexpr std::array schema_field_meta {
         .description = "constant-power share of Q",
     },
     FieldMeta {
+        .model = "zip_load",
+        .field = "pq_break",
+        .choices = "hard|smooth",
+        .description = "constant-power shares below vlow = 0.7: hard "
+                       "(default, constant impedance at once) or smooth "
+                       "(C1 PSS/E PQBRAK curve, OpenIPSL form)",
+    },
+    FieldMeta {
         .model = "exp_load",
         .field = "np",
         .unit = "-",
@@ -3067,6 +4562,14 @@ constexpr std::array schema_field_meta {
         .unit = "p.u.",
         .minimum = 0.0,
         .description = "constant impedance below it (default 0.7)",
+    },
+    FieldMeta {
+        .model = "exp_load",
+        .field = "vhigh",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "constant impedance above it (> vlow; default unset: "
+                       "never)",
     },
     FieldMeta {
         .model = "exp_load",
@@ -3235,7 +4738,9 @@ constexpr std::array schema_field_meta {
         .field = "type",
         .choices = "bus_fault|clear_fault|line_trip|line_close|load_step|"
                    "generator_trip|generation_reduce|load_shed|"
-                   "load_reconnect|reference_change",
+                   "load_reconnect|reference_change|source_voltage|"
+                   "source_frequency|source_phase|hvdc_block|line_fault|"
+                   "pole_open|pole_close",
         .description = "kind of disturbance",
     },
     FieldMeta {
@@ -3270,14 +4775,29 @@ constexpr std::array schema_field_meta {
         .minimum = 0.0,
         .maximum = 1.0,
         .description =
-            "share: load_shed of the initial load, generation_reduce of Pm",
+            "share: load_shed of the initial load, generation_reduce of Pm "
+            "(required), "
+            "hvdc_block of the link (1: bipole, 0.5: one pole, 0: deblock); "
+            "line_fault: the fault point from bus_a (default 0.5)",
+    },
+    FieldMeta {
+        .model = "event",
+        .field = "fault_type",
+        .choices = "3ph|1ph|2ph|2phg",
+        .description = "bus_fault / line_fault: the fault (3ph, 1ph LG, 2ph "
+                       "LL, 2phg LLG) with fault impedance r + jx; unbalanced "
+                       "ones as the shunt of the negative- and zero-sequence "
+                       "Thevenin impedances (docs/fallas-desbalanceadas.md)",
     },
     FieldMeta {
         .model = "event",
         .field = "ref",
-        .choices = "vref|pref",
+        .choices = "vref|pref|ref|plant_pref|vdc_ref|vref_a|vref_b|qref_a|"
+                   "qref_b",
         .description = "reference_change: the exciter's voltage reference "
-                       "(vref) or the governor's reference (pref)",
+                       "(vref), the governor's reference (pref), the plant "
+                       "references (ref, plant_pref) or the VSC-HVDC ones "
+                       "(pref, vdc_ref, vref_a/b, qref_a/b)",
     },
     FieldMeta {
         .model = "event",
@@ -3337,6 +4857,120 @@ constexpr std::array schema_field_meta {
         .description = "breaker operating time after the trip",
     },
     FieldMeta {
+        .model = "ibr_protection",
+        .field = "bus",
+        .description = "measurement bus (default: the generator's bus)",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "forming",
+        .choices = "gfl|gfm",
+        .description =
+            "phase-jump default: 25 deg gfl (AT IBR 4-1 d), 30 deg gfm (3-8)",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "uv_t",
+        .unit = "s",
+        .minimum = 0.0,
+        .description =
+            "under-voltage curve: trip when |V| < uv_v[k] longer than it",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "uv_v",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "under-voltage curve levels",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "ov_t",
+        .unit = "s",
+        .minimum = 0.0,
+        .description =
+            "over-voltage curve: trip when |V| > ov_v[k] longer than it",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "ov_v",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "over-voltage curve levels",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "uf_t",
+        .unit = "s",
+        .minimum = 0.0,
+        .description =
+            "under-frequency curve: trip when f < uf_hz[k] longer than it",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "uf_hz",
+        .unit = "Hz",
+        .minimum = 0.0,
+        .description = "under-frequency curve levels",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "of_t",
+        .unit = "s",
+        .minimum = 0.0,
+        .description =
+            "over-frequency curve: trip when f > of_hz[k] longer than it",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "of_hz",
+        .unit = "Hz",
+        .minimum = 0.0,
+        .description = "over-frequency curve levels",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "rocof_hz_s",
+        .unit = "Hz/s",
+        .minimum = 0.0,
+        .description = "|RoCoF| trip level",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "rocof_delay",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "RoCoF trip delay",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "phase_jump_deg",
+        .unit = "deg",
+        .maximum = 180.0,
+        .description = "phase-jump trip (<= 0 disables)",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "phase_jump_tf",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "washout of the phase-jump measure",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "phase_jump_vmin",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "phase jump armed only above this |V|",
+    },
+    FieldMeta {
+        .model = "ibr_protection",
+        .field = "breaker_time",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "breaker operating time after the trip",
+    },
+    FieldMeta {
         .model = "edac",
         .field = "delay",
         .unit = "s",
@@ -3388,6 +5022,16 @@ constexpr std::array schema_field_meta {
                        "f_hz both must hold",
     },
     FieldMeta {
+        .model = "frequency_relay",
+        .field = "rocof_dropout_hz_s",
+        .unit = "Hz/s",
+        .minimum = 0.0,
+        .description =
+            "RoCoF dropout differential: a picked-up stage resets when the "
+            "RoCoF is back past rocof_hz_s by this much "
+            "(default options.relay_rocof_dropout_hz_s)",
+    },
+    FieldMeta {
         .model = "edac",
         .field = "f_hz",
         .unit = "Hz",
@@ -3411,6 +5055,16 @@ constexpr std::array schema_field_meta {
                        "f_hz both must hold",
     },
     FieldMeta {
+        .model = "edac",
+        .field = "rocof_dropout_hz_s",
+        .unit = "Hz/s",
+        .minimum = 0.0,
+        .description =
+            "RoCoF dropout differential: a picked-up stage resets when the "
+            "RoCoF is back past rocof_hz_s by this much "
+            "(default options.relay_rocof_dropout_hz_s)",
+    },
+    FieldMeta {
         .model = "edag",
         .field = "f_hz",
         .unit = "Hz",
@@ -3432,6 +5086,16 @@ constexpr std::array schema_field_meta {
         .unit = "Hz/s",
         .description = "RoCoF threshold (negative: falling frequency); with "
                        "f_hz both must hold",
+    },
+    FieldMeta {
+        .model = "edag",
+        .field = "rocof_dropout_hz_s",
+        .unit = "Hz/s",
+        .minimum = 0.0,
+        .description =
+            "RoCoF dropout differential: a picked-up stage resets when the "
+            "RoCoF is back past rocof_hz_s by this much "
+            "(default options.relay_rocof_dropout_hz_s)",
     },
     FieldMeta {
         .model = "frequency_relay",
@@ -3496,6 +5160,15 @@ constexpr std::array schema_field_meta {
         .field = "mode",
         .choices = "under|over",
         .description = "operate below (under) or above (over) the threshold",
+    },
+    FieldMeta {
+        .model = "voltage_relay",
+        .field = "reset_ratio",
+        .unit = "-",
+        .minimum = 0.0,
+        .description = "reset value / pickup (IEC 60255-127): >= 1 under, "
+                       "<= 1 over (default options.relay_uv_reset_ratio / "
+                       "relay_ov_reset_ratio)",
     },
     FieldMeta {
         .model = "frequency_meter",
@@ -3558,6 +5231,14 @@ constexpr std::array schema_field_meta {
         .unit = "Hz",
         .minimum = 0.0,
         .description = "under-speed trip",
+    },
+    FieldMeta {
+        .model = "generator_protection",
+        .field = "f_dropout_hz",
+        .unit = "Hz",
+        .minimum = 0.0,
+        .description = "dropout differential of the speed stages "
+                       "(default options.relay_f_dropout_hz)",
     },
     FieldMeta {
         .model = "generator_protection",
@@ -3646,6 +5327,464 @@ constexpr std::array schema_field_meta {
         .maximum = 1.0,
         .description = "reduce: share of Pm removed",
     },
+    // ---- special protection schemes (docs/protections.md §3c) -----------
+    FieldMeta {
+        .model = "special_protection",
+        .field = "arm_mode",
+        .choices = "initial|continuous",
+        .description = "arming conditions read on the pre-disturbance point "
+                       "(initial) or AND-ed into every group (continuous)",
+    },
+    FieldMeta {
+        .model = "special_protection",
+        .field = "delay",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "intentional delay after pickup",
+    },
+    FieldMeta {
+        .model = "special_protection",
+        .field = "channel_time",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "communication delay from the trip to the actions",
+    },
+    FieldMeta {
+        .model = "special_protection",
+        .field = "breaker_time",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "breaker operating time after the action arrives",
+    },
+    FieldMeta {
+        .model = "special_protection",
+        .field = "one_shot",
+        .description = "the first group that trips ends the scheme "
+                       "(default true)",
+    },
+    FieldMeta {
+        .model = "special_protection",
+        .field = "monitor",
+        .description = "true: log only, act on nothing",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "scheme",
+        .reference = "special_protection",
+        .description = "the scheme this condition belongs to",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "role",
+        .choices = "trigger|arm",
+        .description = "trigger (OR of AND-groups) or arming condition",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "group",
+        .unit = "-",
+        .minimum = 1.0,
+        .description = "trigger group: AND inside a group, OR between groups "
+                       "(default 1)",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "kind",
+        .choices = "frequency|rocof|voltage|line_flow|line_open|line_closed|"
+                   "angle_difference",
+        .description = "what is measured",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "bus",
+        .reference = "bus",
+        .description = "measured bus (f, RoCoF, |V|, angle) or the measured "
+                       "end of the line (line_flow; default bus_a)",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "bus_b",
+        .reference = "bus",
+        .description = "angle_difference: the second bus",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "line",
+        .reference = "line",
+        .description = "line of a line_flow / line_open / line_closed "
+                       "condition",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "mode",
+        .choices = "over|under",
+        .description = "holds above (over, default) or below the value",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "value",
+        .unit = "Hz|Hz/s|p.u.|MW|deg",
+        .description = "threshold in the unit of the kind",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "dropout",
+        .minimum = 0.0,
+        .description = "pickup / dropout differential (unit of the kind; "
+                       "default: frequency, rocof and voltage the "
+                       "options.relay_* bands, else 0)",
+    },
+    FieldMeta {
+        .model = "scheme_condition",
+        .field = "signed_flow",
+        .description = "line_flow: signed P into the line at `bus` "
+                       "(default |P|)",
+    },
+    FieldMeta {
+        .model = "scheme_action",
+        .field = "scheme",
+        .reference = "special_protection",
+        .description = "the scheme this action belongs to",
+    },
+    FieldMeta {
+        .model = "scheme_action",
+        .field = "kind",
+        .choices = "trip_generator|reduce_generation|shed_load|open_line|"
+                   "block_reclose",
+        .description = "EDAG, ERAG, EDAC, line opening or reclose blocking",
+    },
+    FieldMeta {
+        .model = "scheme_action",
+        .field = "elements",
+        .description = "generator, demand or line uids (by kind)",
+    },
+    FieldMeta {
+        .model = "scheme_action",
+        .field = "fraction",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "reduce_generation: share of Pm; shed_load: share of "
+                       "the initial load (default 1)",
+    },
+    FieldMeta {
+        .model = "scheme_action",
+        .field = "delay",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "extra delay after the scheme's channel time",
+    },
+    // ---- impedance protections (docs/protections.md) ---------------------
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "bus",
+        .reference = "bus",
+        .description = "relay end: the line's bus_a (default) or bus_b",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "unit",
+        .choices = "pu|ohm|line",
+        .description = "unit of the impedance settings: system p.u., primary "
+                       "ohm (bus kV) or multiples of |z| of the line",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "angle_deg",
+        .unit = "deg",
+        .minimum = 0.0,
+        .maximum = 180.0,
+        .description = "characteristic / blinder angle (default: the line's "
+                       "impedance angle)",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "open_line",
+        .reference = "line",
+        .description = "lines opened on a trip (default: the protected line)",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "monitor",
+        .description = "true: log only, open nothing",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "breaker_time",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "breaker operating time after the trip",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "bus",
+        .reference = "bus",
+        .description = "relay end: the line's bus_a (default) or bus_b",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "unit",
+        .choices = "pu|ohm|line",
+        .description = "unit of the impedance settings: system p.u., primary "
+                       "ohm (bus kV) or multiples of |z| of the line",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "angle_deg",
+        .unit = "deg",
+        .minimum = 0.0,
+        .maximum = 180.0,
+        .description = "characteristic / blinder angle (default: the line's "
+                       "impedance angle)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "open_line",
+        .reference = "line",
+        .description = "lines opened on a trip (default: the protected line)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "monitor",
+        .description = "true: log only, open nothing",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "breaker_time",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "breaker operating time after the trip",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "zone",
+        .unit = "-",
+        .minimum = 1.0,
+        .description = "zone number (the log's stage)",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "shape",
+        .choices = "mho|quadrilateral",
+        .description = "zone characteristic",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "direction",
+        .choices = "forward|reverse",
+        .description = "forward (into the line) or reverse (behind the relay)",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "reach",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "mho: forward reach along angle_deg",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "offset",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "mho: reverse offset (default 0)",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "x_reach",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "quadrilateral: reactive reach",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "r_reach",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "quadrilateral: right blinder at R = r_reach",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "r_reach_left",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "quadrilateral: left blinder at R = -r_reach_left "
+                       "(default r_reach)",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "dir_deg",
+        .unit = "deg",
+        .minimum = 0.0,
+        .maximum = 90.0,
+        .description =
+            "quadrilateral: directional line below the R axis (default 15)",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "power_swing",
+        .reference = "power_swing",
+        .description =
+            "power-swing element whose blocking signal blocks this zone",
+    },
+    FieldMeta {
+        .model = "distance_relay",
+        .field = "delay",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "zone time after pickup",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "r_outer",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "blinders: outer blinders at R = +-r_outer; mho: the "
+                       "outer reach",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "r_inner",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "blinders: inner blinders at R = +-r_inner; mho: the "
+                       "inner reach (< r_outer)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "x_outer",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "outer top reactance limit X < x_outer (with "
+                       "x_inner; bottom default -x_outer)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "x_inner",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "inner top reactance limit X < x_inner (< x_outer; "
+                       "bottom default -x_inner)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "shape",
+        .choices = "blinders|mho",
+        .description = "concentric characteristics: blinders / rectangles "
+                       "(default) or mho circles (PSRC D6 4.1)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "x_outer_bottom",
+        .unit = "pu|ohm|line",
+        .description = "outer bottom reactance limit X > x_outer_bottom "
+                       "(default -x_outer; PSRC D6 App. B BX-Outer)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "x_inner_bottom",
+        .unit = "pu|ohm|line",
+        .description = "inner bottom reactance limit X > x_inner_bottom "
+                       "(default -x_inner; above x_outer_bottom)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "offset_outer",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "mho: reverse offset of the outer circle (default 0)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "offset_inner",
+        .unit = "pu|ohm|line",
+        .minimum = 0.0,
+        .description = "mho: reverse offset of the inner circle (default 0, "
+                       "<= offset_outer)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "t_psb",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "swing timer between the blinders (default 0.03)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "t_unblock",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "longest blocking time (default unlimited)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "block",
+        .description = "assert the power-swing blocking signal (default true)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "oos_trip",
+        .choices = "none|way_in|way_out",
+        .description =
+            "out-of-step trip on the way in / way out (default none)",
+    },
+    FieldMeta {
+        .model = "power_swing",
+        .field = "delay",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "out-of-step trip delay",
+    },
+    FieldMeta {
+        .model = "teleprotection",
+        .field = "scheme",
+        .choices = "pott|acceleration",
+        .description =
+            "permissive overreaching transfer trip or zone acceleration",
+    },
+    FieldMeta {
+        .model = "teleprotection",
+        .field = "local_zone",
+        .reference = "distance_relay",
+        .description = "the zone at this end that the scheme trips",
+    },
+    FieldMeta {
+        .model = "teleprotection",
+        .field = "remote_zone",
+        .reference = "distance_relay",
+        .description = "the zone at the other end that sends",
+    },
+    FieldMeta {
+        .model = "teleprotection",
+        .field = "channel_time",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "communication channel time (default 0.02)",
+    },
+    FieldMeta {
+        .model = "teleprotection",
+        .field = "delay",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "coordination delay after send and pickup",
+    },
+    FieldMeta {
+        .model = "teleprotection",
+        .field = "breaker_time",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "breaker operating time after the trip",
+    },
+    FieldMeta {
+        .model = "teleprotection",
+        .field = "open_line",
+        .reference = "line",
+        .description = "lines opened (default: the local zone's line)",
+    },
+    FieldMeta {
+        .model = "teleprotection",
+        .field = "monitor",
+        .description = "true: log only, open nothing",
+    },
     // ---- network -------------------------------------------------------
     FieldMeta {
         .model = "options",
@@ -3691,10 +5830,17 @@ constexpr std::array schema_field_meta {
     FieldMeta {
         .model = "options",
         .field = "swing",
-        .choices = "pss_e|torque|power",
+        .choices = "pss_e|torque|power|torque_terminal|power_terminal",
         .description = "default swing form of the machine records (default: "
                        "each model's own; power for ANDES / PSAT / PSD "
                        "comparisons)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "relay_reset_band",
+        .description = "built-in relay reset bands (default true; false: "
+                       "defaults 0 / ratio 1, reset at the threshold as "
+                       "before the band)",
     },
     FieldMeta {
         .model = "options",
@@ -3702,8 +5848,32 @@ constexpr std::array schema_field_meta {
         .unit = "Hz",
         .minimum = 0.0,
         .description = "default pickup/dropout differential of the "
-                       "frequency stages (default 0: reset at the "
-                       "threshold)",
+                       "frequency stages (default 0.02)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "relay_rocof_dropout_hz_s",
+        .unit = "Hz/s",
+        .minimum = 0.0,
+        .description = "default pickup/dropout differential of the RoCoF "
+                       "stages (default 0.10)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "relay_uv_reset_ratio",
+        .unit = "-",
+        .minimum = 1.0,
+        .description = "default reset ratio of the under-voltage stages "
+                       "(default 1.05)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "relay_ov_reset_ratio",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "default reset ratio of the over-voltage stages "
+                       "(default 0.95)",
     },
     FieldMeta {
         .model = "options",
@@ -3711,6 +5881,148 @@ constexpr std::array schema_field_meta {
         .description = "tripping / done relay stages keep their condition "
                        "root functions (default false: constant; same "
                        "relay logic, fewer integrator stops)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "strict_root_policy",
+        .description = "a device root without a declared hold policy is a "
+                       "build error (default false: one warning per device "
+                       "type, re-armed as before; debug builds and --check "
+                       "always refuse)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs",
+        .description = "evaluate the NTSyCS compliance metrics after the run "
+                       "(default false)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_v_min_pu",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "Art. 5-34: |V| floor after the clearing delay (0.70)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_v_min_delay_s",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "Art. 5-34: the floor applies from this after the fault "
+                       "clearing (0.050)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_v_low_pu",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "Art. 5-34: low-voltage level (0.80)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_v_low_max_s",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "Art. 5-34: longest stay below ntsycs_v_low_pu (1)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_v_band",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "Art. 5-34: band around the final value (0.10)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_v_settle_s",
+        .unit = "s",
+        .minimum = 0.0,
+        .description =
+            "Art. 5-34: time to enter the band, from the contingency (20)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_bus_kv_min",
+        .unit = "kV",
+        .minimum = 0.0,
+        .description = "buses checked: nominal voltage >= this (0: all)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_zeta_min",
+        .unit = "-",
+        .minimum = 0.0,
+        .maximum = 1.0,
+        .description = "Art. 5-38: minimum damping ratio, fraction (0.05)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_damping_line",
+        .reference = "line",
+        .description = "Art. 5-38: line whose P is measured (unset: the most "
+                       "loaded near the contingency)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_damping_hops",
+        .minimum = 1.0,
+        .description = "automatic damping line: search radius in buses (1)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_angle_max_deg",
+        .unit = "deg",
+        .minimum = 0.0,
+        .description = "Art. 5-43: rotor-angle excursion limit (120)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_angle_reference",
+        .choices = "machine|coi",
+        .description = "Art. 5-43: representative machine of the COI (default) "
+                       "or the COI angle",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_f_technology",
+        .choices = "all|hydro|thermal|ibr|storage",
+        .description =
+            "Art. 3-10 column of minimum operating times (all: the smallest)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_f_signals",
+        .choices = "coi|all",
+        .description = "frequency signals: the COI speed (default) or also "
+                       "every meter and machine",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_f_min_hz",
+        .unit = "Hz",
+        .minimum = 0.0,
+        .description =
+            "Art. 5-35: minimum frequency at 50 Hz, scaled with f_base (48.30)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_f_min_max_s",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "Art. 5-35: accepted time below the minimum (0)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_t_contingency",
+        .unit = "s",
+        .description = "contingency instant (unset: the first event)",
+    },
+    FieldMeta {
+        .model = "options",
+        .field = "ntsycs_t_clear",
+        .unit = "s",
+        .description = "fault clearing instant (unset: the last clear_fault)",
     },
     FieldMeta {
         .model = "options",
@@ -3814,6 +6126,12 @@ constexpr std::array schema_field_meta {
     },
     FieldMeta {
         .model = "generator",
+        .field = "active",
+        .description = "in service (default true); false: off the load flow "
+                       "and its machine tripped at t = 0",
+    },
+    FieldMeta {
+        .model = "generator",
         .field = "pgen",
         .unit = "MW",
         .description = "scheduled active power (slack: initial guess)",
@@ -3857,6 +6175,643 @@ constexpr std::array schema_field_meta {
         .unit = "MVAr",
         .description = "reactive power consumed",
     },
+    // ---- restorative loads, LTCs, switched shunts ---------------------
+    FieldMeta {
+        .model = "exp_recovery_load",
+        .field = "tp",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "active power recovery time constant Tp",
+    },
+    FieldMeta {
+        .model = "exp_recovery_load",
+        .field = "tq",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "reactive power recovery time constant Tq",
+    },
+    FieldMeta {
+        .model = "exp_recovery_load",
+        .field = "alpha_s",
+        .unit = "-",
+        .description = "steady-state active power voltage exponent",
+    },
+    FieldMeta {
+        .model = "exp_recovery_load",
+        .field = "alpha_t",
+        .unit = "-",
+        .description = "transient active power voltage exponent",
+    },
+    FieldMeta {
+        .model = "exp_recovery_load",
+        .field = "beta_s",
+        .unit = "-",
+        .description = "steady-state reactive power voltage exponent",
+    },
+    FieldMeta {
+        .model = "exp_recovery_load",
+        .field = "beta_t",
+        .unit = "-",
+        .description = "transient reactive power voltage exponent",
+    },
+    FieldMeta {
+        .model = "exp_recovery_load",
+        .field = "vlow",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "constant impedance below it (default 0.7)",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "line",
+        .reference = "line",
+        .description = "uid of the branch whose tap (at bus_a) it moves",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "bus",
+        .reference = "bus",
+        .description = "controlled bus (default: the line's bus_b)",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "v_set",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "voltage setpoint of the controlled bus",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "deadband",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "half width of the band around v_set",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "tap_min",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "lowest tap ratio",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "tap_max",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "highest tap ratio",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "tap_step",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "ratio change per tap step",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "delay_first",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "delay of the first step after |V| leaves the band",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "delay_next",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "delay between the next steps (default delay_first)",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "direction",
+        .description = "+1: a higher tap raises the controlled voltage, -1: "
+                       "lowers it (default from the controlled end)",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "timer",
+        .choices = "reset|integrate",
+        .description = "reset (V6 / RAMSES, default): the first delay "
+                       "restarts on re-entry; integrate (OpenIPSL ULTC): "
+                       "time outside the band accumulates",
+    },
+    FieldMeta {
+        .model = "ltc",
+        .field = "v_block",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "no tap step while |V| is below it (0: never)",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "controlled_bus",
+        .reference = "bus",
+        .description = "bus whose |V| it controls (default: bus)",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "b_step",
+        .unit = "MVAr",
+        .description = "reactive power per step at 1 p.u.: > 0 capacitor "
+                       "(MSC), < 0 reactor (MSR)",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "steps",
+        .minimum = 1.0,
+        .description = "steps of the bank",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "steps_on",
+        .minimum = 0.0,
+        .description = "steps in service at the load flow (part of the "
+                       "bus b_shunt of the network case; default 0)",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "v_low",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "below it one step more capacitive",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "v_high",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "above it one step more inductive",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "delay_first",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "delay of the first switching",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "delay_next",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "delay between switchings (default delay_first)",
+    },
+    FieldMeta {
+        .model = "switched_shunt",
+        .field = "timer",
+        .choices = "reset|integrate",
+        .description = "reset (default) | integrate, as the LTC",
+    },
+    // ---- excitation limiters (IEEE 421.5-2016) -----------------------------
+    FieldMeta {
+        .model = "oel2c",
+        .field = "position",
+        .minimum = 1.0,
+        .description =
+            "1 (default): summing point; 2: take-over gate of the exciter",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "position",
+        .minimum = 1.0,
+        .description =
+            "1 (default): summing point; 2: take-over gate of the exciter",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "position",
+        .minimum = 1.0,
+        .description =
+            "1 (default): summing point; 2: take-over gate of the exciter",
+    },
+    FieldMeta {
+        .model = "scl1c",
+        .field = "position",
+        .minimum = 1.0,
+        .description = "1 (only): summing point",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "kscale",
+        .unit = "-",
+        .description = "input scaling KSCALE of IFD",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "troel",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "input filter TROEL",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "kact",
+        .unit = "-",
+        .description = "actual-value scaling KACT",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "itfpu",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "reference current ITFPU of the inverse-time curve",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "iinst",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "instantaneous field current limit IINST",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "ilim",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "thermal field current limit ILIM",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "ireset",
+        .unit = "p.u.",
+        .description = "reset reference IRESET (not modelled: 0 only)",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "c1",
+        .unit = "-",
+        .description = "ramp exponent C1",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "k1",
+        .unit = "p.u./s",
+        .description = "ramp gain K1 (SW1 = 1)",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "c2",
+        .unit = "-",
+        .description = "heating exponent C2",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "k2",
+        .unit = "s/s",
+        .description = "heating gain K2",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "vinvmax",
+        .unit = "s/s",
+        .description = "maximum inverse-time rate VINVMAX",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "vinvmin",
+        .unit = "s/s",
+        .description = "minimum inverse-time rate VINVMIN",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "fixedru",
+        .unit = "s/s",
+        .description = "fixed timer rate at IS <= 1 FIXEDRU",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "fixedrd",
+        .unit = "s/s",
+        .description = "fixed timer rate at IS > 1 FIXEDRD",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "tfcl",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "timer level releasing the ramp TFCL",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "tmax",
+        .unit = "s",
+        .description = "timer maximum TMAX",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "tmin",
+        .unit = "s",
+        .description = "timer minimum TMIN",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "kfb",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "timer feedback KFB",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "krd",
+        .unit = "p.u./s",
+        .description = "fixed ramp-down rate KRD (< 0)",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "kru",
+        .unit = "p.u./s",
+        .description = "fixed ramp-up rate KRU (> 0)",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "kzru",
+        .unit = "-",
+        .description = "ramp-up release threshold as a share of TFCL",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "sw1",
+        .minimum = 0.0,
+        .description = "1: ramp rate K1 (IS^C1 - 1); 0 (default): KRD / KRU",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "taoel",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "reference filter TAOEL",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "kpoel",
+        .unit = "p.u.",
+        .description = "PID proportional gain",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "kioel",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "PID integral gain",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "kdoel",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "PID derivative gain",
+    },
+    FieldMeta {
+        .model = "oel2c",
+        .field = "tdoel",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "PID derivative time constant",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "kuc",
+        .unit = "-",
+        .description = "centre setting KUC",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "kur",
+        .unit = "-",
+        .description = "radius setting KUR",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "vucmax",
+        .unit = "p.u.",
+        .description = "maximum centre VUCMAX",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "vurmax",
+        .unit = "p.u.",
+        .description = "maximum radius VURMAX",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "kuf",
+        .unit = "-",
+        .description = "stabilizer gain KUF (not modelled: 0 only)",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "kul",
+        .unit = "p.u.",
+        .description = "PI proportional gain KUL",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "kui",
+        .unit = "1/s",
+        .minimum = 0.0,
+        .description = "PI integral gain KUI",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "vuimax",
+        .unit = "p.u.",
+        .description = "maximum output VUIMAX",
+    },
+    FieldMeta {
+        .model = "uel1",
+        .field = "vuimin",
+        .unit = "p.u.",
+        .description = "minimum output VUIMIN",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "p1",
+        .unit = "p.u.",
+        .description = "F(P) table: active power of point 1 (machine base)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "q1",
+        .unit = "p.u.",
+        .description =
+            "F(P) table: reactive power of point 1 (< 0 under-excited)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "p2",
+        .unit = "p.u.",
+        .description = "F(P) table: active power of point 2 (machine base)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "q2",
+        .unit = "p.u.",
+        .description =
+            "F(P) table: reactive power of point 2 (< 0 under-excited)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "p3",
+        .unit = "p.u.",
+        .description = "F(P) table: active power of point 3 (machine base)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "q3",
+        .unit = "p.u.",
+        .description =
+            "F(P) table: reactive power of point 3 (< 0 under-excited)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "p4",
+        .unit = "p.u.",
+        .description = "F(P) table: active power of point 4 (machine base)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "q4",
+        .unit = "p.u.",
+        .description =
+            "F(P) table: reactive power of point 4 (< 0 under-excited)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "p5",
+        .unit = "p.u.",
+        .description = "F(P) table: active power of point 5 (machine base)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "q5",
+        .unit = "p.u.",
+        .description =
+            "F(P) table: reactive power of point 5 (< 0 under-excited)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "p6",
+        .unit = "p.u.",
+        .description = "F(P) table: active power of point 6 (machine base)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "q6",
+        .unit = "p.u.",
+        .description =
+            "F(P) table: reactive power of point 6 (< 0 under-excited)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "p7",
+        .unit = "p.u.",
+        .description = "F(P) table: active power of point 7 (machine base)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "q7",
+        .unit = "p.u.",
+        .description =
+            "F(P) table: reactive power of point 7 (< 0 under-excited)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "tuv",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "voltage filter TUV",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "vbias",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "voltage bias VBIAS",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "k1",
+        .unit = "-",
+        .description = "voltage exponent of P",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "k2",
+        .unit = "-",
+        .description = "voltage exponent of QREF",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "kuf",
+        .unit = "-",
+        .description = "stabilizer gain KUF (not modelled: 0 only)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "kfb",
+        .unit = "-",
+        .description = "ST7C feedback KFB (not modelled: 0 only)",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "sw1",
+        .minimum = 0.0,
+        .description = "1: fixed gain KFIX; 0 (default): adjustable gain",
+    },
+    FieldMeta {
+        .model = "uel2c",
+        .field = "xq",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "machine Xq of the adjustable gain",
+    },
+    FieldMeta {
+        .model = "scl1c",
+        .field = "isclim",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "terminal current pick-up ISCLIM",
+    },
+    FieldMeta {
+        .model = "scl1c",
+        .field = "k",
+        .unit = "-",
+        .minimum = 0.0,
+        .description = "timing exponent K",
+    },
+    FieldMeta {
+        .model = "scl1c",
+        .field = "iqmin",
+        .unit = "p.u.",
+        .description = "reactive current dead band IQMIN",
+    },
+    FieldMeta {
+        .model = "scl1c",
+        .field = "vscldb",
+        .unit = "p.u.",
+        .minimum = 0.0,
+        .description = "reactive power dead band VSCLDB",
+    },
+    FieldMeta {
+        .model = "scl1c",
+        .field = "sw1",
+        .minimum = 0.0,
+        .description = "1: reactive current error; 0 (default): Q selector",
+    },
+    FieldMeta {
+        .model = "scl1c",
+        .field = "sw2",
+        .minimum = 0.0,
+        .description = "1: inverse time; 0 (default): fixed time TDSCL",
+    },
+    FieldMeta {
+        .model = "scl1c",
+        .field = "tdscl",
+        .unit = "s",
+        .minimum = 0.0,
+        .description = "fixed pick-up delay TDSCL",
+    },
 };
 
 /// Role of each known array that is not a dynamic model (those come from
@@ -3892,6 +6847,12 @@ constexpr std::array schema_model_meta {
         .description = "generator over/under-speed, pole slip and Efd trips",
     },
     ModelMeta {
+        .name = "ibr_protection",
+        .role = "protection",
+        .description = "IBR ride-through: V / f curves, RoCoF and phase "
+                       "jump trips of an inverter-based resource",
+    },
+    ModelMeta {
         .name = "edac",
         .role = "protection",
         .description = "EDAC table row: under-frequency load shedding stage",
@@ -3901,6 +6862,61 @@ constexpr std::array schema_model_meta {
         .role = "protection",
         .description =
             "EDAG/ERAG: automatic generation disconnection or reduction",
+    },
+    ModelMeta {
+        .name = "distance_relay",
+        .role = "protection",
+        .description = "distance relay zone (21): mho or quadrilateral on "
+                       "the apparent impedance at a line end",
+    },
+    ModelMeta {
+        .name = "power_swing",
+        .role = "protection",
+        .description = "power-swing blocking (68) and out-of-step tripping "
+                       "(78) between two concentric characteristics "
+                       "(blinders, rectangles or mho circles)",
+    },
+    ModelMeta {
+        .name = "teleprotection",
+        .role = "protection",
+        .description = "teleprotection (POTT, zone acceleration) between "
+                       "the two ends of a line",
+    },
+    ModelMeta {
+        .name = "special_protection",
+        .role = "protection",
+        .description = "special protection scheme / multi-area protection: "
+                       "OR of AND-groups, arming, communication delay",
+    },
+    ModelMeta {
+        .name = "scheme_condition",
+        .role = "protection",
+        .description = "condition of a special protection scheme (f, RoCoF, "
+                       "|V|, line flow or state, bus angle difference)",
+    },
+    ModelMeta {
+        .name = "scheme_action",
+        .role = "protection",
+        .description = "action of a special protection scheme (EDAG, ERAG, "
+                       "EDAC, line opening, reclose blocking)",
+    },
+    ModelMeta {
+        .name = "ltc",
+        .role = "discrete_control",
+        .description = "on-load tap changer of a branch: deadband, first "
+                       "and next delays, tap limits (long-term voltage)",
+    },
+    ModelMeta {
+        .name = "switched_shunt",
+        .role = "discrete_control",
+        .description = "mechanically switched capacitor / reactor bank "
+                       "(MSC / MSR) with voltage band and delays",
+    },
+    ModelMeta {
+        .name = "playback",
+        .role = "source",
+        .description = "boundary source playing a recorded voltage "
+                       "(PMU / disturbance recorder) into the plant",
     },
     ModelMeta {
         .name = "event",

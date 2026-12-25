@@ -94,3 +94,10 @@ Differences, documented and not reproduced:
 - **P PI**: OpenIPSL's is integrator + Pmin/Pmax output limiter (with
   windup), gtopt's is non-windup (`pi_vl`).  Pmax/Pmin = ±999 never bind
   here.
+
+## Licence of the data
+
+The data derived from OpenIPSL (<https://github.com/OpenIPSL/OpenIPSL>),
+BSD-3-Clause, Copyright (c) 2016-2026 Luigi Vanfretti, ALSETLab
+(formerly SmarTS Lab) and contributors, stay under that licence:
+[`LICENSE-OpenIPSL`](LICENSE-OpenIPSL).

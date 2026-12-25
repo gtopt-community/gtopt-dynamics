@@ -1,0 +1,727 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "scl1c",
+      "reference": "IEEE 421.5-2016 SCL1C; Dynawo Scl1c (RTE, MPL-2.0)",
+      "inputs": [
+        {
+          "id": "ir",
+          "label": "Re It",
+          "unit": "p.u.",
+          "endpoint": "machine.it_re"
+        },
+        {
+          "id": "ii",
+          "label": "Im It",
+          "unit": "p.u.",
+          "endpoint": "machine.it_im"
+        },
+        {
+          "id": "vt",
+          "label": "|Vt|",
+          "unit": "p.u.",
+          "endpoint": "machine.vt"
+        },
+        {
+          "id": "qe",
+          "label": "Q",
+          "unit": "p.u.",
+          "endpoint": "machine.qe"
+        },
+        {
+          "id": "zero",
+          "label": "0",
+          "unit": "p.u.",
+          "endpoint": "const"
+        },
+        {
+          "id": "isclim_c",
+          "label": "ISCLIM",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "isclim"
+        },
+        {
+          "id": "iqmin_c",
+          "label": "IQMIN",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "iqmin"
+        },
+        {
+          "id": "tdscl_c",
+          "label": "TDSCL",
+          "unit": "s",
+          "endpoint": "const",
+          "param": "tdscl"
+        },
+        {
+          "id": "sw1_c",
+          "label": "SW1",
+          "endpoint": "const",
+          "param": "sw1"
+        },
+        {
+          "id": "sw2_c",
+          "label": "SW2",
+          "endpoint": "const",
+          "param": "sw2"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vscl",
+          "label": "VSCL",
+          "unit": "p.u.",
+          "endpoint": "slot.exciter.vscl"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "ir2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "ii2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "it2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "it",
+          "kernel": "sqrt",
+          "params": {},
+          "label": "|·|"
+        },
+        {
+          "id": "itf",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tit"
+          },
+          "state": "itf"
+        },
+        {
+          "id": "ipk",
+          "kernel": "power",
+          "params": {
+            "n": "k"
+          }
+        },
+        {
+          "id": "ierr",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "itinv",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tinv"
+          },
+          "state": "itinv"
+        },
+        {
+          "id": "iinv",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "iq",
+          "kernel": "divide",
+          "params": {}
+        },
+        {
+          "id": "iqf",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tqscl"
+          },
+          "state": "iqf"
+        },
+        {
+          "id": "iqk",
+          "kernel": "power",
+          "params": {
+            "n": "k"
+          }
+        },
+        {
+          "id": "a_o",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "a_u",
+          "kernel": "sum",
+          "params": {},
+          "signs": "--"
+        },
+        {
+          "id": "m_o",
+          "kernel": "min_gate",
+          "params": {}
+        },
+        {
+          "id": "m_u",
+          "kernel": "min_gate",
+          "params": {}
+        },
+        {
+          "id": "timer",
+          "kernel": "timer",
+          "params": {
+            "thr": 0,
+            "t_reset": 0.001
+          },
+          "state": "tpu"
+        },
+        {
+          "id": "t_d",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "act",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "nq",
+          "kernel": "gain",
+          "params": {
+            "k": -1
+          }
+        },
+        {
+          "id": "q_o",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "vscldb"
+          }
+        },
+        {
+          "id": "q_u",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "vscldb"
+          }
+        },
+        {
+          "id": "s_o",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0
+          }
+        },
+        {
+          "id": "s_u",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0
+          }
+        },
+        {
+          "id": "in_o",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "in_u",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "pi_o",
+          "kernel": "pi",
+          "params": {
+            "kp": "kpoex",
+            "ki": "kioex"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vsclmin",
+          "lim_max": "vsclmax",
+          "state": "pio",
+          "init_state": "=if(sw1,if(kioex>0,vsclmin,0),0)"
+        },
+        {
+          "id": "pi_u",
+          "kernel": "pi",
+          "params": {
+            "kp": "kpuex",
+            "ki": "kiuex"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vsclmin",
+          "lim_max": "vsclmax",
+          "state": "piu",
+          "init_state": "=if(sw1,if(kiuex>0,vsclmin,0),0)"
+        },
+        {
+          "id": "l_o",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": 0,
+          "lim_max": 999,
+          "state": "vscloel"
+        },
+        {
+          "id": "l_u",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": 0,
+          "lim_max": 999,
+          "state": "vscluel"
+        },
+        {
+          "id": "out",
+          "kernel": "sum",
+          "params": {},
+          "state": "vscl",
+          "signs": "+-"
+        }
+      ],
+      "edges": [
+        {
+          "from": "ir",
+          "to": "ir2.in"
+        },
+        {
+          "from": "ir",
+          "to": "ir2.in2"
+        },
+        {
+          "from": "ii",
+          "to": "ii2.in"
+        },
+        {
+          "from": "ii",
+          "to": "ii2.in2"
+        },
+        {
+          "from": "ir2.out",
+          "to": "it2.in"
+        },
+        {
+          "from": "ii2.out",
+          "to": "it2.in2"
+        },
+        {
+          "from": "it2.out",
+          "to": "it.in"
+        },
+        {
+          "from": "it.out",
+          "to": "itf.in"
+        },
+        {
+          "from": "itf.out",
+          "to": "ipk.in"
+        },
+        {
+          "from": "ipk.out",
+          "to": "ierr.in"
+        },
+        {
+          "from": "isclim_c",
+          "to": "ierr.in2"
+        },
+        {
+          "from": "it.out",
+          "to": "itinv.in"
+        },
+        {
+          "from": "itinv.out",
+          "to": "iinv.in"
+        },
+        {
+          "from": "isclim_c",
+          "to": "iinv.in2"
+        },
+        {
+          "from": "qe",
+          "to": "iq.in"
+        },
+        {
+          "from": "vt",
+          "to": "iq.in2"
+        },
+        {
+          "from": "iq.out",
+          "to": "iqf.in"
+        },
+        {
+          "from": "iqf.out",
+          "to": "iqk.in"
+        },
+        {
+          "from": "iqk.out",
+          "to": "a_o.in"
+        },
+        {
+          "from": "iqmin_c",
+          "to": "a_o.in2"
+        },
+        {
+          "from": "iqmin_c",
+          "to": "a_u.in"
+        },
+        {
+          "from": "iqk.out",
+          "to": "a_u.in2"
+        },
+        {
+          "from": "a_o.out",
+          "to": "m_o.in"
+        },
+        {
+          "from": "ierr.out",
+          "to": "m_o.in2"
+        },
+        {
+          "from": "ierr.out",
+          "to": "m_u.in"
+        },
+        {
+          "from": "a_u.out",
+          "to": "m_u.in2"
+        },
+        {
+          "from": "ierr.out",
+          "to": "timer.in"
+        },
+        {
+          "from": "timer.out",
+          "to": "t_d.in"
+        },
+        {
+          "from": "tdscl_c",
+          "to": "t_d.in2"
+        },
+        {
+          "from": "iinv.out",
+          "to": "act.in"
+        },
+        {
+          "from": "t_d.out",
+          "to": "act.in2"
+        },
+        {
+          "from": "sw2_c",
+          "to": "act.in3"
+        },
+        {
+          "from": "qe",
+          "to": "nq.in"
+        },
+        {
+          "from": "ierr.out",
+          "to": "q_o.in"
+        },
+        {
+          "from": "zero",
+          "to": "q_o.in2"
+        },
+        {
+          "from": "qe",
+          "to": "q_o.in3"
+        },
+        {
+          "from": "ierr.out",
+          "to": "q_u.in"
+        },
+        {
+          "from": "zero",
+          "to": "q_u.in2"
+        },
+        {
+          "from": "nq.out",
+          "to": "q_u.in3"
+        },
+        {
+          "from": "q_o.out",
+          "to": "s_o.in"
+        },
+        {
+          "from": "zero",
+          "to": "s_o.in2"
+        },
+        {
+          "from": "act.out",
+          "to": "s_o.in3"
+        },
+        {
+          "from": "q_u.out",
+          "to": "s_u.in"
+        },
+        {
+          "from": "zero",
+          "to": "s_u.in2"
+        },
+        {
+          "from": "act.out",
+          "to": "s_u.in3"
+        },
+        {
+          "from": "m_o.out",
+          "to": "in_o.in"
+        },
+        {
+          "from": "s_o.out",
+          "to": "in_o.in2"
+        },
+        {
+          "from": "sw1_c",
+          "to": "in_o.in3"
+        },
+        {
+          "from": "m_u.out",
+          "to": "in_u.in"
+        },
+        {
+          "from": "s_u.out",
+          "to": "in_u.in2"
+        },
+        {
+          "from": "sw1_c",
+          "to": "in_u.in3"
+        },
+        {
+          "from": "in_o.out",
+          "to": "pi_o.in"
+        },
+        {
+          "from": "in_u.out",
+          "to": "pi_u.in"
+        },
+        {
+          "from": "pi_o.out",
+          "to": "l_o.in"
+        },
+        {
+          "from": "pi_u.out",
+          "to": "l_u.in"
+        },
+        {
+          "from": "l_u.out",
+          "to": "out.in"
+        },
+        {
+          "from": "l_o.out",
+          "to": "out.in2"
+        },
+        {
+          "from": "out.out",
+          "to": "vscl"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "IEEE 421.5-2016 SCL1C stator current limiter",
+        "references": [
+          {
+            "title": "IEEE 421.5-2016 SCL1C; Dynawo Scl1c (RTE, MPL-2.0)"
+          },
+          {
+            "title": "IEEE Std 421.5-2016",
+            "url": "https://standards.ieee.org/ieee/421.5/6713/"
+          },
+          {
+            "title": "Dynawo (RTE, MPL-2.0)",
+            "url": "https://github.com/dynawo/dynawo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "no external reference yet"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "ir2",
+            "x": 110.0,
+            "y": 966.0
+          },
+          {
+            "id": "ii2",
+            "x": 110.0,
+            "y": 896.0
+          },
+          {
+            "id": "it2",
+            "x": 220.0,
+            "y": 922.0
+          },
+          {
+            "id": "it",
+            "x": 306.0,
+            "y": 916.0
+          },
+          {
+            "id": "itf",
+            "x": 396.0,
+            "y": 948.0
+          },
+          {
+            "id": "ipk",
+            "x": 494.0,
+            "y": 914.0
+          },
+          {
+            "id": "ierr",
+            "x": 592.0,
+            "y": 400.0
+          },
+          {
+            "id": "itinv",
+            "x": 394.0,
+            "y": 880.0
+          },
+          {
+            "id": "iinv",
+            "x": 506.0,
+            "y": 620.0
+          },
+          {
+            "id": "iq",
+            "x": 110.0,
+            "y": 120.0
+          },
+          {
+            "id": "iqf",
+            "x": 198.0,
+            "y": 120.0
+          },
+          {
+            "id": "iqk",
+            "x": 306.0,
+            "y": 120.0
+          },
+          {
+            "id": "a_o",
+            "x": 412.0,
+            "y": 70.0
+          },
+          {
+            "id": "a_u",
+            "x": 412.0,
+            "y": 124.0
+          },
+          {
+            "id": "m_o",
+            "x": 682.0,
+            "y": 178.0
+          },
+          {
+            "id": "m_u",
+            "x": 682.0,
+            "y": 248.0
+          },
+          {
+            "id": "timer",
+            "x": 682.0,
+            "y": 556.0
+          },
+          {
+            "id": "t_d",
+            "x": 790.0,
+            "y": 568.0
+          },
+          {
+            "id": "act",
+            "x": 852.0,
+            "y": 560.0
+          },
+          {
+            "id": "nq",
+            "x": 582.0,
+            "y": 176.0
+          },
+          {
+            "id": "q_o",
+            "x": 662.0,
+            "y": 384.0
+          },
+          {
+            "id": "q_u",
+            "x": 662.0,
+            "y": 316.0
+          },
+          {
+            "id": "s_o",
+            "x": 960.0,
+            "y": 436.0
+          },
+          {
+            "id": "s_u",
+            "x": 960.0,
+            "y": 504.0
+          },
+          {
+            "id": "in_o",
+            "x": 1054.0,
+            "y": 436.0
+          },
+          {
+            "id": "in_u",
+            "x": 1054.0,
+            "y": 504.0
+          },
+          {
+            "id": "pi_o",
+            "x": 1162.0,
+            "y": 436.0
+          },
+          {
+            "id": "pi_u",
+            "x": 1162.0,
+            "y": 504.0
+          },
+          {
+            "id": "l_o",
+            "x": 1310.0,
+            "y": 436.0
+          },
+          {
+            "id": "l_u",
+            "x": 1310.0,
+            "y": 504.0
+          },
+          {
+            "id": "out",
+            "x": 1398.0,
+            "y": 478.0
+          }
+        ],
+        "canvas": {
+          "w": 1518.0,
+          "h": 1050.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

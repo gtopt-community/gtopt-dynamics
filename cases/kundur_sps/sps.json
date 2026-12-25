@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "special_protection_array": [
+    {
+      "uid": 1,
+      "name": "sps_tie",
+      "arm_mode": "initial",
+      "delay": 0.0,
+      "channel_time": 0.05,
+      "breaker_time": 0.05,
+      "one_shot": true
+    }
+  ],
+  "scheme_condition_array": [
+    {
+      "uid": 1,
+      "name": "L7-8-1 abierta",
+      "scheme": 1,
+      "group": 1,
+      "kind": "line_open",
+      "line": 3
+    },
+    {
+      "uid": 2,
+      "name": "|P| L7-8-2 > 250 MW",
+      "scheme": 1,
+      "group": 1,
+      "kind": "line_flow",
+      "line": 4,
+      "value": 250.0
+    },
+    {
+      "uid": 3,
+      "name": "L7-8-2 abierta",
+      "scheme": 1,
+      "group": 2,
+      "kind": "line_open",
+      "line": 4
+    },
+    {
+      "uid": 4,
+      "name": "|P| L7-8-1 > 250 MW",
+      "scheme": 1,
+      "group": 2,
+      "kind": "line_flow",
+      "line": 3,
+      "value": 250.0
+    },
+    {
+      "uid": 5,
+      "name": "armado: |P| L7-8-2 > 50 MW",
+      "scheme": 1,
+      "role": "arm",
+      "kind": "line_flow",
+      "line": 4,
+      "value": 50.0
+    }
+  ],
+  "scheme_action_array": [
+    {
+      "uid": 1,
+      "name": "EDAG G1",
+      "scheme": 1,
+      "kind": "trip_generator",
+      "elements": [
+        1
+      ]
+    },
+    {
+      "uid": 2,
+      "name": "EDAC 10 % L2",
+      "scheme": 1,
+      "kind": "shed_load",
+      "elements": [
+        2
+      ],
+      "fraction": 0.1,
+      "delay": 0.1
+    },
+    {
+      "uid": 3,
+      "name": "bloqueo de reconexión L7-8-1",
+      "scheme": 1,
+      "kind": "block_reclose",
+      "elements": [
+        3
+      ]
+    }
+  ]
+}

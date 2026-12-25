@@ -4,6 +4,7 @@
 # pylint: disable=missing-function-docstring,redefined-outer-name
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 from typing import Any
@@ -66,6 +67,20 @@ def test_engine_registry_matches_committed(
     ), "schema/registry.json is stale: gtopt_dyn --dump-schema > it"
 
 
+def test_gui_fixtures_match_registry(base_settings: Settings) -> None:
+    """The web tests' JSON Schema fixtures are the committed registry's."""
+    tool = base_settings.repo_root / "tools" / "gen_gui_schema_fixtures.py"
+    spec = importlib.util.spec_from_file_location("gen_gui_schema_fixtures", tool)
+    assert spec is not None and spec.loader is not None
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    fixtures = base_settings.repo_root / "gui/web/src/schema/__fixtures__"
+    assert not gen.stale(fixtures, base_settings.schema_file), (
+        "gui/web/src/schema/__fixtures__ is stale: "
+        "python tools/gen_gui_schema_fixtures.py"
+    )
+
+
 def test_load_registry_falls_back(tmp_path: Path, base_settings: Settings) -> None:
     bad = tmp_path / "not_an_engine"
     bad.write_text("#!/bin/sh\necho garbage\n")
@@ -90,7 +105,13 @@ def test_json_schema_shape(registry: SchemaRegistry) -> None:
     assert gencls["x-role"] == "machine"
     assert gencls["properties"]["mbase"]["x-unit"] == "MVA"
     assert "mbase" not in gencls["required"]
-    assert gencls["properties"]["swing"]["enum"] == ["pss_e", "torque", "power"]
+    assert gencls["properties"]["swing"]["enum"] == [
+        "pss_e",
+        "torque",
+        "power",
+        "torque_terminal",
+        "power_terminal",
+    ]
     assert js["properties"]["gencls_array"]["type"] == "array"
     assert js["properties"]["options"] == {"$ref": "#/$defs/options"}
     ev = js["$defs"]["event"]["properties"]
@@ -218,6 +239,12 @@ def test_block_graphs_pass_through(registry: SchemaRegistry) -> None:
     dyn = next(d for d in registry.documents if d.name == "dynamic")
     schema = json_schema(dyn)
     sexs = schema["$defs"]["sexs"]["x-blocks"]
-    assert {b["type"] for b in sexs["blocks"]} == {"sum", "lead_lag", "lag"}
+    assert {b["type"] for b in sexs["blocks"]} == {
+        "sum",
+        "lead_lag",
+        "lag",
+        "min",
+        "max",
+    }
     assert sexs["outputs"][0]["sink"] == "machine.efd"
     assert "x-blocks" not in schema["$defs"]["event"]

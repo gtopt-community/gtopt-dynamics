@@ -7,7 +7,7 @@
  *            see LICENSING.md
  *
  * The oracle prototype as a program (; the master-slave
- * loop's subprocess phase, issue #1054 comment): reads one request JSON
+ * loop's subprocess phase): reads one request JSON
  * (system state + models.json reference + contingency + horizon), runs
  * the RMS evaluation and writes the verdict JSON — stable with one
  * signed margin per criterion — to --out or stdout.  Exit code 0 means
@@ -29,6 +29,7 @@
 #include <gtopt/json/json_parse_policy.hpp>
 #include <gtopt/compressed_text_file.hpp>
 #include <gtopt_stability/oracle.hpp>
+#include <gtopt_stability/trajectory_output.hpp>
 
 namespace
 {
@@ -41,7 +42,8 @@ void oracle_usage()
       "                 models_file resolves against its directory\n"
       "  --out FILE     verdict JSON (default: stdout)\n"
       "  --trajectory FILE\n"
-      "                 also write the run's trajectory (CSV); implies\n"
+      "                 also write the run's trajectory (.csv or .parquet;\n"
+      "                 other names: the build's default); implies\n"
       "                 record_trajectories\n"
       "  --solver NAME  bdf | trap | cheb (default bdf, as the request)\n"
       "  --t-end S      horizon override [s] (default: the request)\n"
@@ -151,6 +153,11 @@ int oracle_main(int argc, char** argv)
   if (!traj_path.empty()) {
     request->record_trajectories = true;
   }
+  const auto traj_format = resolve_trajectory_format(traj_path, {});
+  if (!traj_format) {
+    std::println(stderr, "trajectory: {}", traj_format.error());
+    return 2;
+  }
   auto verdict = oracle_evaluate(*request);
   if (!verdict) {
     std::println(stderr,
@@ -161,7 +168,10 @@ int oracle_main(int argc, char** argv)
   }
   const std::string json = oracle_verdict_to_json(*verdict);
   if (!traj_path.empty() && verdict->trajectories) {
-    if (auto r = verdict->trajectories->write_csv(traj_path); !r) {
+    if (auto r =
+            write_trajectory(*verdict->trajectories, traj_path, *traj_format);
+        !r)
+    {
       std::println(stderr, "trajectory: {}", r.error());
       return 1;
     }

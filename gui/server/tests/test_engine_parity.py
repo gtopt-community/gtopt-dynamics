@@ -131,8 +131,22 @@ def test_merge_verdict_equals_engine_verdict(
 def test_every_case_engine_accepts(
     settings: Settings, registry: SchemaRegistry, checker: EngineInputChecker
 ) -> None:
-    """Every shipped case (merged) passes both, the multi-file one included."""
+    """Every shipped case (merged) passes both, the multi-file one included.
+
+    A side-car without any machine model is an overlay (the governor files of
+    ``stepss_nordic``, given to the engine after their case's side-car
+    as a repeated ``--dyn``): opened alone, the engine refuses it, naming
+    the generators without a model.
+    """
+    machines = {
+        m.key
+        for d in registry.documents
+        if d.name == "dynamic"
+        for m in d.models
+        if m.role == "machine"
+    }
     store = WorkspaceStore(settings.workdir, settings.libraries, settings.roots)
+    overlays = 0
     for case in sorted(p for p in settings.cases_root.iterdir() if p.is_dir()):
         for dyn in sorted(case.glob("*.dyn.json")):
             meta = store.open_case(case, None, dyn.name)
@@ -140,8 +154,20 @@ def test_every_case_engine_accepts(
             assert not m.issues, (case.name, dyn.name)
             assert not validate(registry, m.network, m.dynamic), (case.name, dyn.name)
             report = checker.check(m.raw_network, m.raw_dynamic)
-            errors = [i.message for i in report.issues if i.severity == "error"]
-            assert not errors, (case.name, dyn.name, errors)
+            errors = [i for i in report.issues if i.severity == "error"]
+            # the merged side-car: a multi-file case's machines come from
+            # its library files
+            if not machines & set(m.raw_dynamic):
+                overlays += 1
+                assert errors, (case.name, dyn.name)
+                assert all(i.rule == "ref.machine_model" for i in errors), (
+                    case.name,
+                    dyn.name,
+                    [i.message for i in errors],
+                )
+                continue
+            assert not errors, (case.name, dyn.name, [i.message for i in errors])
+    assert overlays > 0
 
 
 def test_engine_finds_what_the_schema_misses(
@@ -186,7 +212,7 @@ def test_load_error_and_bad_report() -> None:
             "diagnostics": [
                 {
                     "severity": "error",
-                    # feat/review-refactor 94003a9: registry family
+                    # registry family
                     "family": "network",
                     "element_class": "bus_array",
                     "uid": "2",
@@ -218,8 +244,7 @@ def test_missing_engine_reports(tmp_path: Path) -> None:
 def _fingerprint_engine(settings: Settings, flag: str) -> Path:
     """The engine with ``flag`` and ``--fingerprint``, or skip.
 
-    ``STABGUI_ENGINE_BIN`` overrides the configured engine (e.g. a build of
-    feat/gtopt-case-loader, until it is merged).
+    ``STABGUI_ENGINE_BIN`` overrides the configured engine (e.g. another build).
     """
     env = os.environ.get("STABGUI_ENGINE_BIN")
     engine = Path(env) if env else settings.engine

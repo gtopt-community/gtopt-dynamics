@@ -224,7 +224,7 @@ controlling.  So:
 
 | Need | Choice | Notes |
 |---|---|---|
-| App | React 19 + TypeScript (strict) + Vite | anax stack |
+| App | React 19 + TypeScript (strict) + Vite | |
 | State | zustand 5 + zundo (undo) | grouped steps |
 | Node graphs (plant frame, focus views, controller diagrams) | @xyflow/react 13 (MIT) | memoised custom nodes; hundreds of nodes fine |
 | Layout | elkjs 0.12 (EPL-2.0) in a Web Worker, lazy-loaded | layered + ports |

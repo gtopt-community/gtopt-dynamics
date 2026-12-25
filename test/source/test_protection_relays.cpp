@@ -14,6 +14,8 @@
  * and reset instants are checked to 1e-6 s, the timer instants (linear in
  * t) to 1e-9 s.
  */
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 #include <memory>
@@ -72,7 +74,7 @@ public:
                 std::span<const double> /*z*/,
                 JacobianSink& jac) const override
   {
-    jac.add(eq_of(m_s_), m_s_, 1.0);
+    jac.add_unsymmetric(eq_of(m_s_), m_s_, 1.0);
   }
   [[nodiscard]] std::expected<void, std::string> initialize(
       std::span<double> z) override
@@ -122,6 +124,27 @@ struct Rig
             },
         .threshold = 0.8,
         .below = true,
+        .dropout = dropout,
+    });
+    return st;
+  }
+
+  /// A stage on s with any threshold / sense / dropout.
+  [[nodiscard]] RelayStage stage_at(double threshold,
+                                    bool below,
+                                    double dropout,
+                                    double delay) const
+  {
+    RelayStage st {.delay = delay};
+    st.conditions.push_back(Condition {
+        .measure =
+            Measure {
+                .kind = Measure::Kind::var_affine,
+                .var = signal->var(),
+                .label = "s",
+            },
+        .threshold = threshold,
+        .below = below,
         .dropout = dropout,
     });
     return st;
@@ -198,7 +221,35 @@ struct Rig
     }
     return -1.0;
   }
+
+  /// Every instant of `action` of `device`, in order.
+  [[nodiscard]] std::vector<double> times_of(std::string_view device,
+                                             std::string_view action) const
+  {
+    std::vector<double> out;
+    for (const auto& e : topo->events()) {
+      if (e.device == device && e.action == action) {
+        out.push_back(e.t);
+      }
+    }
+    return out;
+  }
 };
+
+/// Path of the hysteresis tests, in units of the band d: 2 (outside),
+/// −1 (picked up), 0.5 (back past the threshold but inside the band),
+/// −1, 2 (beyond the band); cosine blends over 0.2 s segments, 2 after.
+double rb_band_path(double t)
+{
+  constexpr std::array<double, 5> g {2.0, -1.0, 0.5, -1.0, 2.0};
+  if (!(t < 0.8)) {
+    return 2.0;
+  }
+  const auto k = static_cast<std::size_t>(std::max(0.0, t) / 0.2);
+  const double tau = (t - (0.2 * static_cast<double>(k))) / 0.2;
+  const double w = 0.5 * (1.0 - std::cos(std::numbers::pi * tau));
+  return g.at(k) + ((g.at(k + 1) - g.at(k)) * w);
+}
 
 }  // namespace
 
@@ -395,4 +446,117 @@ TEST_CASE("relay: a reset 0.33 ms after the pickup still fires")  // NOLINT
     CHECK(rig.time_of("notch", "trip") < 0.0);
     CHECK(rig.roots == 2);
   }
+}
+
+// Pickup / reset hysteresis of every threshold relay type, with its
+// default band (models/protection_dae.hpp: frequency 0.02 Hz, RoCoF
+// 0.10 Hz/s, voltage reset ratios 1.05 / 0.95).  The measure follows
+// rb_band_path: s = threshold + σ·d·g(t), σ = +1 for an "under" stage
+// (operates below), −1 for an "over" one, so g < 0 is the operate side
+// and g = 1 the dropout value.  With the band: one pickup (g crosses 0
+// down) and one reset (g crosses 1 up, at 0.6 + 0.2·τa); the excursion
+// to g = 0.5 (back past the threshold, inside the band) does not reset.
+// With dropout 0 (the behaviour before the band): reset at every
+// return across the threshold, two pickups and two resets.
+// τa = acos(−1/3)/π (blend weight 2/3), τb = acos(1/3)/π (weight 1/3).
+TEST_CASE("relay: reset band of each relay type")  // NOLINT
+{
+  struct Type
+  {
+    const char* name;
+    double threshold;
+    bool below;
+    double band;
+  };
+  const std::array types {
+      Type {
+          .name = "UF [Hz]",
+          .threshold = 59.3,
+          .below = true,
+          .band = k_relay_f_dropout_hz,
+      },
+      Type {
+          .name = "OF [Hz]",
+          .threshold = 61.5,
+          .below = false,
+          .band = k_relay_f_dropout_hz,
+      },
+      Type {
+          .name = "UV [p.u.]",
+          .threshold = 0.8,
+          .below = true,
+          .band = voltage_dropout(k_relay_uv_reset_ratio, 0.8),
+      },
+      Type {
+          .name = "OV [p.u.]",
+          .threshold = 1.1,
+          .below = false,
+          .band = voltage_dropout(k_relay_ov_reset_ratio, 1.1),
+      },
+      Type {
+          .name = "RoCoF falling [Hz/s]",
+          .threshold = -0.6,
+          .below = true,
+          .band = k_relay_rocof_dropout_hz_s,
+      },
+      Type {
+          .name = "RoCoF rising [Hz/s]",
+          .threshold = 0.6,
+          .below = false,
+          .band = k_relay_rocof_dropout_hz_s,
+      },
+  };
+
+  const double ta = std::acos(-1.0 / 3.0) / std::numbers::pi;
+  const double tb = std::acos(1.0 / 3.0) / std::numbers::pi;
+  for (const auto& ty : types) {
+    CAPTURE(ty.name);
+    REQUIRE(ty.band > 0.0);
+    const double sigma = ty.below ? 1.0 : -1.0;
+    const double th = ty.threshold;
+    const double d = ty.band;
+    Rig rig([th, sigma, d](double t)
+            { return th + (sigma * d * rb_band_path(t)); });
+    rig.add("band", rig.stage_at(th, ty.below, d, 5.0));
+    rig.add("zero", rig.stage_at(th, ty.below, 0.0, 5.0));
+    rig.run(1.0);
+
+    const auto bp = rig.times_of("band", "pickup");
+    const auto br = rig.times_of("band", "reset");
+    REQUIRE(bp.size() == 1);
+    REQUIRE(br.size() == 1);
+    CHECK(bp[0] == doctest::Approx(0.2 * ta).epsilon(1e-6));
+    CHECK(br[0] == doctest::Approx(0.6 + (0.2 * ta)).epsilon(1e-6));
+
+    const auto zp = rig.times_of("zero", "pickup");
+    const auto zr = rig.times_of("zero", "reset");
+    REQUIRE(zp.size() == 2);
+    REQUIRE(zr.size() == 2);
+    CHECK(zp[0] == doctest::Approx(0.2 * ta).epsilon(1e-6));
+    CHECK(zr[0] == doctest::Approx(0.2 + (0.2 * ta)).epsilon(1e-6));
+    CHECK(zp[1] == doctest::Approx(0.4 + (0.2 * tb)).epsilon(1e-6));
+    CHECK(zr[1] == doctest::Approx(0.6 + (0.2 * tb)).epsilon(1e-6));
+    // nothing trips (5 s delay)
+    CHECK(rig.time_of("band", "trip") < 0.0);
+    CHECK(rig.time_of("zero", "trip") < 0.0);
+  }
+}
+
+// The band holds a definite-time timer: picked up at 0.2·τa, the stage
+// trips after its 0.5 s delay although the measure went back past the
+// threshold (g = 0.5) on the way; with dropout 0 the same excursion
+// resets the timer and the 0.5 s never run out.
+TEST_CASE("relay: the band keeps a definite-time timer running")  // NOLINT
+{
+  const double th = 59.3;
+  const double d = k_relay_f_dropout_hz;
+  Rig rig([th, d](double t) { return th + (d * rb_band_path(t)); });
+  rig.add("band", rig.stage_at(th, /*below=*/true, d, 0.5));
+  rig.add("zero", rig.stage_at(th, /*below=*/true, 0.0, 0.5));
+  rig.run(1.0);
+  const double ta = std::acos(-1.0 / 3.0) / std::numbers::pi;
+  const double t_pu = rig.time_of("band", "pickup");
+  CHECK(t_pu == doctest::Approx(0.2 * ta).epsilon(1e-6));
+  CHECK(std::abs(rig.time_of("band", "trip") - (t_pu + 0.5)) < 1e-9);
+  CHECK(rig.time_of("zero", "trip") < 0.0);
 }

@@ -654,9 +654,7 @@ def create_app(
     registry = registry or load_registry(settings.engine, settings.schema_file)
     state = State(settings, registry)
     state.settings_token = token
-    app = FastAPI(
-        title="gtopt-dynamics GUI", version=__version__, docs_url="/api/docs"
-    )
+    app = FastAPI(title="gtopt-dynamics GUI", version=__version__, docs_url="/api/docs")
     app.state.gui = state
     app.include_router(build_router(state))
     app.add_middleware(

@@ -75,7 +75,7 @@ def need_case(settings: Settings, name: str) -> Path:
     """``cases/<name>``, or skip (an engine branch's case not merged here)."""
     path = settings.cases_root / name
     if not path.is_dir():
-        pytest.skip(f"cases/{name} is not in this tree (engine branch)")
+        pytest.skip(f"cases/{name} is not in this tree")
     return path
 
 

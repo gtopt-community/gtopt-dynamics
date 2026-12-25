@@ -109,7 +109,7 @@ TEST_CASE("Schema registry mirrors the daw contracts")  // NOLINT
     const auto* swing = find_field(*gencls, "swing");
     REQUIRE(swing != nullptr);
     CHECK(swing->type == "string");
-    CHECK(swing->choices.value_or(gtopt::Array<gtopt::Name> {}).size() == 3);
+    CHECK(swing->choices.value_or(gtopt::Array<gtopt::Name> {}).size() == 5);
 
     const auto* line = find_model(reg, "network", "line");
     REQUIRE(line != nullptr);
@@ -211,7 +211,13 @@ TEST_CASE(
             || m.name == "esst4b" || m.name == "pss2a" || m.name == "ggov1"
             || m.name == "esac7b" || m.name == "pidgov" || m.name == "ieeeg1"
             || m.name == "tgov5" || m.name == "reeca" || m.name == "reecb"
-            || m.name == "repca";
+            || m.name == "reecc" || m.name == "reecd" || m.name == "repca"
+            || m.name == "esst1a" || m.name == "esac8b" || m.name == "esdc1a"
+            || m.name == "esac1a" || m.name == "exac2" || m.name == "exac1"
+            || m.name == "ieeex1" || m.name == "esdc4b" || m.name == "scrx"
+            || m.name == "gast" || m.name == "pss1a" || m.name == "oel2c"
+            || m.name == "uel1" || m.name == "uel2c" || m.name == "scl1c"
+            || m.name == "ieeeg3";
         CHECK(m.blocks.has_value() == graph);
       }
     }

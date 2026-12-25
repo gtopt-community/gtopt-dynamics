@@ -1,6 +1,6 @@
 # The gtopt commit gtopt-dynamics builds against (CMakeLists.txt reads
 # the "sha" and "url" lines).  Bump it in its own commit, after the gtopt
 # batch with that commit passed; -DGTOPT_SOURCE_DIR=<checkout> overrides
-# it for local work (warning when HEAD differs).  1.0.0: gtopt v1.4.0.
-sha dd4a5fa3797e056b4235ccec9f956dafa103f833
+# it for local work (warning when HEAD differs).  gtopt v1.5.0.
+sha 67bc84f7f5bed588d78408d3ba49472a0987b384
 url https://github.com/gtopt-community/gtopt.git

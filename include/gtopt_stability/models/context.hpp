@@ -58,8 +58,8 @@ inline void inject_jac(JacobianSink& jac,
                        VarIdx col,
                        Complex di_dx)
 {
-  jac.add(bv.kcl_re(), col, -di_dx.real());
-  jac.add(bv.kcl_im(), col, -di_dx.imag());
+  jac.add_unsymmetric(bv.kcl_re(), col, -di_dx.real());
+  jac.add_unsymmetric(bv.kcl_im(), col, -di_dx.imag());
 }
 
 }  // namespace gtopt::stab

@@ -2,7 +2,7 @@
 /**
  * @file      gtopt_case.hpp
  * @brief     A stability case from a gtopt planning and its AC operating
- *            point (P0-6)
+ *            point
  * @date      2026-12-06
  * @copyright Copyright (c) 2026 Marcelo Matus. Dual-licensed,
  *            see LICENSING.md
@@ -35,6 +35,7 @@
 #pragma once
 
 #include <complex>
+#include <cstddef>
 #include <expected>
 #include <filesystem>
 #include <limits>
@@ -47,6 +48,7 @@
 #include <gtopt/ac_network.hpp>
 #include <gtopt/basic_types.hpp>
 #include <gtopt/model_options.hpp>
+#include <gtopt_stability/dynamic.hpp>
 #include <gtopt_stability/network.hpp>
 
 namespace gtopt
@@ -98,6 +100,10 @@ struct OperatingPoint
     bool in_service {true};
     double tap {1.0};
     double shift_deg {0.0};
+    /// flows a -> b at the a end [MW] when the table has them (NaN: not
+    /// written): the LP's (DC) and the AC check's
+    double p_lp {std::numeric_limits<double>::quiet_NaN()};
+    double p_ac {std::numeric_limits<double>::quiet_NaN()};
   };
 
   /// a gtopt DC link: the LP's injections at its two ends [MW], loss
@@ -122,7 +128,8 @@ struct OperatingPoint
 };
 
 /// Read block @p key from the `ac_check_op_<class>_s*_p*` tables in
-/// @p dir (`.parquet` or `.csv`, also `.gz` / `.zst`).
+/// @p dir (`.parquet`, in a build with Arrow, or `.csv`, also `.gz` /
+/// `.zst`).
 [[nodiscard]] std::expected<OperatingPoint, std::string> read_operating_point(
     const std::filesystem::path& dir, const OpKey& key);
 
@@ -139,7 +146,10 @@ struct GtoptCaseOptions
   double s_base {100.0};  ///< stability base [MVA]
   /// gtopt's `ac_check_base_mva`: the base of p.u. lines (no voltage)
   double pu_base_mva {100.0};
-  double f_base {50.0};  ///< [Hz]
+  /// [Hz]; unset: the planning's `model_options.f_base`, else
+  /// 50 Hz.  Given here, it overrides the planning's (an approximation
+  /// line records a disagreement).
+  std::optional<double> f_base {};
   /// zero-impedance branches; unset: the mode gtopt's AC check solved
   /// the point with (`model_options.ac_check_tie_mode`,
   /// `gtopt_run_tie_mode`), so the stability network is the point's
@@ -151,6 +161,12 @@ struct GtoptCaseOptions
   /// The run's tie mode as its manifest records it (`load_gtopt_case`
   /// reads `gtopt_manifest.json`); unset: from the planning options.
   std::optional<acpf::ZeroImpedanceMode> run_tie_mode {};
+  /// A unit the point has off (`status` 0, gtopt's commitment u = 0)
+  /// stays in the case as `active = false` (out_of_service.hpp: off the
+  /// load flow, its machine model resolves and is tripped at t = 0);
+  /// false: it leaves the case (the earlier behaviour, and then a
+  /// machine model naming it is a `ref.generator` error).
+  bool off_units_inactive {true};
 };
 
 /// The tie mode `gtopt_manifest.json` records for @p stage_uid
@@ -176,8 +192,10 @@ struct GtoptCase
   std::string network_sha256 {};  ///< the planning stage's fingerprint
   /// gtopt DC links: not branches here, each one modelled as two
   /// constant-P injections (Q = 0) at its ends, from the point's flow
-  /// incl. losses — an explicit approximation until a dynamic HVDC
-  /// model replaces it (listed in `approximations`)
+  /// incl. losses — an explicit approximation (listed in
+  /// `approximations`): the dynamic model (`vsc_hvdc_array`,
+  /// docs/hvdc.md) needs converter data the planning case does not
+  /// carry, so a study adds it by hand
   std::vector<Uid> dc_links {};
   /// provenance of every approximation made (one line each)
   std::vector<std::string> approximations {};
@@ -200,7 +218,20 @@ struct GtoptCase
   std::vector<Uid> zero_impedance_lines {};
   /// `merge`: (bus, the representative it was merged into)
   std::vector<std::pair<Uid, Uid>> merged_buses {};
+  /// The planning's `Demand.zip`, one record per demand of the
+  /// case that carries it: the shares verbatim; a triple all zero (or
+  /// unset) is constant power, gtopt's "fixed PQ" (pp = 1 / qp = 1).
+  /// A demand without `zip` gets no record (the engine's default, or
+  /// the dyn.json's own record).  `merge_zip_loads` adds them to a
+  /// dynamic system.
+  std::vector<ZipLoad> zip_loads {};
 };
+
+/// Adds @p zips (a `GtoptCase::zip_loads`) to @p dyn: a demand the
+/// dyn.json already gives a `zip_load_array` record keeps it (the
+/// study's data wins over the planning's).  Returns the records added.
+std::size_t merge_zip_loads(DynamicSystem& dyn,
+                            const std::vector<ZipLoad>& zips);
 
 /**
  * @brief The fingerprint rows of a stability network (`--case`), built

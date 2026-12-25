@@ -21,7 +21,7 @@ project(
   LANGUAGES CXX
 )
 
-# Self-contained installs (owner rule): never ~/.local or /usr/local.
+# Self-contained installs: never ~/.local or /usr/local.
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
   set(CMAKE_INSTALL_PREFIX "$ENV{HOME}/opt/gtopt" CACHE PATH
       "install prefix (bin/, lib/, share/)" FORCE)
@@ -90,11 +90,19 @@ endif()
 message(STATUS "gtopt-dynamics: gtopt from ${_gtopt_src} (lock ${GTOPT_LOCK_SHA})")
 # the subprojects (test/, standalone/) read the modules from here
 set(GTOPT_STABILITY_GTOPT_DIR "${_gtopt_src}" CACHE INTERNAL "")
+# gtopt_dyn --version (standalone/)
+set(GTOPT_STABILITY_VERSION "${PROJECT_VERSION}" CACHE INTERNAL "")
 
 # gtopt's CMake modules (never copies)
 list(APPEND CMAKE_MODULE_PATH "${_gtopt_src}/cmake_local" "${_gtopt_src}/cmake")
 include(CxxStandard)
 include(BuildTypeDefault)
+# MinGW (Windows): the big C++26 TUs exceed the 2^15 sections of a plain
+# COFF object ("file too big"); bigobj lifts it, as in gtopt's own
+# CMakeLists.txt (its add_compile_options does not reach these targets).
+if(MINGW)
+  add_compile_options(-Wa,-mbig-obj)
+endif()
 include(FastLinker)
 include(CompilerCheck)
 include(CompilerWarnings)
@@ -193,7 +201,7 @@ if(NOT TARGET gtopt::gtopt)
 endif()
 if(NOT TARGET gtopt::gtopt_core)
   message(FATAL_ERROR "gtopt without gtopt::gtopt_core: gtopt.lock needs "
-                      "gtopt >= d13ef0b37e (libgtopt_core)")
+                      "a gtopt with libgtopt_core (1.5.0)")
 endif()
 
 # ---- Library ----------------------------------------------------------------
@@ -204,7 +212,24 @@ file(GLOB_RECURSE sources CONFIGURE_DEPENDS
 
 add_library(${PROJECT_NAME} ${headers} ${sources})
 add_library(gtopt_stability::gtopt_stability ALIAS ${PROJECT_NAME})
+# linked into the oracle plugin (a MODULE), as gtopt's libraries are
+set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_set_warnings(${PROJECT_NAME})
+# the compile-time check of the block graphs (static_assert(graph_ok(g)),
+# block_graph.hpp) of the largest models (REEC_D: 83 fields, 48 VDL
+# table points) needs more than clang's default 1M constexpr steps
+target_compile_options(
+  ${PROJECT_NAME}
+  PRIVATE $<$<CXX_COMPILER_ID:Clang>:-fconstexpr-steps=4194304>
+)
+# where the bundled model library lives by default (model_library.cpp);
+# GTOPT_STAB_LIBRARY wins at runtime.  An installer passes its own copy:
+# -DGTOPT_DYN_LIBRARY_DIR=<prefix>/share/gtopt-dynamics/models
+set(GTOPT_DYN_LIBRARY_DIR "${CMAKE_CURRENT_LIST_DIR}/library/models"
+    CACHE PATH "Directory of the bundled model library read at runtime")
+target_compile_definitions(
+  ${PROJECT_NAME}
+  PRIVATE GTOPT_DYN_LIBRARY_DIR="${GTOPT_DYN_LIBRARY_DIR}")
 target_include_directories(
   ${PROJECT_NAME}
   PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
@@ -214,3 +239,60 @@ target_include_directories(
 # infrastructure); gtopt: the planning objects of --gtopt-case, the AC
 # power flow, the sparse LU
 target_link_libraries(${PROJECT_NAME} PUBLIC gtopt::gtopt_core gtopt::gtopt)
+
+# LAPACK (BSD; liblapack-dev, a declared gtopt dependency): the dense
+# eigen-solves of the small-signal analysis (dgeevx, zgees, ztrsen,
+# ztrevc; source/lapack_dense.cpp).  Without it the library still builds
+# and `--small-signal` reports that LAPACK is missing.
+option(GTOPT_STABILITY_LAPACK "Link LAPACK for the small-signal analysis" ON)
+if(GTOPT_STABILITY_LAPACK)
+  find_package(LAPACK)
+  if(LAPACK_FOUND)
+    target_link_libraries(${PROJECT_NAME} PRIVATE LAPACK::LAPACK)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE GTOPT_STAB_HAVE_LAPACK)
+  else()
+    message(WARNING "LAPACK not found: the small-signal analysis is disabled")
+  endif()
+endif()
+
+# ---- Oracle plugin ------------------------------------------------------------
+# libgtopt_oracle_stability.so: the C table of gtopt's oracle_plugin.h
+# (docs/stability-env.md §6), loaded by gtopt with load_oracle_plugin
+# (PluginLoader<StabilityOracleKind>, closed by default).  Like gtopt's
+# own plugins: in <build>/plugins, the shared gtopt_plugin_build_tag
+# entry point, an ELF build-id and its <plugin>.so.build-id manifest,
+# installed to lib/gtopt/plugins.  Only the two entry points are exported
+# (hidden visibility, the static libraries' symbols excluded).
+option(GTOPT_STABILITY_BUILD_ORACLE_PLUGIN
+       "Build libgtopt_oracle_stability.so" ON)
+if(GTOPT_STABILITY_BUILD_ORACLE_PLUGIN AND NOT APPLE AND NOT WIN32)
+  set(_stab_plugin gtopt_oracle_stability)
+  add_library(${_stab_plugin} MODULE
+              "${CMAKE_CURRENT_SOURCE_DIR}/plugin/oracle_entry.cpp"
+              "${_gtopt_src}/plugins/common/plugin_build_tag.cpp")
+  target_set_warnings(${_stab_plugin})
+  if(TARGET gtopt_git_revision)
+    add_dependencies(${_stab_plugin} gtopt_git_revision)
+    target_include_directories(${_stab_plugin}
+                               PRIVATE "${gtopt_BINARY_DIR}/generated")
+  endif()
+  target_link_libraries(${_stab_plugin} PRIVATE ${PROJECT_NAME})
+  target_link_options(${_stab_plugin} PRIVATE "LINKER:--build-id=sha1"
+                      "LINKER:--exclude-libs,ALL")
+  set_target_properties(${_stab_plugin} PROPERTIES
+    PREFIX "lib"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/plugins"
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON)
+  if(CMAKE_READELF)
+    add_custom_command(TARGET ${_stab_plugin} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} "-DREADELF=${CMAKE_READELF}"
+              "-DFILE=$<TARGET_FILE:${_stab_plugin}>"
+              -P "${_gtopt_src}/cmake_local/PluginBuildIdManifest.cmake"
+      COMMENT "Writing build-id manifest for ${_stab_plugin}"
+      VERBATIM)
+    install(FILES "$<TARGET_FILE:${_stab_plugin}>.build-id"
+            DESTINATION lib/gtopt/plugins)
+  endif()
+  install(TARGETS ${_stab_plugin} LIBRARY DESTINATION lib/gtopt/plugins)
+endif()

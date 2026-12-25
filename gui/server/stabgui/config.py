@@ -17,7 +17,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 ENGINE_NAME = "gtopt_dyn"
-#: the one directory an install of gtopt-dynamics lives in (owner rule)
+#: the one directory an install of gtopt-dynamics lives in
 DEFAULT_PREFIX = "~/opt/gtopt-stability"
 
 

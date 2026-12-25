@@ -1,0 +1,76 @@
+{
+ "network": "psse_psd_wave1.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "GENCLS 101",
+   "generator": 1,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 1e-05,
+   "infinite_inertia": true
+  }
+ ],
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "GENROU 102",
+   "generator": 2,
+   "mbase": 100.0,
+   "td0p": 8.0,
+   "td0pp": 0.03,
+   "tq0p": 0.4,
+   "tq0pp": 0.05,
+   "h": 6.175,
+   "d": 0.05,
+   "xd": 1.8,
+   "xq": 1.7,
+   "xdp": 0.3,
+   "xqp": 0.55,
+   "xdpp": 0.25,
+   "xl": 0.2,
+   "s10": 0.1,
+   "s12": 0.8
+  }
+ ],
+ "exac2_array": [
+  {
+   "uid": 1,
+   "name": "EXAC2 102",
+   "generator": 2,
+   "tr": 0.005,
+   "tb": 0.005,
+   "tc": 0.005,
+   "ka": 400.0,
+   "ta": 0.02,
+   "kb": 2.0,
+   "vrmax": 4.0,
+   "vrmin": -4.0,
+   "vamax": 9.0,
+   "vamin": -5.34,
+   "te": 0.8,
+   "kl": 1.0,
+   "kh": 2.0,
+   "kf": 0.03,
+   "tf": 1.0,
+   "kc": 0.2,
+   "kd": 0.48,
+   "ke": 1.0,
+   "vlr": 10.0,
+   "e1": 5.25,
+   "e2": 7.0,
+   "se1": 0.03,
+   "se2": 0.1
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "trip",
+   "time": 1.0,
+   "type": "line_trip",
+   "line": 1
+  }
+ ]
+}

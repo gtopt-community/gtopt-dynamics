@@ -40,7 +40,7 @@ de bloques que producen las tablas compiladas (`GraphDecl<P>` en
 Vocabularios cerrados (error con el nombre del modelo y la razón):
 kernels en `kernel_from_name` (`runtime_graph.hpp`), límites
 `windup | nonwindup | output`, endpoints fuente/pozo según `target`.
-Límites duros del cargador: 64 bloques (`k_graph_max_blocks`), 16
+Límites duros del cargador: 96 bloques (`k_graph_max_blocks`), 32
 señales por lado (`k_model_max_signals`).  Las reglas estructurales del
 grafo son `visit_runtime_graph_problems` (el espejo runtime de
 `static_assert(graph_ok(...))`).
@@ -385,11 +385,52 @@ instancia) está en el repo, con sus SVG de referencia colapsado
 (`unit_andina.svg`) y expandido (`unit_andina_expanded.svg`,
 `--expand-all`).
 
+## Carga y validación
+
+Un models.json es entrada no confiable, igual que un dyn.json.
+`ModelLoader` (`include/gtopt_stability/models/model_loader.hpp`) lo
+revisa entero antes de que nada llegue al motor, y cada error nombra el
+archivo, el modelo y el motivo.  Los pasos, en orden:
+
+1. **Capa de archivos**: se lee con la capa de archivos de gtopt (el
+   sandbox de rutas; `.json.gz` y `.json.zst` se descomprimen en
+   memoria).  `format` debe ser `gtopt-stab-models/1`; cualquier otro
+   valor se rechaza.
+2. **Esquema**: vocabularios cerrados (kernels de bloque, tipos de
+   límite, `target` = `machine` | `converter`), los topes de la tabla de
+   abajo y los tamaños de `meta`.
+3. **Nombres**: un nombre de modelo que el cargador ya tiene, **venga del
+   archivo que venga**, es un error de carga.  Nada oculta a nada.  La
+   biblioteca incluida (`library/models` o `GTOPT_STAB_LIBRARY`) aplica la
+   misma regla entre sus archivos.
+4. **Derivación y composición**: `base` e `instances` se resuelven contra
+   modelos del mismo archivo o de archivos cargados antes.  Son errores
+   los ciclos, las bases desconocidas, una profundidad mayor a 32, los
+   overrides de bloques que no existen y los ids de instancia vacíos o
+   con punto.
+5. **Validación del grafo**: `visit_runtime_graph_problems`, el gemelo en
+   tiempo de ejecución de `graph_ok`.  Detecta aristas colgantes (desde o
+   hacia un bloque o puerto que no existe), puertos y salidas que no
+   están cableados exactamente una vez, bloques y entradas sin usar,
+   lazos algebraicos (un ciclo sin estado), ids repetidos de bloque,
+   estado o señal, parámetros de kernel desconocidos y endpoints de
+   fuente o pozo que no corresponden al `target`.
+6. **Compilación y caché**: el grafo compilado se guarda por (formato,
+   huella del contenido resuelto).
+
+Varios archivos se fusionan con colisión dura: si dos archivos definen
+el mismo nombre de modelo, la carga falla.  El `schema_version` por
+archivo y el arreglo `stability.models_files` de gtopt, con
+`models_file` por chequeo  **aún no existen**.
+Mientras tanto, una variante calibrada de un modelo de la biblioteca
+necesita otro nombre, por ejemplo un modelo derivado con `base` y
+`param_overrides`.
+
 ## Límites
 
 | Límite | Valor |
 |---|---|
-| bloques por modelo | 64 (`k_graph_max_blocks`), contados tras el aplanado |
+| bloques por modelo | 96 (`k_graph_max_blocks`), contados tras el aplanado |
 | señales por lado | 16 (`k_model_max_signals`) |
 | profundidad de cadena de derivación | 32 (`k_max_model_derivation_depth`) |
 | profundidad de anidamiento de instancias | 32 (`k_max_model_instantiation_depth`) |

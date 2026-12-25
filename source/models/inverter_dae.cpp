@@ -198,23 +198,25 @@ void RegcaDae::jacobian(double /*t*/,
   const bool ip_free = !clamp && !mode(k_ip_rate);
   // clamp: phi = −Tg·dlim·(m − vf)/Tfltr
   const double c_m = clamp ? -(p.tg * e.dlim / p.tfltr) : 0.0;
-  jac.add(eq_of(m_ip_), m_ip_, ip_free ? 1.0 : 0.0);
-  jac.add(eq_of(m_ip_), m_vf_, -c_m);
-  jac.add(eq_of(m_ip_), bv.vr, c_m * dmr);
-  jac.add(eq_of(m_ip_), bv.vi, c_m * dmi);
+  jac.add_unsymmetric(eq_of(m_ip_), m_ip_, ip_free ? 1.0 : 0.0);
+  jac.add_unsymmetric(eq_of(m_ip_), m_vf_, -c_m);
+  jac.add_unsymmetric(eq_of(m_ip_), bv.vr, c_m * dmr);
+  jac.add_unsymmetric(eq_of(m_ip_), bv.vi, c_m * dmi);
   if (m_ipcmd_var_.has_value()) {
-    jac.add(eq_of(m_ip_), m_ipcmd_var_.value(), ip_free ? -1.0 : 0.0);
+    jac.add_unsymmetric(
+        eq_of(m_ip_), m_ipcmd_var_.value(), ip_free ? -1.0 : 0.0);
   }
   // Iq lag
   const bool iq_free = !mode(k_iq_rate_max) && !mode(k_iq_rate_min);
-  jac.add(eq_of(m_iq_), m_iq_, iq_free ? 1.0 : 0.0);
+  jac.add_unsymmetric(eq_of(m_iq_), m_iq_, iq_free ? 1.0 : 0.0);
   if (m_iqcmd_var_.has_value()) {
-    jac.add(eq_of(m_iq_), m_iqcmd_var_.value(), iq_free ? -1.0 : 0.0);
+    jac.add_unsymmetric(
+        eq_of(m_iq_), m_iqcmd_var_.value(), iq_free ? -1.0 : 0.0);
   }
   // voltage filter
-  jac.add(eq_of(m_vf_), m_vf_, 1.0);
-  jac.add(eq_of(m_vf_), bv.vr, -dmr);
-  jac.add(eq_of(m_vf_), bv.vi, -dmi);
+  jac.add_unsymmetric(eq_of(m_vf_), m_vf_, 1.0);
+  jac.add_unsymmetric(eq_of(m_vf_), bv.vr, -dmr);
+  jac.add_unsymmetric(eq_of(m_vf_), bv.vi, -dmi);
 
   // injection I = k c u, c = Ip_out − j Iq_out
   const double k = m_mbase_ / m_ctx_.s_base;
@@ -252,8 +254,11 @@ void RegcaDae::root_values(const Eval& e, std::span<double> g) const
     at_k(k_ip_lim) = std::isfinite(e.lim) ? e.ip - e.lim : -1.0;
     at_k(k_ip_rate) = e.fd - rrpwr();
   }
-  at_k(k_iq_rate_max) = ((e.iqc - e.iq) / p.tg) - iqrmax();
-  at_k(k_iq_rate_min) = iqrmin() - ((e.iqc - e.iq) / p.tg);
+  // −1: the limit does not exist for this sign of Qgen0
+  at_k(k_iq_rate_max) =
+      iq_up_limited() ? ((e.iqc - e.iq) / p.tg) - iqrmax() : -1.0;
+  at_k(k_iq_rate_min) =
+      iq_down_limited() ? iqrmin() - ((e.iqc - e.iq) / p.tg) : -1.0;
   at_k(k_v_lvpnt0) = e.m - p.lvpnt0;
   at_k(k_v_lvpnt1) = e.m - p.lvpnt1;
   at_k(k_v_volim) = e.m - p.volim;
@@ -267,30 +272,42 @@ void RegcaDae::roots(double /*t*/,
   root_values(eval(z), g);
 }
 
-void RegcaDae::settle_ip(std::span<double> z, bool from_scratch)
+void RegcaDae::settle_ip(std::span<double> z)
 {
-  auto& clamp = m_mode_[k_ip_lim];
-  auto& rate = m_mode_[k_ip_rate];
-  auto e = eval(z);
-  if (!std::isfinite(e.lim)) {
-    clamp = false;
-  } else if (!from_scratch && e.ip > e.lim) {
+  const auto e = eval(z);
+  if (std::isfinite(e.lim) && e.ip > e.lim) {
     // the limit stepped below the state (Vf crossing Brkpt down with
     // Ip > Lvpl1): the non-windup limit resets the state onto it
     at(z, m_ip_) = e.lim;
-    e = eval(z);
-    clamp = true;
+    m_mode_[k_ip_lim] = true;
+    settle_ip_rate(eval(z));
+    return;
+  }
+  settle_ip_mode(e);
+}
+
+void RegcaDae::settle_ip_mode(const Eval& e)
+{
+  auto& clamp = m_mode_[k_ip_lim];
+  if (!std::isfinite(e.lim)) {
+    clamp = false;
   } else if (!clamp) {
     clamp = e.ip >= e.lim && e.fd >= e.ldot;
   } else {
     clamp = e.fd >= e.ldot;
   }
+  settle_ip_rate(e);
+}
+
+void RegcaDae::settle_ip_rate(const Eval& e)
+{
+  auto& clamp = m_mode_[k_ip_lim];
   bool outrun = false;
   if (clamp && e.ldot > rrpwr()) {
     clamp = false;  // the limit outruns the rate limit
     outrun = true;
   }
-  rate = outrun || (!clamp && e.fd > rrpwr());
+  m_mode_[k_ip_rate] = outrun || (!clamp && e.fd > rrpwr());
 }
 
 bool RegcaDae::on_root(int k, double /*t*/, std::span<double> z)
@@ -319,7 +336,7 @@ bool RegcaDae::on_root(int k, double /*t*/, std::span<double> z)
   // the modes after k may depend on it (the LVPL limit on its region,
   // Iolim on the HV management): settle them, in dependency order
   if (kk < k_ip_lim) {
-    settle_ip(z, /*from_scratch=*/false);
+    settle_ip(z);
   }
   std::array<double, k_num_roots> g {};
   for (std::size_t j = std::max<std::size_t>(kk + 1, k_iq_rate_max);
@@ -332,20 +349,60 @@ bool RegcaDae::on_root(int k, double /*t*/, std::span<double> z)
   return true;
 }
 
+namespace
+{
+/// The roots of REGC_A that are one function on both sides of their
+/// crossing (all but the Ip limit and rate, redefined at each switch).
+constexpr bool regca_held_root(int k) noexcept
+{
+  return k != RegcaDae::k_ip_lim && k != RegcaDae::k_ip_rate && k >= 0
+      && k < RegcaDae::k_num_roots;
+}
+}  // namespace
+
+RootPolicy RegcaDae::root_policy(int k) const
+{
+  if (regca_held_root(k)) {
+    return RootPolicy::held(
+        "threshold root (Vf, |V|, Iq rate, Iolim): one function on both "
+        "sides, mode active while > 0");
+  }
+  return RootPolicy::not_held(
+      "Ip limit / rate: redefined at each switch, settle_ip re-derives "
+      "both from the state (non-windup reset onto LVPL)");
+}
+
+int RegcaDae::root_hold_sign(int k) const
+{
+  if (!regca_held_root(k)) {
+    return 0;
+  }
+  return m_mode_[static_cast<std::size_t>(k)] ? 1 : -1;
+}
+
 bool RegcaDae::update_modes(double /*t*/, std::span<const double> z)
 {
   const auto before = m_mode_;
+  // DaeOptions::mode_hold: a held root within the band of its surface
+  // (root scale 1) keeps its mode; band 0 re-derives it from the sign
+  const double band = mode_hold_tol();
+  const auto decide = [&](std::size_t j, double gj)
+  {
+    const bool keep = band > 0.0 && std::abs(gj) <= band;
+    if (!keep) {
+      m_mode_[j] = gj > 0.0;
+    }
+  };
   std::array<double, k_num_roots> g {};
   for (const auto j : {k_vf_zerox, k_vf_brkpt}) {
     root_values(eval(z), g);
-    m_mode_[j] = g[j] > 0.0;
+    decide(j, g[j]);
   }
-  std::vector<double> zc(z.begin(), z.end());  // settle_ip reads only
   m_mode_[k_ip_lim] = false;
-  settle_ip(zc, /*from_scratch=*/true);
+  settle_ip_mode(eval(z));
   for (std::size_t j = k_iq_rate_max; j < m_mode_.size(); ++j) {
     root_values(eval(z), g);
-    m_mode_[j] = g[j] > 0.0;
+    decide(j, g[j]);
   }
   return m_mode_ != before;
 }
@@ -494,11 +551,17 @@ int RegcaDae::find_sink(std::string_view sig) const noexcept
   if (sig == "iqcmd") {
     return k_sink_iqcmd;
   }
+  if (sig == "block") {
+    return k_sink_block;
+  }
   return -1;
 }
 
 bool RegcaDae::connect_sink(int id, VarIdx var)
 {
+  if (id == k_sink_block) {
+    return true;  // accepted, not modelled (see ConverterSink)
+  }
   auto& port = id == k_sink_ipcmd ? m_ipcmd_var_ : m_iqcmd_var_;
   if (port.has_value()) {
     return false;
@@ -509,6 +572,9 @@ bool RegcaDae::connect_sink(int id, VarIdx var)
 
 double RegcaDae::sink_initial(int id) const
 {
+  if (id == k_sink_block) {
+    return 0.0;
+  }
   return id == k_sink_ipcmd ? m_ipcmd0_ : m_iqcmd0_;
 }
 

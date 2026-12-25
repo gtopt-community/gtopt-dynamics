@@ -1,0 +1,52 @@
+{
+  "options": {
+    "name": "gb_nemo_2019",
+    "s_base": 10000,
+    "f_base": 50
+  },
+  "bus_array": [
+    {
+      "uid": 1,
+      "name": "GB",
+      "type": "slack"
+    },
+    {
+      "uid": 2,
+      "name": "NEMO_POI"
+    }
+  ],
+  "generator_array": [
+    {
+      "uid": 1,
+      "name": "GB_SYNC",
+      "bus": 1,
+      "pgen": 27000,
+      "v_set": 1.0
+    },
+    {
+      "uid": 2,
+      "name": "NEMO",
+      "bus": 2,
+      "pgen": 1000
+    }
+  ],
+  "demand_array": [
+    {
+      "uid": 1,
+      "name": "GB_DEMAND",
+      "bus": 1,
+      "p": 28000,
+      "q": 0
+    }
+  ],
+  "line_array": [
+    {
+      "uid": 1,
+      "name": "NEMO_LINK",
+      "bus_a": 2,
+      "bus_b": 1,
+      "r": 0.0,
+      "x": 0.001
+    }
+  ]
+}

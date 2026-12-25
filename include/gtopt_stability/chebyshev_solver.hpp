@@ -31,7 +31,7 @@
  * differential unknown is then contiguous, and the reversed CGL block has
  * no vanishing pivot (min |pivot| / max |D_sub| >= 0.05 up to N = 16,
  * while the node-major order hits D_jj = 0 for every even N), so gtopt's
- * builtin static-pivot LU factors it (`cheb_coupled_node_major` restores
+ * gtopt-lu factors it (`cheb_coupled_node_major` restores
  * the old node-major order).
  *
  * Properties (docs/chebyshev-dae.md): CGL collocation is the implicit RK
@@ -64,6 +64,14 @@ namespace gtopt::stab
 class ChebyshevSolver final : public DaeSolverBackend
 {
 public:
+  /// Pinned: its LUs hold &m_stats_.lu (`DaeLinearSolver::set_tally`).
+  ChebyshevSolver() = default;
+  ChebyshevSolver(const ChebyshevSolver&) = delete;
+  ChebyshevSolver& operator=(const ChebyshevSolver&) = delete;
+  ChebyshevSolver(ChebyshevSolver&&) = delete;
+  ChebyshevSolver& operator=(ChebyshevSolver&&) = delete;
+  ~ChebyshevSolver() override = default;
+
   [[nodiscard]] std::string_view name() const noexcept override
   {
     return "cheb";
@@ -131,6 +139,8 @@ private:
   DaeProblem* m_problem_ {nullptr};
   DaeOptions m_opts_ {};
   SolverStats m_stats_ {};
+  /// &m_stats_.lu (set by `setup`), for the LUs made in const methods
+  LuTally* m_lu_tally_ {nullptr};
   std::size_t m_n_ {0};
   std::size_t m_nnz_ {0};
 
@@ -165,6 +175,13 @@ private:
   /// one analysis per Schur block pattern (n and 2n), shared by degrees
   sparse_lu::SymbolicCache m_lu_cache_ {8};
   std::vector<double> m_w_ {}, m_g_old_ {}, m_g_new_ {};
+  /// m_w_ in LU order (`LuScaling::weights`; empty otherwise)
+  std::vector<double> m_w_lu_ {};
+  /// `VarScaling::nominal`: s in LU order (empty under none)
+  std::vector<double> m_scale_lu_ {};
+  /// `LuScaling::weights`: m_w_ as the D_c of the next factors (Schur
+  /// blocks, Euler steps; the coupled window takes the row part only)
+  void pass_column_weights();
   RootScratch m_root_scratch_ {};  ///< locate_root, no per-step allocation
   RootRearm m_rearm_ {};  ///< root masks after a restart (IDA's rule)
 };

@@ -20,12 +20,18 @@ It serves two roles:
    planning case plus an emitted operating point) and runs the dynamic
    analysis: initialization AC power flow, DAE time integration, events,
    trajectories, frequency metrics (nadir, RoCoF, QSS) and verdicts.
-2. **Oracle plugin — *in development*.** The same engine is being
-   wrapped as `libgtopt_oracle_stability.so`, implementing the C
+2. **Oracle plugin.** The same engine built as
+   `libgtopt_oracle_stability.so` (directory `plugin/`, option
+   `GTOPT_STABILITY_BUILD_ORACLE_PLUGIN`, Linux) behind the C
    operations table `gtopt_oracle_ops` of the oracle ABI published in
-   gtopt (`include/gtopt/oracle_plugin.h`), so that gtopt can ask
-   "is this dispatch dynamically secure, and by what margin?" inside
-   the optimization loop. Design: [`docs/stability-env.md`](docs/stability-env.md);
+   gtopt (`include/gtopt/oracle_plugin.h`, oracle ABI 2 in gtopt
+   1.5.0), with signed margins, critical clearing times and gradients:
+   "is this dispatch dynamically secure, and by what margin?".  gtopt
+   1.5.0 ships the header and the plugin loader; the gtopt option that
+   queries the oracle for each block is **not in that release yet**.  The
+   one-shot program `gtopt_oracle` ([`oracle/`](oracle/README.md))
+   answers the same question from a JSON request today.
+   Design: [`docs/stability-env.md`](docs/stability-env.md);
    product paper: [`docs/whitepaper-oracle.md`](docs/whitepaper-oracle.md).
 
 <p align="center">
@@ -52,18 +58,37 @@ trajectory matches an independent Kron-reduction + RK4 reference to
   trapezoidal (the PowerFactory RMS baseline) and windowed Chebyshev
   collocation with a Schur-decoupled Newton
   ([solvers](docs/solvers-dae.md)).
-- **One sparse core** — every system factors with gtopt's own sparse LU
-  (the reference); KLU, Eigen and SuperLU run only as explicitly named
+- **One sparse core** — every system factors with
+  [gtopt-lu](https://github.com/gtopt-community/gtopt-lu), the sparse LU
+  library of gtopt (the reference); KLU, Eigen and SuperLU run only as explicitly named
   runtime plugins, never as a silent fallback
   ([validation](docs/dae-validation.md) §5).
 - **Model library in data, not in code** — synchronous machines
-  (GENCLS, GENROU, GENSAL, sixth-order), exciters (SEXS, IEEET1,
-  ESAC7B, ESST4B), turbine–governors (TGOV1, TGOV5, IEEEG1, HYGOV,
-  GGOV1, PIDGOV), power-system stabilizers (STAB1, IEEEST, PSS1A,
-  PSS2A), ZIP and exponential loads, and WECC IBR models (REGC/REEC/REPC)
+  (GENCLS, GENROU, GENSAL, GENROE, GENSAE, sixth-order), exciters
+  (SEXS, SCRX, IEEET1, IEEEX1, EXAC1/2, ESAC1A/7B/8B, ESDC1A/4B,
+  ESST1A/4B), excitation limiters (OEL, UEL, SCL), turbine–governors
+  (TGOV1, TGOV5, IEEEG1/G3, HYGOV, GAST, GGOV1, PIDGOV), power-system
+  stabilizers (STAB1, IEEEST, PSS1A, PSS2A), ZIP, exponential, motor and
+  composite (CMPLDW) loads, WECC IBR models (REGC_A/B/C, REEC_A/B/C/D,
+  REPC_A), grid-forming converters (REGFM_A1, REGFM_B1, dVOC), HVDC links
+  (VSC and LCC), LTCs and switched shunts,
   declared in the `*.dyn.json` side-car by uid — the assembly mirrors
   gtopt's LP assembly ([model blocks](docs/model-blocks.md),
-  [dyn-json](docs/dyn-json.md)).
+  [dyn-json](docs/dyn-json.md)).  Block-graph models are plain
+  `models.json` files ([models.json](docs/models-json.md)), also written
+  in a small declarative language ([DSL](docs/dsl-compiler.md)); the
+  [model library](docs/library/index.md) has one page and one block
+  diagram per model.
+- **Small-signal analysis** — `--small-signal`: state matrix, dense
+  LAPACK or shift-invert Arnoldi eigenvalues, damping, participation and
+  mode shapes ([small signal](docs/small-signal.md)).
+- **Short circuit and system strength** — `--short-circuit`: IEC 60909
+  currents (3ph, 2ph, 2ph-G, 1ph) and SCR, ESCR, WSCR and CSCR
+  ([short circuit](docs/short-circuit.md)).
+- **Unbalanced faults and long-term dynamics** — sequence networks for
+  asymmetric faults and single-pole opening
+  ([unbalanced faults](docs/fallas-desbalanceadas.md)); LTC, shunt and
+  load-recovery dynamics over minutes ([LTC](docs/ltc-shunts.md)).
 - **Initialization = gtopt's AC power flow** — `acpf::solve` (Newton on
   gtopt's sparse LU) with per-model steady-state initialization
   (initial residual < 1e-13) and consistent algebraic re-initialization
@@ -71,7 +96,7 @@ trajectory matches an independent Kron-reduction + RK4 reference to
   ([solvers](docs/solvers-dae.md) §2).
 - **Multi-platform validation** — reference trajectories and eigen
   results from PSS®E (via PowerSimulationsDynamics.jl), PowerFactory
-  (via TOPS), ANDES, OpenIPSL and PSD, plus the official dynamic study
+  (via TOPS), ANDES, OpenIPSL, Dynawo and PSD, plus the official dynamic study
   of the Coordinador Eléctrico Nacional de Chile (case `cen_cta_tgov5`:
   TGOV5 of TER Andina U1, study NTSyCS doc. 126760): maximum angle
   errors of 6e-5–1e-3 rad against PSS®E, PowerFactory-grade agreement on
@@ -81,14 +106,29 @@ trajectory matches an independent Kron-reduction + RK4 reference to
   fingerprints, a pinned `gtopt.lock` commit for the gtopt dependency,
   and deterministic reruns ([validation](docs/dae-validation.md) §6).
 - **Protections and defense schemes** — dynamic topology switching,
-  frequency measurement, relays, UFLS stages ([protections](docs/protections.md)).
+  frequency measurement, relays, UFLS stages, distance protection with
+  teleprotection, power-swing blocking and out-of-step tripping, IBR
+  ride-through and special protection schemes
+  ([protections](docs/protections.md)).
+- **Measured events** — playback of recorded voltage and frequency
+  (CSV, COMTRADE) and parameter calibration
+  ([event validation](docs/validacion-eventos.md),
+  [calibration](docs/calibracion.md)); compliance metrics of the Chilean
+  grid code ([NTSyCS metrics](docs/ntsycs-metricas.md)).
+- **OpenIPSL export** — a case written as a Modelica model on OpenIPSL,
+  simulated with OpenModelica and compared signal by signal
+  ([coverage](docs/openipsl-coverage.md)).
+
+Some comparisons quoted in the documents (the ANDES cases and the WECC
+179- and 240-bus systems) use case files whose licence does not let us
+redistribute them here; the documents give the results and the source.
 
 ## Run your first case
 
 ```bash
 git clone https://github.com/gtopt-community/gtopt-dynamics.git
 cd gtopt-dynamics
-cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build -j
+cmake -S all -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build -j
 ./build/standalone/gtopt_dyn --case cases/kundur_k2a/k2a.json \
     --dyn cases/kundur_k2a/k2a.dyn.json --t-end 10 \
     --out k2a.csv --report k2a-report.json
@@ -103,10 +143,31 @@ including cases that read a gtopt planning case and its emitted
 operating point directly (`--gtopt-case PLANNING.json --operating-point
 DIR --block s,t,b`).
 
+## Command-line conventions
+
+- **Output**: stdout carries the data and the status lines; errors,
+  diagnostics and logs go to stderr.  `-q` drops the status lines, `-v`
+  raises the log to debug.  With `--out -` (CSV) or `--report -` the data
+  goes to stdout and the status lines to stderr.
+- **Exit codes** (the table of gtopt, `gtopt/exit_code.hpp`): 0 ok; 1 the
+  run failed, or `--check` found errors; 2 usage or input; 3 internal
+  error; 4 stopped on request, outputs written up to that point; 5
+  stopped with incomplete outputs; 6 forced exit; 7 output failure.
+- **Signals**: the first SIGTERM, SIGINT or SIGHUP stops the integration
+  after the current step and writes the trajectory and the report up to
+  that instant (`t_stopped` in the report); a second SIGTERM stops at
+  once without outputs, a second SIGINT forces the exit.
+  `--signal-handling os` keeps the default behaviour of the system.
+- **Files** are written to a temporary next to the target and renamed, so
+  a failure never leaves a half-written file.
+
 ## Documentation
 
-All documentation is in English.  Documents first written in Spanish
-keep the Spanish version next to the English one as `<name>.es.md`.
+Most documentation is in English.  Documents first written in Spanish
+keep the Spanish version next to the English one as `<name>.es.md`; a few
+newer documents (marked *es* below), and some sections of `dyn-json.md`,
+`protections.md`, `solvers-dae.md` and `stability-env.md`, are still in
+Spanish only.
 
 - [`docs/solvers-dae.md`](docs/solvers-dae.md) — DAE formulation, the
   gtopt sparse LU, solver A (BDF + trapezoid) and solver B (Chebyshev).
@@ -120,6 +181,30 @@ keep the Spanish version next to the English one as `<name>.es.md`.
   graphs (ModelKind + BlockDiagramDae).
 - [`docs/dyn-json.md`](docs/dyn-json.md) — the `*.dyn.json` side-car
   schema, model by model.
+- [`docs/models-json.md`](docs/models-json.md) — the `models.json`
+  format: block graphs, derived models, instances, layout.
+- [`docs/dsl-compiler.md`](docs/dsl-compiler.md),
+  [`docs/library/index.md`](docs/library/index.md) — the model language
+  and the model library.
+- [`docs/small-signal.md`](docs/small-signal.md) — modal analysis (*es*).
+- [`docs/short-circuit.md`](docs/short-circuit.md) — IEC 60909 short
+  circuit, SCR and ESCR.
+- [`docs/protections.md`](docs/protections.md) — protections and defense
+  schemes.
+- [`docs/fallas-desbalanceadas.md`](docs/fallas-desbalanceadas.md) —
+  unbalanced faults and single-pole opening (*es*).
+- [`docs/limitadores-excitacion.md`](docs/limitadores-excitacion.md) —
+  excitation limiters (*es*).
+- [`docs/ltc-shunts.md`](docs/ltc-shunts.md) — LTCs, switched shunts,
+  long-term simulation (*es*).
+- [`docs/hvdc.md`](docs/hvdc.md) — VSC and LCC links (*es*).
+- [`docs/validacion-eventos.md`](docs/validacion-eventos.md),
+  [`docs/calibracion.md`](docs/calibracion.md) — measured events and
+  parameter calibration (*es*).
+- [`docs/ntsycs-metricas.md`](docs/ntsycs-metricas.md) — grid-code
+  metrics (*es*).
+- [`docs/openipsl-coverage.md`](docs/openipsl-coverage.md) — coverage of
+  the OpenIPSL models and the exporter (*es*).
 - [`docs/open-source-dae.md`](docs/open-source-dae.md) — what the
   open-source RMS simulators do and what was adopted.
 - [`docs/state-of-the-art.md`](docs/state-of-the-art.md) — state of the
@@ -133,6 +218,9 @@ keep the Spanish version next to the English one as `<name>.es.md`.
   multi-scale LP/MIP planning and operation (expansion, SDDP, unit
   commitment), the AC power flow, the sparse LU and the oracle ABI this
   repository plugs into.
+- [**gtopt-lu**](https://github.com/gtopt-community/gtopt-lu) — the
+  sparse LU library that gtopt and this engine factor with (MIT OR
+  Apache-2.0).
 - [**gtopt-cases**](https://github.com/gtopt-community/gtopt-cases) —
   ready-to-run real-system cases of nine countries.
 - Ready-to-run real-system work validated against official CEN dynamic
@@ -194,6 +282,9 @@ machinery, and ports model equations from the open literature:
   runtime LU plugins only, loaded only when named.
 - **ANDES** and **PSAT** — used strictly as external reference oracles,
   never linked, ported or distributed.
+- **Case data** from OpenIPSL and PNNL (BSD-3-Clause), Dynawo and
+  VeraGrid (MPL-2.0), STEPSS (Apache-2.0) and open data sets (CC BY 4.0,
+  NESO Open Data Licence): each case directory has its licence notice.
 
 The full list, with the linking policy of the dual license (no GPL/LGPL
 in the core, no linking exception needed), is in

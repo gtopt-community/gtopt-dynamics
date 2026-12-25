@@ -10,7 +10,7 @@ from stabgui.validation_report import parse_report
 from stabgui.workspace import describe_case
 
 #: byte-for-byte what ``validation_result_to_json`` writes (gtopt
-#: ready/parallel-validators 7908c540d1, include/gtopt/json/json_validation.hpp:
+#: include/gtopt/json/json_validation.hpp:
 #: member order of the daw contract) for the result of its round-trip test:
 #: a bare legacy warning (every meta field empty) and one structured error
 FRAMEWORK = (

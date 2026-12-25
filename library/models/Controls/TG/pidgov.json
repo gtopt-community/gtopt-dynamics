@@ -1,0 +1,376 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "pidgov",
+      "reference": "PSS/E PIDGOV; PowerSimulationsDynamics.jl PIDGOV (its PSS/E comparison has no published results)",
+      "inputs": [
+        {
+          "id": "pref",
+          "label": "Pref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "dw",
+          "label": "Δω",
+          "unit": "p.u.",
+          "endpoint": "machine.dw"
+        },
+        {
+          "id": "pe",
+          "label": "Pelec",
+          "unit": "p.u.",
+          "endpoint": "machine.pe"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pm",
+          "label": "PMECH",
+          "unit": "p.u.",
+          "endpoint": "machine.pm"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "g_pe",
+          "kernel": "gain",
+          "params": {
+            "k": "=1-feedback_flag"
+          }
+        },
+        {
+          "id": "g_gt",
+          "kernel": "gain",
+          "params": {
+            "k": "feedback_flag"
+          }
+        },
+        {
+          "id": "xin",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+--"
+        },
+        {
+          "id": "reg",
+          "kernel": "lag",
+          "params": {
+            "k": "rperm",
+            "t": "treg"
+          },
+          "state": "xg1"
+        },
+        {
+          "id": "pid_in",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "pi",
+          "kernel": "pi",
+          "params": {
+            "kp": "kp",
+            "ki": "ki"
+          },
+          "limit": "nonwindup",
+          "lim_min": -1000,
+          "lim_max": 1000,
+          "state": "xg2"
+        },
+        {
+          "id": "lag3",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "ta"
+          },
+          "state": "xg3"
+        },
+        {
+          "id": "pd",
+          "kernel": "washout",
+          "params": {
+            "k": "kd",
+            "t": "ta"
+          },
+          "state": "xg4"
+        },
+        {
+          "id": "s5",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "lag5",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "ta"
+          },
+          "state": "xg5"
+        },
+        {
+          "id": "serr",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "gate",
+          "kernel": "rate_integrator",
+          "params": {
+            "k": "=1/tb",
+            "t": 1,
+            "rmin": "velmin",
+            "rmax": "velmax"
+          },
+          "limit": "nonwindup",
+          "lim_min": "gmin",
+          "lim_max": "gmax",
+          "state": "gate"
+        },
+        {
+          "id": "curve",
+          "kernel": "table",
+          "params": {
+            "x1": "g0",
+            "y1": 0,
+            "x2": "g1",
+            "y2": "p1",
+            "x3": "g2",
+            "y3": "p2",
+            "x4": 1,
+            "y4": "p3"
+          }
+        },
+        {
+          "id": "water",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "=-atw*tw",
+            "t2": "=atw*tw/2"
+          },
+          "state": "xg7"
+        },
+        {
+          "id": "g_dt",
+          "kernel": "gain",
+          "params": {
+            "k": "dturb"
+          }
+        },
+        {
+          "id": "pmech",
+          "kernel": "sum",
+          "params": {},
+          "state": "pm",
+          "signs": "+-"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pe",
+          "to": "g_pe.in"
+        },
+        {
+          "from": "gate.out",
+          "to": "g_gt.in"
+        },
+        {
+          "from": "pref",
+          "to": "xin.in"
+        },
+        {
+          "from": "g_pe.out",
+          "to": "xin.in2"
+        },
+        {
+          "from": "g_gt.out",
+          "to": "xin.in3"
+        },
+        {
+          "from": "xin.out",
+          "to": "reg.in"
+        },
+        {
+          "from": "reg.out",
+          "to": "pid_in.in"
+        },
+        {
+          "from": "dw",
+          "to": "pid_in.in2"
+        },
+        {
+          "from": "pid_in.out",
+          "to": "pi.in"
+        },
+        {
+          "from": "pid_in.out",
+          "to": "pd.in"
+        },
+        {
+          "from": "pi.out",
+          "to": "lag3.in"
+        },
+        {
+          "from": "lag3.out",
+          "to": "s5.in"
+        },
+        {
+          "from": "pd.out",
+          "to": "s5.in2"
+        },
+        {
+          "from": "s5.out",
+          "to": "lag5.in"
+        },
+        {
+          "from": "lag5.out",
+          "to": "serr.in"
+        },
+        {
+          "from": "gate.out",
+          "to": "serr.in2"
+        },
+        {
+          "from": "serr.out",
+          "to": "gate.in"
+        },
+        {
+          "from": "gate.out",
+          "to": "curve.in"
+        },
+        {
+          "from": "curve.out",
+          "to": "water.in"
+        },
+        {
+          "from": "dw",
+          "to": "g_dt.in"
+        },
+        {
+          "from": "water.out",
+          "to": "pmech.in"
+        },
+        {
+          "from": "g_dt.out",
+          "to": "pmech.in2"
+        },
+        {
+          "from": "pmech.out",
+          "to": "pm"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E PIDGOV hydro turbine-governor (PID)",
+        "references": [
+          {
+            "title": "PSS/E PIDGOV; PowerSimulationsDynamics.jl PIDGOV (its PSS/E comparison has no published results)"
+          },
+          {
+            "title": "PowerSimulationsDynamics.jl (NREL-Sienna)",
+            "url": "https://github.com/NREL-Sienna/PowerSimulationsDynamics.jl"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "psd-only"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "g_pe",
+            "x": 110.0,
+            "y": 262.0
+          },
+          {
+            "id": "g_gt",
+            "x": 1016.0,
+            "y": 212.0
+          },
+          {
+            "id": "xin",
+            "x": 282.0,
+            "y": 248.0
+          },
+          {
+            "id": "reg",
+            "x": 358.0,
+            "y": 196.0
+          },
+          {
+            "id": "pid_in",
+            "x": 458.0,
+            "y": 202.0
+          },
+          {
+            "id": "pi",
+            "x": 520.0,
+            "y": 196.0
+          },
+          {
+            "id": "lag3",
+            "x": 628.0,
+            "y": 196.0
+          },
+          {
+            "id": "pd",
+            "x": 628.0,
+            "y": 128.0
+          },
+          {
+            "id": "s5",
+            "x": 716.0,
+            "y": 188.0
+          },
+          {
+            "id": "lag5",
+            "x": 778.0,
+            "y": 182.0
+          },
+          {
+            "id": "serr",
+            "x": 866.0,
+            "y": 188.0
+          },
+          {
+            "id": "gate",
+            "x": 928.0,
+            "y": 182.0
+          },
+          {
+            "id": "curve",
+            "x": 1044.0,
+            "y": 140.0
+          },
+          {
+            "id": "water",
+            "x": 1160.0,
+            "y": 132.0
+          },
+          {
+            "id": "g_dt",
+            "x": 268.0,
+            "y": 70.0
+          },
+          {
+            "id": "pmech",
+            "x": 1300.0,
+            "y": 108.0
+          }
+        ],
+        "canvas": {
+          "w": 1420.0,
+          "h": 346.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "ieeeg3",
+      "reference": "PSS/E IEEEG3 (IEEE type 3 speed-governing model), PSS/E Model Library; IEEE Committee Report, Dynamic models for steam and hydro turbines in power system studies, IEEE Trans. PAS-92 (1973) 1904-1915",
+      "inputs": [
+        {
+          "id": "pref",
+          "label": "Pref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "dw",
+          "label": "Δω",
+          "unit": "p.u.",
+          "endpoint": "machine.dw"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pm",
+          "label": "PMECH",
+          "unit": "p.u.",
+          "endpoint": "machine.pm"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "err",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+--"
+        },
+        {
+          "id": "servo",
+          "kernel": "lag",
+          "params": {
+            "k": "=1/tg",
+            "t": "tp"
+          },
+          "limit": "nonwindup",
+          "lim_min": "uc",
+          "lim_max": "uo",
+          "state": "servo"
+        },
+        {
+          "id": "gate",
+          "kernel": "integrator",
+          "params": {
+            "k": 1,
+            "t": 1
+          },
+          "limit": "nonwindup",
+          "lim_min": "pmin",
+          "lim_max": "pmax",
+          "state": "gate"
+        },
+        {
+          "id": "g_sigma",
+          "kernel": "gain",
+          "params": {
+            "k": "sigma"
+          }
+        },
+        {
+          "id": "tdroop",
+          "kernel": "washout",
+          "params": {
+            "k": "=delta*tr",
+            "t": "tr"
+          },
+          "state": "xd"
+        },
+        {
+          "id": "fb",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "g_a23",
+          "kernel": "gain",
+          "params": {
+            "k": "a23"
+          }
+        },
+        {
+          "id": "water",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "=(a11-a13*a21/a23)*tw",
+            "t2": "=a11*tw"
+          },
+          "state": "xw"
+        },
+        {
+          "id": "pmech",
+          "kernel": "sum",
+          "params": {},
+          "state": "pm",
+          "signs": "+"
+        }
+      ],
+      "edges": [
+        {
+          "from": "pref",
+          "to": "err.in"
+        },
+        {
+          "from": "dw",
+          "to": "err.in2"
+        },
+        {
+          "from": "fb.out",
+          "to": "err.in3"
+        },
+        {
+          "from": "err.out",
+          "to": "servo.in"
+        },
+        {
+          "from": "servo.out",
+          "to": "gate.in"
+        },
+        {
+          "from": "gate.out",
+          "to": "g_sigma.in"
+        },
+        {
+          "from": "gate.out",
+          "to": "tdroop.in"
+        },
+        {
+          "from": "g_sigma.out",
+          "to": "fb.in"
+        },
+        {
+          "from": "tdroop.out",
+          "to": "fb.in2"
+        },
+        {
+          "from": "gate.out",
+          "to": "g_a23.in"
+        },
+        {
+          "from": "g_a23.out",
+          "to": "water.in"
+        },
+        {
+          "from": "water.out",
+          "to": "pmech.in"
+        },
+        {
+          "from": "pmech.out",
+          "to": "pm"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E IEEEG3 hydro governor-turbine (IEEE 1973 mechanical-hydraulic governor)",
+        "references": [
+          {
+            "title": "PSS/E IEEEG3 (IEEE type 3 speed-governing model), PSS/E Model Library; IEEE Committee Report, Dynamic models for steam and hydro turbines in power system studies, IEEE Trans. PAS-92 (1973) 1904-1915"
+          },
+          {
+            "title": "PSS/E Model Library (Siemens PSS/E)",
+            "url": "https://www.siemens.com/global/en/products/energy/energy-automation-and-smart-grid/pss-software/pss-e.html"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "analytic"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "err",
+            "x": 110.0,
+            "y": 244.0
+          },
+          {
+            "id": "servo",
+            "x": 172.0,
+            "y": 208.0
+          },
+          {
+            "id": "gate",
+            "x": 260.0,
+            "y": 174.0
+          },
+          {
+            "id": "g_sigma",
+            "x": 366.0,
+            "y": 140.0
+          },
+          {
+            "id": "tdroop",
+            "x": 348.0,
+            "y": 208.0
+          },
+          {
+            "id": "fb",
+            "x": 554.0,
+            "y": 216.0
+          },
+          {
+            "id": "g_a23",
+            "x": 372.0,
+            "y": 70.0
+          },
+          {
+            "id": "water",
+            "x": 476.0,
+            "y": 70.0
+          },
+          {
+            "id": "pmech",
+            "x": 696.0,
+            "y": 76.0
+          }
+        ],
+        "canvas": {
+          "w": 816.0,
+          "h": 314.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

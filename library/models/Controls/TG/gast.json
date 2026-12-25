@@ -1,0 +1,272 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "gast",
+      "reference": "PSS/E GAST, PSS/E Model Library (OpenIPSL PSSE.TG.GAST, PSS/E verified)",
+      "inputs": [
+        {
+          "id": "dw",
+          "label": "Δω",
+          "unit": "p.u.",
+          "endpoint": "machine.dw"
+        },
+        {
+          "id": "pref",
+          "label": "Pref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "at_c",
+          "label": "AT",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "at"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pm",
+          "label": "Pm",
+          "unit": "p.u.",
+          "endpoint": "machine.pm"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "droop",
+          "kernel": "gain_inv",
+          "params": {
+            "den": "r"
+          }
+        },
+        {
+          "id": "e",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "lt",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "g_kt",
+          "kernel": "gain",
+          "params": {
+            "k": "kt"
+          }
+        },
+        {
+          "id": "ll",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "lv",
+          "kernel": "min_gate",
+          "params": {}
+        },
+        {
+          "id": "x1",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "t1"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vmin",
+          "lim_max": "vmax",
+          "state": "x1"
+        },
+        {
+          "id": "x2",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "t2"
+          },
+          "state": "x2"
+        },
+        {
+          "id": "x3",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "t3"
+          },
+          "state": "x3"
+        },
+        {
+          "id": "g_dt",
+          "kernel": "gain",
+          "params": {
+            "k": "dturb"
+          }
+        },
+        {
+          "id": "out",
+          "kernel": "sum",
+          "params": {},
+          "state": "pm",
+          "signs": "+-"
+        }
+      ],
+      "edges": [
+        {
+          "from": "dw",
+          "to": "droop.in"
+        },
+        {
+          "from": "pref",
+          "to": "e.in"
+        },
+        {
+          "from": "droop.out",
+          "to": "e.in2"
+        },
+        {
+          "from": "at_c",
+          "to": "lt.in"
+        },
+        {
+          "from": "x3.out",
+          "to": "lt.in2"
+        },
+        {
+          "from": "lt.out",
+          "to": "g_kt.in"
+        },
+        {
+          "from": "at_c",
+          "to": "ll.in"
+        },
+        {
+          "from": "g_kt.out",
+          "to": "ll.in2"
+        },
+        {
+          "from": "e.out",
+          "to": "lv.in"
+        },
+        {
+          "from": "ll.out",
+          "to": "lv.in2"
+        },
+        {
+          "from": "lv.out",
+          "to": "x1.in"
+        },
+        {
+          "from": "x1.out",
+          "to": "x2.in"
+        },
+        {
+          "from": "x2.out",
+          "to": "x3.in"
+        },
+        {
+          "from": "dw",
+          "to": "g_dt.in"
+        },
+        {
+          "from": "x2.out",
+          "to": "out.in"
+        },
+        {
+          "from": "g_dt.out",
+          "to": "out.in2"
+        },
+        {
+          "from": "out.out",
+          "to": "pm"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E GAST gas turbine-governor",
+        "references": [
+          {
+            "title": "PSS/E GAST, PSS/E Model Library (OpenIPSL PSSE.TG.GAST, PSS/E verified)"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/TG/GAST.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "openipsl-verified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "droop",
+            "x": 110.0,
+            "y": 130.0
+          },
+          {
+            "id": "e",
+            "x": 204.0,
+            "y": 168.0
+          },
+          {
+            "id": "lt",
+            "x": 634.0,
+            "y": 260.0
+          },
+          {
+            "id": "g_kt",
+            "x": 696.0,
+            "y": 252.0
+          },
+          {
+            "id": "ll",
+            "x": 776.0,
+            "y": 260.0
+          },
+          {
+            "id": "lv",
+            "x": 280.0,
+            "y": 160.0
+          },
+          {
+            "id": "x1",
+            "x": 368.0,
+            "y": 132.0
+          },
+          {
+            "id": "x2",
+            "x": 456.0,
+            "y": 132.0
+          },
+          {
+            "id": "x3",
+            "x": 544.0,
+            "y": 132.0
+          },
+          {
+            "id": "g_dt",
+            "x": 190.0,
+            "y": 70.0
+          },
+          {
+            "id": "out",
+            "x": 558.0,
+            "y": 76.0
+          }
+        ],
+        "canvas": {
+          "w": 896.0,
+          "h": 336.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

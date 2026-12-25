@@ -1,0 +1,77 @@
+{
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "KCL_G.gencls",
+   "generator": 1,
+   "h": 17.64,
+   "d": 0.0,
+   "ra": 0.005485246,
+   "xdp": 0.084822828,
+   "swing": "power"
+  },
+  {
+   "uid": 3,
+   "name": "SEK_EQ.gencls",
+   "generator": 3,
+   "h": 0.0,
+   "xdp": 1e-05
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "fault_KCL",
+   "time": 1.0,
+   "type": "bus_fault",
+   "bus": 1,
+   "x": 0.0001
+  },
+  {
+   "uid": 2,
+   "name": "clear_KCL",
+   "time": 1.166666666667,
+   "type": "clear_fault",
+   "bus": 1
+  },
+  {
+   "uid": 3,
+   "name": "trip_2L299",
+   "time": 1.166666666667,
+   "type": "line_trip",
+   "line": 299
+  }
+ ],
+ "power_swing_array": [
+  {
+   "uid": 1,
+   "name": "oos_2L295_KCL",
+   "line": 295,
+   "bus": 1,
+   "unit": "pu",
+   "r_outer": 0.05,
+   "r_inner": 0.02,
+   "x_outer": 0.025,
+   "x_inner": 0.017,
+   "x_outer_bottom": -0.04,
+   "x_inner_bottom": -0.02,
+   "angle_deg": 90.0,
+   "t_psb": 0.033333333333,
+   "oos_trip": "way_in"
+  }
+ ],
+ "distance_relay_array": [
+  {
+   "uid": 1,
+   "name": "z1_2L295_KCL",
+   "line": 295,
+   "bus": 1,
+   "zone": 1,
+   "unit": "pu",
+   "reach": 0.034,
+   "angle_deg": 81.7,
+   "power_swing": 1,
+   "monitor": true
+  }
+ ]
+}

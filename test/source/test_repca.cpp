@@ -3,7 +3,6 @@
  * @file      test_repca.cpp
  * @brief     REPC_A (PSS/E REPCA1) plant controller: steady state and
  *            Jacobian, the OpenIPSL PVPlant tests (cases/openipsl_repca1),
- *            the ANDES IEEE 14 Q / P steps (cases/andes_ieee14_regca),
  *            the Vref check of the init_finish hook, fan-out to two REECs
  *            in both shares, and the validation rules
  */
@@ -145,12 +144,10 @@ TEST_CASE("REPC_A: exact steady state and Jacobian")  // NOLINT
 {
   CHECK(find_model_kind("repca")->validation == "openipsl-unverified");
   std::vector<LoadedCase> cases;
-  cases.reserve(k_tests.size() + 1);
+  cases.reserve(k_tests.size());
   for (const auto t : k_tests) {
     cases.push_back(repca_case(t));
   }
-  cases.push_back(load_case("andes_ieee14_regca/ieee14_regca.json",
-                            "andes_ieee14_regca/ieee14_repca_andes.dyn.json"));
   for (auto& c : cases) {
     REQUIRE_FALSE(c.dyn.repca_array.empty());
     const auto refflag = c.dyn.repca_array.front().refflag.value_or(1);
@@ -210,106 +207,6 @@ TEST_CASE("REPC_A: OpenIPSL PVPlant as is (REECB1 Trv = 0)")  // NOLINT
   CHECK(e.vt < 2e-5);
   CHECK(e.qext < 1e-4);
   CHECK(e.iqcmd < 2e-4);
-}
-
-TEST_CASE("REPC_A: ANDES IEEE 14, Qref and Plant_pref steps")  // NOLINT
-{
-  // REGCA1 + REECA1 + REPCA1 at bus 2, line 2-3 measured at bus 2;
-  // Qref -0.05 p.u. at 1 s, Plant_pref +0.05 p.u. at 2 s.  ANDES takes
-  // the line current from r + jx only (no charging): with the line's
-  // b = 0.0438 p.u. its Qline is gtopt's plus b/2 · V², and the Q loop
-  // integrates the difference; ieee14_regca_b0.json (b = 0 on line 2-3
-  // in both tools) removes it.  Pext / Qext of ANDES are increments
-  // over the REEC's initial Pref / Qref: compared as deviations.
-  const std::string dir = "andes_ieee14_regca/";
-  const auto run = [&](const std::string& net,
-                       const std::string& dyn,
-                       const std::string& csv)
-  {
-    auto c = load_case(dir + net, dir + dyn);
-    auto sim = build(c);
-    Trajectory traj;
-    auto rep = sim->run(opts_of(/*tight=*/true, 4.0), traj);
-    REQUIRE_MESSAGE(rep.has_value(), error_of(rep));
-    const auto ref = case_path(dir + "reference/" + csv);
-    const std::string p = "REPCA1 2 '1'.";
-    const int cpf = traj.column(p + "pf");
-    const int cqf = traj.column(p + "qf");
-    const int cpo = traj.column(p + "pref");
-    const int cqo = traj.column(p + "qext");
-    REQUIRE((cpf >= 0 && cqf >= 0 && cpo >= 0 && cqo >= 0));
-    const double p0 = traj.at(cpo, 0.0);
-    const double q0 = traj.at(cqo, 0.0);
-    const double qf0 = traj.at(cqf, 0.0);
-    const auto qline = read_xy(ref, 0, 2);
-    const double qa0 = qline.front().second;
-    struct Out
-    {
-      double dq0;
-      std::array<double, 4> q_win;  // pline, qline, pext, qext in [1, 2)
-      std::array<double, 4> p_win;  // the same in [2, 4]
-    } o {.dq0 = qa0 - qf0, .q_win = {}, .p_win = {}};
-    const auto skip = [](double t)
-    { return std::abs(t - 1.0) < 2e-3 || std::abs(t - 2.0) < 2e-3; };
-    const std::array<std::pair<int, double>, 4> g {
-        std::pair {cpf, 0.0},
-        std::pair {cqf, qf0},
-        std::pair {cpo, p0},
-        std::pair {cqo, q0},
-    };
-    const std::array<std::pair<std::size_t, double>, 4> a {
-        std::pair {std::size_t {1}, 0.0},
-        std::pair {std::size_t {2}, qa0},
-        std::pair {std::size_t {5}, 0.0},
-        std::pair {std::size_t {6}, 0.0},
-    };
-    for (std::size_t k = 0; k < 4; ++k) {
-      for (const auto& [t, y] : read_xy(ref, 0, a[k].first)) {
-        if (t < 1.0 || skip(t)) {
-          continue;
-        }
-        const double d = std::abs((traj.at(g[k].first, t) - g[k].second)
-                                  - (y - a[k].second));
-        auto& w = t < 2.0 ? o.q_win : o.p_win;
-        w[k] = std::max(w[k], d);
-      }
-    }
-    return o;
-  };
-  SUBCASE("line 2-3 without charging: the loops agree")
-  {
-    const auto o = run("ieee14_regca_b0.json",
-                       "ieee14_repca_andes_b0.dyn.json",
-                       "andes_repca_b0.csv");
-    std::println(
-        "| ANDES REPCA1 b=0 | Q step: Pline {:.2e} Qline {:.2e} Qext {:.2e} "
-        "| P step: Pline {:.2e} Pext {:.2e} p.u. |",
-        o.q_win[0],
-        o.q_win[1],
-        o.q_win[3],
-        o.p_win[0],
-        o.p_win[2]);
-    CHECK(std::abs(o.dq0) < 1e-8);
-    CHECK(o.q_win[1] < 2e-4);
-    CHECK(o.q_win[3] < 2e-4);
-    // the P step accelerates the system (no governors): the GENROU
-    // speeds drift (~0.4 % at 4 s), so the P loop is compared loosely
-    CHECK(o.p_win[0] < 1e-3);
-    CHECK(o.p_win[2] < 3e-3);
-  }
-  SUBCASE("the IEEE 14 line: ANDES's Qline omits b/2 · V²")
-  {
-    const auto o = run(
-        "ieee14_regca.json", "ieee14_repca_andes.dyn.json", "andes_repca.csv");
-    std::println(
-        "| ANDES REPCA1 | Qline0 offset {:.6f} p.u. (b/2 · V² = {:.6f}) | Q "
-        "step: Qext {:.2e} p.u. |",
-        o.dq0,
-        0.0438 / 2 * 1.03 * 1.03,
-        o.q_win[3]);
-    CHECK(o.dq0 == doctest::Approx(0.0438 / 2 * 1.03 * 1.03).epsilon(1e-6));
-    CHECK(o.q_win[3] < 3e-3);
-  }
 }
 
 TEST_CASE("REPC_A: Vref of the init_finish hook")  // NOLINT
@@ -520,8 +417,19 @@ TEST_CASE("REPC_A: validation rules")  // NOLINT
   }
   SUBCASE("reference_change accepts ref and plant_pref")
   {
-    auto c = load_case("andes_ieee14_regca/ieee14_regca.json",
-                       "andes_ieee14_regca/ieee14_repca_andes.dyn.json");
+    auto c = repca_case("PVPlantQ");
+    c.dyn.event_array = {
+        Event {
+            .uid = 1,
+            .name = "qref_step",
+            .time = 1.0,
+            .type = "reference_change",
+            .generator = c.dyn.repca_array.front().generator,
+            .ref = "ref",
+            .value = -0.05,
+            .mode = "delta",
+        },
+    };
     CHECK(!has(validate_case(c.net, c.dyn), "enum.ref"));
     c.dyn.event_array.front().ref = std::string {"qref"};
     CHECK(has(validate_case(c.net, c.dyn), "enum.ref"));

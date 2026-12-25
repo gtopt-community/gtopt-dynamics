@@ -26,9 +26,11 @@
  *     3 roots.
  *   pi_vl: pi with the clamp's limits as inputs (as var_clamp), the
  *     hold, and a freeze (in4 > thr): 4 roots.  Modes: [0] the clamp,
- *     [1] hold + 4·frozen (bk_pivl_*).
+ *     [1] hold + 4·frozen (bk_pivl_*); the held band of a free mode
+ *     beyond a limit in m_clamp_[b].held (its limits are inputs).
  *   lag_freeze: the freeze (1 root, mode [0]), then NonWindup on x
  *     when limited (2 roots).
+ *   timer: running / reset (1 root at in = thr).
  */
 
 #include <algorithm>
@@ -37,6 +39,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include <gtopt_stability/models/block_diagram_dae.hpp>
 #include <spdlog/spdlog.h>
@@ -125,6 +128,22 @@ int bk_clamp_mode(double u, double lo, double hi) noexcept
   return u < lo ? -1 : 0;
 }
 
+/// bk_clamp_mode keeping `old` while u is within `band` of the surface it
+/// was decided on (as OutputClamp::update; band 0: bk_clamp_mode).
+int bk_clamp_mode_held(
+    int old, double u, double lo, double hi, double band) noexcept
+{
+  return clamp_mode_holds(old, u, lo, hi, band) ? old
+                                                : bk_clamp_mode(u, lo, hi);
+}
+
+/// A two-way switch decided by the sign of c re-decides only outside
+/// the band (|c| > band; NaN re-decides, as before).
+bool bk_outside_band(double c, double band) noexcept
+{
+  return !(std::abs(c) <= band);
+}
+
 /// PI hold (421.5 §E.7): held while the output is at limit c and ki·u
 /// drives further into it.
 int bk_hold(int c, double drive) noexcept
@@ -204,6 +223,32 @@ double bk_sqrt_eps(double eps) noexcept
   return bk_or(eps, 0.0);
 }
 
+/// timer reset time constant [s] (parameter t_reset, default 1 ms)
+double bk_timer_reset(double t) noexcept
+{
+  return bk_or(t, 1e-3);
+}
+
+/// in^n and its derivative: n an integer reads any sign of in; a
+/// fractional n reads in <= 0 as 0 (derivative 0 there).
+std::pair<double, double> bk_power(double in, double n) noexcept
+{
+  if (n == 0.0) {
+    return {1.0, 0.0};
+  }
+  if (n == std::round(n)) {
+    if (n == 1.0) {
+      return {in, 1.0};
+    }
+    return {std::pow(in, n), n * std::pow(in, n - 1.0)};
+  }
+  if (in <= 0.0) {
+    return {0.0, 0.0};
+  }
+  const double v = std::pow(in, n);
+  return {v, n * v / in};
+}
+
 }  // namespace
 
 double BlockDiagramDae::rate_integrator_row(const OutputClamp& c,
@@ -224,18 +269,15 @@ void BlockDiagramDae::rate_integrator_roots(const OutputClamp& c,
                                             double k,
                                             double u,
                                             double x,
-                                            std::span<double> g)
+                                            std::span<double> g,
+                                            double rc,
+                                            bool floor)
 {
   const double rate = k * u;
   c.roots(rate, g.subspan(0, 2));
-  const double r = std::clamp(rate, c.vmin, c.vmax);
-  double drive = r;
-  if (c.mode > 0) {
-    drive = c.vmax;
-  } else if (c.mode < 0) {
-    drive = c.vmin;
-  }
-  nw.roots(x, drive, g.subspan(2, 2));
+  // the drive of the position is the rate the row integrates
+  // (rate_integrator_row): the clamp's output, its held band included
+  nw.roots(x, c.out(rate), g.subspan(2, 2), rc, floor);
 }
 
 bool BlockDiagramDae::generic(Kernel k) noexcept
@@ -260,6 +302,8 @@ bool BlockDiagramDae::generic(Kernel k) noexcept
     case Kernel::saturation:
     case Kernel::pi_vl:
     case Kernel::lag_freeze:
+    case Kernel::power:
+    case Kernel::timer:
       return true;
     default:
       return false;
@@ -347,6 +391,16 @@ void BlockDiagramDae::gen_check(int b) const
         fail("lag_freeze needs t > 0");
       }
       break;
+    case Kernel::power:
+      if (std::isnan(p[0])) {
+        fail("power needs n");
+      }
+      break;
+    case Kernel::timer:
+      if (!(bk_timer_reset(p[1]) > 0.0)) {
+        fail("timer needs t_reset > 0");
+      }
+      break;
     case Kernel::lead_lag2: {
       const double b1 = bk_or(p[0], 0.0);
       const double b2 = bk_or(p[1], 0.0);
@@ -378,6 +432,7 @@ double BlockDiagramDae::gen_mass(int b, int r) const noexcept
       return bk_or(p[1], 1.0);
     case Kernel::pi:
     case Kernel::pi_vl:
+    case Kernel::timer:
       return 1.0;
     case Kernel::lag_freeze:
       return p[1];
@@ -451,17 +506,35 @@ double BlockDiagramDae::gen_out(std::span<const double> z,
       dp.in[0] = dse;
       return se;
     }
+    case Kernel::power: {
+      const auto [v, dv] = bk_power(u(0), p[0]);
+      dp.in[0] = dv;
+      return v;
+    }
     case Kernel::var_clamp: {
       // the mode's bound; free and beyond a bound: a crossing the roots
-      // missed (stepped over), the output still holds it
-      int k = 0;
-      if (mode > 0 || (mode == 0 && u(0) > u(2))) {
-        k = 2;
-      } else if (mode < 0 || (mode == 0 && u(0) < u(1))) {
-        k = 1;
+      // missed (stepped over), the output still holds it.  Free and held
+      // beyond a bound by `update` (m_mode_[bi][1], as OutputClamp::held):
+      // the free law out to the band, no kink inside the mode
+      const double h = m_mode_[bi][1] != 0 ? mode_hold_tol() : 0.0;
+      if (mode > 0) {
+        dp.in[2] = 1.0;
+        return u(2);
       }
-      dp.in[static_cast<std::size_t>(k)] = 1.0;
-      return u(k);
+      if (mode < 0) {
+        dp.in[1] = 1.0;
+        return u(1);
+      }
+      if (u(0) > u(2) + h) {
+        dp.in[2] = 1.0;
+        return u(2) + h;
+      }
+      if (u(0) < u(1) - h) {
+        dp.in[1] = 1.0;
+        return u(1) - h;
+      }
+      dp.in[0] = 1.0;
+      return u(0);
     }
     case Kernel::deadband: {
       // lo == hi: no band, out = in − lo without modes (a zero-wide band
@@ -503,16 +576,28 @@ double BlockDiagramDae::gen_out(std::span<const double> z,
     }
     case Kernel::pi_vl: {
       // the clamp's mode; free and beyond a limit: a crossing the roots
-      // missed (stepped over), the output still holds it (as var_clamp)
+      // missed (stepped over), the output still holds it (as var_clamp).
+      // Free and held beyond a limit by `update` (m_clamp_[bi].held, as
+      // OutputClamp::held): the free law out to the band, no kink inside
+      // the mode
       const double kp = bk_or(p[0], 0.0);
       const double v = (kp * u(0)) + bk_z(z, var_of(bi));
-      if (mode > 0 || (mode == 0 && v > u(2))) {
+      const double h = m_clamp_[bi].held;
+      if (mode > 0) {
         dp.in[2] = 1.0;
         return u(2);
       }
-      if (mode < 0 || (mode == 0 && v < u(1))) {
+      if (mode < 0) {
         dp.in[1] = 1.0;
         return u(1);
+      }
+      if (v > u(2) + h) {
+        dp.in[2] = 1.0;
+        return u(2) + h;
+      }
+      if (v < u(1) - h) {
+        dp.in[1] = 1.0;
+        return u(1) - h;
       }
       dp.in[0] = kp;
       dp.x1 = 1.0;
@@ -596,6 +681,15 @@ double BlockDiagramDae::gen_row(std::span<const double> z,
       const double k = bk_or(p[0], 1.0);
       dp.in[0] = -k;
       return -(k * u(0));
+    }
+    case Kernel::timer: {
+      // running (mode 1): x' = 1; reset: x' = −x / t_reset
+      if (m_mode_[bi][0] != 0) {
+        return -1.0;
+      }
+      const double tr = bk_timer_reset(p[1]);
+      dp.x1 = 1.0 / tr;
+      return x / tr;
     }
     case Kernel::pi_vl: {
       // x' = ki·in, unless frozen or held at a limit; held, x tracks the
@@ -683,33 +777,26 @@ double BlockDiagramDae::gen_row(std::span<const double> z,
   throw std::logic_error("gen_row: not a generic dynamic kernel");
 }
 
-void BlockDiagramDae::gen_jacobian(std::span<const double> z,
-                                   int b,
-                                   JacobianSink& jac) const
+void BlockDiagramDae::gen_jacobian_row(std::span<const double> z,
+                                       int b,
+                                       int r,
+                                       Lin& row) const
 {
   const auto bi = static_cast<std::size_t>(b);
   const auto& cb = m_g_.blocks[bi];
-  const int rows = m_var2_[bi] ? 2 : 1;
-  for (int r = 0; r < rows; ++r) {
-    Partials d {};
-    (void)gen_row(z, b, r, &d);
-    Lin row {};
-    row.add(var_of(bi), d.x1);
-    if (const MaybeVar x2 = m_var2_[bi]; x2) {
-      row.add(x2.value(), d.x2);
-    }
-    std::array<double, k_graph_max_blocks> adj_out {};
-    std::array<bool, k_graph_max_blocks> touched {};
-    for (int k = 0; k < cb.nin; ++k) {
-      const auto kk = static_cast<std::size_t>(k);
-      reverse_source(z, cb.in[kk], d.in[kk], row, adj_out, touched);
-    }
-    propagate(z, adj_out, touched, row);
-    const VarIdx owner = r == 0 ? var_of(bi) : m_var2_[bi].value();
-    for (std::size_t i = 0; i < row.n; ++i) {
-      jac.add(eq_of(owner), row.col[i], row.val[i]);
-    }
+  Partials d {};
+  (void)gen_row(z, b, r, &d);
+  row.add(var_of(bi), d.x1);
+  if (const MaybeVar x2 = m_var2_[bi]; x2) {
+    row.add(x2.value(), d.x2);
   }
+  std::array<double, k_graph_max_blocks> adj_out {};
+  std::array<bool, k_graph_max_blocks> touched {};
+  for (int k = 0; k < cb.nin; ++k) {
+    const auto kk = static_cast<std::size_t>(k);
+    reverse_source(z, cb.in[kk], d.in[kk], row, adj_out, touched);
+  }
+  propagate(z, adj_out, touched, row);
 }
 
 void BlockDiagramDae::gen_roots(std::span<const double> z,
@@ -736,12 +823,18 @@ void BlockDiagramDae::gen_roots(std::span<const double> z,
     case Kernel::freeze_integrator:
       g[0] = u(1) - bk_or(p[2], 0.5);
       return;
+    case Kernel::timer:
+      g[0] = u(0) - bk_or(p[0], 0.0);
+      return;
     case Kernel::lag_freeze: {
       g[0] = u(1) - bk_or(p[2], 0.5);
       if (cb.limit == LimitKind::nonwindup) {
         const double x = bk_z(z, var_of(bi));
-        m_nonwindup_[bi].roots(
-            x, (bk_or(p[0], 1.0) * u(0)) - x, g.subspan(1, 2));
+        m_nonwindup_[bi].roots(x,
+                               (bk_or(p[0], 1.0) * u(0)) - x,
+                               g.subspan(1, 2),
+                               roundoff_factor(),
+                               release_floor());
       }
       return;
     }
@@ -785,7 +878,9 @@ void BlockDiagramDae::gen_roots(std::span<const double> z,
                             bk_or(p[0], 1.0),
                             u(0),
                             bk_z(z, var_of(bi)),
-                            g);
+                            g,
+                            roundoff_factor(),
+                            release_floor());
       return;
     case Kernel::pi: {
       const double a = u(0);
@@ -809,6 +904,118 @@ void BlockDiagramDae::gen_roots(std::span<const double> z,
   }
 }
 
+int BlockDiagramDae::gen_hold_sign(int b, int k) const noexcept
+{
+  const auto bi = static_cast<std::size_t>(b);
+  const auto& cb = m_g_.blocks[bi];
+  const int mode = m_mode_[bi][0];
+  const int m1 = m_mode_[bi][1];
+  // the hold root of a PI at limit c (421.5 §E.7): g = ki·u, held (hold
+  // = c) while it drives further into c; constant 1 while free
+  const auto drive_sign = [](int c, int hold) noexcept
+  {
+    if (c == 0) {
+      return 0;
+    }
+    return hold != 0 ? c : -c;
+  };
+  switch (cb.kernel) {
+    // g = u0 − u1: mode 0 while u0 > u1 (max) / u0 < u1 (min)
+    case Kernel::max_gate:
+      return mode == 0 ? 1 : -1;
+    case Kernel::min_gate:
+      return mode == 0 ? -1 : 1;
+    // g = in3 − thr: mode 0 (in1) while g > 0
+    case Kernel::select_switch:
+      return mode == 0 ? 1 : -1;
+    // g = in − thr: mode 1 (frozen / counting) while g > 0
+    case Kernel::freeze_integrator:
+    case Kernel::timer:
+      return mode != 0 ? 1 : -1;
+    case Kernel::lag_freeze:
+      if (k == 0) {
+        return mode != 0 ? 1 : -1;
+      }
+      return m_nonwindup_[bi].hold_sign();
+    // bk_clamp_roots / OutputClamp::roots / the table's segment edges:
+    // positive while the mode holds
+    case Kernel::var_clamp:
+    case Kernel::deadband:
+    case Kernel::rate_limiter:
+    case Kernel::table:
+      return 1;
+    case Kernel::rate_integrator:
+      return k < 2 ? OutputClamp::hold_sign() : m_nonwindup_[bi].hold_sign();
+    case Kernel::pi:  // the output clamp and the hold, outside sliding
+      if (bk_sliding(m1)) {
+        return 0;
+      }
+      return k < 2 ? 1 : drive_sign(m_clamp_[bi].mode, m1);
+    case Kernel::pi_vl:
+      if (k < 2) {
+        return 1;
+      }
+      if (k == 2) {
+        return drive_sign(mode, bk_pivl_hold(m1));
+      }
+      return bk_pivl_frozen(m1) ? 1 : -1;
+    default:  // sqrt: its own hysteresis (enter at eps, leave at eps/2)
+      return 0;
+  }
+}
+
+RootPolicy BlockDiagramDae::kernel_root_policy(Kernel kernel,
+                                               LimitKind /*limit*/,
+                                               int k) noexcept
+{
+  switch (kernel) {
+    case Kernel::limiter:
+    case Kernel::var_clamp:
+    case Kernel::deadband:
+    case Kernel::rate_limiter:
+      return OutputClamp::policy();
+    case Kernel::max_gate:
+    case Kernel::min_gate:
+    case Kernel::select_switch:
+      return RootPolicy::held(
+          "gate / select switch: the sign of its comparison in the mode");
+    case Kernel::freeze_integrator:
+    case Kernel::timer:
+      return RootPolicy::held("in - thr: one function on both sides");
+    case Kernel::table:
+      return RootPolicy::held(
+          "table segment edges: positive while in the segment");
+    case Kernel::lag:
+    case Kernel::integrator:
+    case Kernel::exciter_field_vl:
+      return NonWindup::policy();
+    case Kernel::lag_freeze:
+      if (k == 0) {
+        return RootPolicy::held("freeze in2 - thr: one function on both sides");
+      }
+      return NonWindup::policy();
+    case Kernel::rate_integrator:
+      return k < 2 ? OutputClamp::policy() : NonWindup::policy();
+    case Kernel::pi:
+    case Kernel::pi_vl:
+      if (k < 2) {
+        return RootPolicy::held(
+            "PI output clamp: positive while the mode holds (sign 0 while "
+            "a pi slides on its limit)");
+      }
+      if (k == 2) {
+        return RootPolicy::held(
+            "PI hold ki*u (421.5 E.7): held while it drives into the limit");
+      }
+      return RootPolicy::held("freeze in4 - thr: one function on both sides");
+    case Kernel::sqrt:
+      return RootPolicy::not_held(
+          "own hysteresis: enters at eps, leaves at eps/2");
+    default:  // no roots
+      return {};
+  }
+}
+
 bool BlockDiagramDae::gen_on_root(int b, int k, std::span<double> z)
 {
   const auto bi = static_cast<std::size_t>(b);
@@ -819,6 +1026,7 @@ bool BlockDiagramDae::gen_on_root(int b, int k, std::span<double> z)
     case Kernel::min_gate:
     case Kernel::select_switch:
     case Kernel::freeze_integrator:
+    case Kernel::timer:
       mode = mode == 0 ? 1 : 0;
       return true;
     case Kernel::sqrt:
@@ -832,6 +1040,8 @@ bool BlockDiagramDae::gen_on_root(int b, int k, std::span<double> z)
       }
       return false;
     case Kernel::var_clamp:
+      m_mode_[bi][1] = 0;  // the held band of gen_update
+      return bk_clamp_on_root(mode, k);
     case Kernel::deadband:
       return bk_clamp_on_root(mode, k);
     case Kernel::table:
@@ -839,11 +1049,21 @@ bool BlockDiagramDae::gen_on_root(int b, int k, std::span<double> z)
       return true;
     case Kernel::rate_limiter:
       return m_clamp_[bi].on_root(k);
-    case Kernel::rate_integrator:
+    case Kernel::rate_integrator: {
       if (k < 2) {
         return m_clamp_[bi].on_root(k);
       }
-      return m_nonwindup_[bi].on_root(k - 2, at(z, var_of(bi)));
+      // the drive of the roots (rate_integrator_roots): the rate clamp's
+      // output, the rate the row integrates
+      const double r =
+          m_clamp_[bi].out(bk_or(cb.par[0], 1.0) * in_value(z, b, 0));
+      return m_nonwindup_[bi].on_root(k - 2,
+                                      at(z, var_of(bi)),
+                                      r,
+                                      mode_hold_tol(),
+                                      roundoff_factor(),
+                                      release_floor());
+    }
     case Kernel::pi: {
       auto& hold = m_mode_[bi][1];
       auto& c = m_clamp_[bi];
@@ -876,6 +1096,7 @@ bool BlockDiagramDae::gen_on_root(int b, int k, std::span<double> z)
       auto& m1 = m_mode_[bi][1];
       const bool frozen = bk_pivl_frozen(m1);
       if (k < 2) {
+        m_clamp_[bi].held = 0.0;  // the held band of gen_update
         const bool changed = bk_clamp_on_root(mode, k);
         m1 = bk_pivl_mode(bk_hold(mode, cb.par[1] * in_value(z, b, 0)), frozen);
         return changed;
@@ -887,12 +1108,16 @@ bool BlockDiagramDae::gen_on_root(int b, int k, std::span<double> z)
       m1 = bk_pivl_mode(bk_pivl_hold(m1), !frozen);
       return true;
     }
-    case Kernel::lag_freeze:
+    case Kernel::lag_freeze: {
       if (k == 0) {
         mode = mode == 0 ? 1 : 0;
         return true;
       }
-      return m_nonwindup_[bi].on_root(k - 1, at(z, var_of(bi)));
+      double& x = at(z, var_of(bi));
+      const double f = (bk_or(cb.par[0], 1.0) * in_value(z, b, 0)) - x;
+      return m_nonwindup_[bi].on_root(
+          k - 1, x, f, mode_hold_tol(), roundoff_factor(), release_floor());
+    }
     default:
       return false;
   }
@@ -907,11 +1132,14 @@ bool BlockDiagramDae::gen_update(std::span<const double> z, int b)
   const int old0 = mode;
   const int old1 = m_mode_[bi][1];
   const auto u = [&](int k) { return in_value(z, b, k); };
+  // DaeOptions::mode_hold: a mode within the band of its surface keeps
+  // the decision it has (the root scale of block graphs is 1)
+  const double band = mode_hold_tol();
   switch (cb.kernel) {
     case Kernel::max_gate: {
       const double a = u(0);
       const double c = u(1);
-      if (a != c) {
+      if (a != c && bk_outside_band(a - c, band)) {
         mode = a > c ? 0 : 1;
       }
       break;
@@ -919,7 +1147,7 @@ bool BlockDiagramDae::gen_update(std::span<const double> z, int b)
     case Kernel::min_gate: {
       const double a = u(0);
       const double c = u(1);
-      if (a != c) {
+      if (a != c && bk_outside_band(a - c, band)) {
         mode = a < c ? 0 : 1;
       }
       break;
@@ -935,27 +1163,34 @@ bool BlockDiagramDae::gen_update(std::span<const double> z, int b)
       break;
     case Kernel::select_switch: {
       const double c = u(2) - bk_or(p[0], 0.0);
-      if (c != 0.0) {
+      if (c != 0.0 && bk_outside_band(c, band)) {
         mode = c > 0.0 ? 0 : 1;
       }
       break;
     }
     case Kernel::freeze_integrator: {
       const double c = u(1) - bk_or(p[2], 0.5);
-      if (c != 0.0) {
+      if (c != 0.0 && bk_outside_band(c, band)) {
+        mode = c > 0.0 ? 1 : 0;
+      }
+      break;
+    }
+    case Kernel::timer: {
+      const double c = u(0) - bk_or(p[0], 0.0);
+      if (c != 0.0 && bk_outside_band(c, band)) {
         mode = c > 0.0 ? 1 : 0;
       }
       break;
     }
     case Kernel::lag_freeze: {
       const double c = u(1) - bk_or(p[2], 0.5);
-      if (c != 0.0) {
+      if (c != 0.0 && bk_outside_band(c, band)) {
         mode = c > 0.0 ? 1 : 0;
       }
       if (cb.limit == LimitKind::nonwindup) {
         const double x = bk_z(z, var_of(bi));
-        const bool changed =
-            m_nonwindup_[bi].update(x, (bk_or(p[0], 1.0) * u(0)) - x);
+        const bool changed = m_nonwindup_[bi].update(
+            x, (bk_or(p[0], 1.0) * u(0)) - x, band, roundoff_factor());
         return changed || mode != old0;
       }
       break;
@@ -963,7 +1198,7 @@ bool BlockDiagramDae::gen_update(std::span<const double> z, int b)
     case Kernel::pi_vl: {
       const double a = u(0);
       const double v = (bk_or(p[0], 0.0) * a) + bk_z(z, var_of(bi));
-      mode = bk_clamp_mode(v, u(1), u(2));
+      mode = bk_clamp_mode_held(old0, v, u(1), u(2), band);
       // held and tracking, v sits inside the limit by up to ki·in·t_track:
       // still on it, as the exit roots of gen_roots say (an update at any
       // other event must not release the hold)
@@ -977,21 +1212,44 @@ bool BlockDiagramDae::gen_update(std::span<const double> z, int b)
         }
       }
       bool frozen = bk_pivl_frozen(old1);
-      if (const double c = u(3) - bk_or(p[2], 0.5); c != 0.0) {
+      if (const double c = u(3) - bk_or(p[2], 0.5);
+          c != 0.0 && bk_outside_band(c, band))
+      {
         frozen = c > 0.0;
       }
-      m_mode_[bi][1] = bk_pivl_mode(bk_hold(mode, p[1] * a), frozen);
+      // the hold decided at the limit stands while ki·u is in the band
+      int hold = bk_hold(mode, p[1] * a);
+      if (mode == old0 && !bk_outside_band(p[1] * a, band) && band > 0.0) {
+        hold = bk_pivl_hold(old1);
+      }
+      m_mode_[bi][1] = bk_pivl_mode(hold, frozen);
+      // free and held beyond a limit (band > 0 only): gen_out keeps the
+      // free law out to the band (not a change of the mode: as
+      // OutputClamp::update)
+      m_clamp_[bi].held = mode == 0 && (v > u(2) || v < u(1)) ? band : 0.0;
       return mode != old0 || m_mode_[bi][1] != old1;
     }
     case Kernel::var_clamp:
-      mode = bk_clamp_mode(u(0), u(1), u(2));
+      mode = bk_clamp_mode_held(mode, u(0), u(1), u(2), band);
+      // free and held beyond a bound (band > 0 only): gen_out keeps the
+      // free law out to the band (not a change of the mode: as
+      // OutputClamp::update)
+      m_mode_[bi][1] = mode == 0 && (u(0) > u(2) || u(0) < u(1)) ? 1 : 0;
       break;
     case Kernel::deadband:
-      mode = bk_clamp_mode(u(0), bk_or(p[0], 0.0), bk_or(p[1], 0.0));
+      mode = bk_clamp_mode_held(
+          mode, u(0), bk_or(p[0], 0.0), bk_or(p[1], 0.0), band);
       break;
     case Kernel::table: {
       const int n = bk_points(cb);
       const double a = u(0);
+      // the segment decided stands while a is within the band of its
+      // edges (band 0: re-derived, as before)
+      const bool in_lo = mode <= 0 || a >= bk_x(cb, mode - 1) - band;
+      const bool in_hi = mode >= n || a < bk_x(cb, mode) + band;
+      if (band > 0.0 && in_lo && in_hi) {
+        break;
+      }
       int s = 0;
       while (s < n && a >= bk_x(cb, s)) {
         ++s;
@@ -1000,12 +1258,15 @@ bool BlockDiagramDae::gen_update(std::span<const double> z, int b)
       break;
     }
     case Kernel::rate_limiter:
-      return m_clamp_[bi].update(u(0) - bk_z(z, var_of(bi)));
+      return m_clamp_[bi].update(u(0) - bk_z(z, var_of(bi)), band);
     case Kernel::rate_integrator: {
       const double rate = bk_or(p[0], 1.0) * u(0);
-      bool changed = m_clamp_[bi].update(rate);
-      const double r = std::clamp(rate, m_clamp_[bi].vmin, m_clamp_[bi].vmax);
-      changed = m_nonwindup_[bi].update(bk_z(z, var_of(bi)), r) || changed;
+      bool changed = m_clamp_[bi].update(rate, band);
+      // the rate the row integrates (rate_integrator_row), as the roots
+      const double r = m_clamp_[bi].out(rate);
+      changed = m_nonwindup_[bi].update(
+                    bk_z(z, var_of(bi)), r, band, roundoff_factor())
+          || changed;
       return changed;
     }
     case Kernel::pi: {
@@ -1029,8 +1290,11 @@ bool BlockDiagramDae::gen_update(std::span<const double> z, int b)
         }
         return c.mode != old_c || hold != old1;
       }
-      const bool changed = c.update(v);
-      hold = bk_hold(c.mode, p[1] * a);
+      const bool changed = c.update(v, band);
+      // the hold decided at the limit stands while ki·u is in the band
+      if (changed || band <= 0.0 || bk_outside_band(p[1] * a, band)) {
+        hold = bk_hold(c.mode, p[1] * a);
+      }
       return changed || hold != old1;
     }
     case Kernel::rectifier_fex:
@@ -1082,6 +1346,20 @@ std::expected<void, std::string> BlockDiagramDae::gen_init_forward(
       break;
     case Kernel::rate_limiter:
       at(z, var_of(bi)) = in_value(z, b, 0);
+      break;
+    case Kernel::timer:
+      // a steady state only while stopped (in <= thr): x = 0
+      if (in_value(z, b, 0) > bk_or(cb.par[0], 0.0)) {
+        return std::unexpected(std::format(
+            "{} '{}': timer '{}' runs at t = 0 (input {} > {}): not a steady "
+            "state",
+            m_g_.model,
+            m_name_,
+            cb.id,
+            in_value(z, b, 0),
+            bk_or(cb.par[0], 0.0)));
+      }
+      at(z, var_of(bi)) = 0.0;
       break;
     case Kernel::lead_lag2:
       at(z, var_of(bi)) = in_value(z, b, 0);
@@ -1249,6 +1527,19 @@ std::expected<void, std::string> BlockDiagramDae::gen_init_backward(
       }
       m_mode_[bi][0] = bk_sqrt_eps(cb.par[0]) > 0.0 && out > 0.0 ? 1 : 0;
       break;
+    case Kernel::power: {
+      // the root of the sign of `out` (odd n: any; even n: the positive)
+      const double n = p[0];
+      if (n == 0.0) {
+        return fail("n = 0: the output does not depend on the input");
+      }
+      const bool odd = n == std::round(n) && std::fmod(std::abs(n), 2.0) == 1.0;
+      if (out < 0.0 && !odd) {
+        return fail("a negative power of even or fractional order");
+      }
+      target = std::copysign(std::pow(std::abs(out), 1.0 / n), out);
+      break;
+    }
     case Kernel::rectifier_efd: {
       if (path != 0) {
         return fail("the path runs through IN's numerator (KC·IFD)");

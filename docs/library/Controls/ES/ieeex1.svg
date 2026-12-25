@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="450" viewBox="0 0 872 450" font-family="sans-serif" font-size="11">
+<defs>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker>
+</defs>
+<style>
+.glyph{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.glyph-thick{fill:none;stroke:currentColor;stroke-width:9}
+.glyph-fill{fill:currentColor;stroke:none}
+.glyph-label{fill:currentColor;stroke:none;font-size:30px;font-weight:bold;text-anchor:middle}
+.wire{fill:none;stroke:#333;stroke-width:1.6}
+</style>
+<text x="24" y="28" font-size="15" font-weight="bold">ieeex1</text>
+<text x="24" y="44" fill="#666">IEEE 1979 type 1 / PSS/E IEEEX1 (OpenIPSL PSSE.ES.IEEEX1)</text>
+<path class="wire" d="M31 77 L70.5 77 L70.5 388 L110 388" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 77 L114.5 77 L114.5 221 L198 221" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M166 388 L182 388 L182 221 L198 221" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 123 L114.5 123 L114.5 221 L198 221" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M782 178 L782 199.5 L198 199.5 L198 221" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M404 92 L420 92 L420 94 L436 94" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M492 94 L508 94 L508 96 L524 96" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M580 96 L596 96 L596 98 L612 98" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M694 98 L710 98 L710 178 L726 178" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M694 98 L767.5 98 L767.5 237 L841 237" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 199 L114.5 199 L114.5 221 L198 221" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 275 L114.5 275 L114.5 221 L198 221" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 351 L114.5 351 L114.5 221 L198 221" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M228 221 L244 221 L244 92 L260 92" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 503 L145.5 503 L145.5 92 L260 92" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M316 92 L348 92" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 427 L189.5 427 L189.5 92 L348 92" marker-end="url(#arrowhead)"/>
+<g class="blk" data-id="tr" transform="translate(110 366)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·tr</text>
+<text x="0" y="54" font-size="8" fill="#888">tr</text>
+</g>
+<g class="blk" data-id="verr" transform="translate(198 206)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−+−+++</text>
+<text x="0" y="40" font-size="8" fill="#888">verr</text>
+</g>
+<g class="blk" data-id="ll" transform="translate(436 72)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1+s·tc</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·tb</text>
+<text x="0" y="54" font-size="8" fill="#888">ll</text>
+</g>
+<g class="blk" data-id="vr" transform="translate(524 74)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">ka</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·ta</text>
+<text x="56" y="-3" text-anchor="end" font-size="9" fill="#a33">vrmax</text>
+<text x="56" y="54" text-anchor="end" font-size="9" fill="#a33">vrmin</text>
+<text x="0" y="54" font-size="8" fill="#888">vr</text>
+</g>
+<g class="blk" data-id="exc" transform="translate(612 76)">
+<rect width="82" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="41" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="76" y2="22" stroke="#222" stroke-width="1"/>
+<text x="41" y="35" text-anchor="middle" fill="#222">ke+SE+s·te</text>
+<text x="0" y="54" font-size="8" fill="#888">exc</text>
+</g>
+<g class="blk" data-id="fb" transform="translate(726 156)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">kf·s</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·tf</text>
+<text x="0" y="54" font-size="8" fill="#888">fb</text>
+</g>
+<g class="blk" data-id="uel_hv" transform="translate(260 70)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">HV</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">max</text>
+<text x="0" y="54" font-size="8" fill="#888">uel_hv</text>
+</g>
+<g class="blk" data-id="oel_lv" transform="translate(348 70)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">LV</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">min</text>
+<text x="0" y="54" font-size="8" fill="#888">oel_lv</text>
+</g>
+<circle cx="24" cy="77" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="66" text-anchor="middle" fill="#222">|Vt|</text>
+<circle cx="24" cy="77" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="66" text-anchor="middle" fill="#222">Vref</text>
+<circle cx="24" cy="123" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="112" text-anchor="middle" fill="#222">VOTHSG</text>
+<circle cx="24" cy="199" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="188" text-anchor="middle" fill="#222">VOEL</text>
+<circle cx="24" cy="275" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="264" text-anchor="middle" fill="#222">VUEL</text>
+<circle cx="24" cy="351" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="340" text-anchor="middle" fill="#222">VSCL</text>
+<circle cx="24" cy="427" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="416" text-anchor="middle" fill="#222">VOEL (gate)</text>
+<circle cx="24" cy="503" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="492" text-anchor="middle" fill="#222">VUEL (gate)</text>
+<circle cx="848" cy="237" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="848" y="226" text-anchor="middle" fill="#222">Efd</text>
+</svg>

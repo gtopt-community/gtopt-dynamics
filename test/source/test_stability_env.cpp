@@ -17,7 +17,9 @@
 #include <cstdlib>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <memory>
+#include <numbers>
 #include <print>
 #include <span>
 #include <string>
@@ -29,14 +31,16 @@
 #include <doctest/doctest.h>
 #include <gtopt_stability/simulation.hpp>
 #include <gtopt_stability/stability_env.hpp>
-#include <malloc.h>
 
 #include "alloc_counter.hpp"
 #include "error_of.hpp"
+#include "run_capture.hpp"
 #include "test_helpers.hpp"
 
 using namespace gtopt::stab;
+using gtopt::stab::test::env_run;
 using gtopt::stab::test::load_case;
+using gtopt::stab::test::same_run;
 
 namespace
 {
@@ -50,26 +54,6 @@ struct BundledCase
 
 /// Every bundled case with a dynamic file (their own events).
 constexpr std::array k_env_cases {
-    BundledCase {
-        .net = "andes_ieee14_fload/ieee14_fload.json",
-        .dyn = "andes_ieee14_fload/ieee14_fload.dyn.json",
-        .t_end = 3.0,
-    },
-    BundledCase {
-        .net = "andes_ieee14_motor/ieee14_motor.json",
-        .dyn = "andes_ieee14_motor/ieee14_motor.dyn.json",
-        .t_end = 3.0,
-    },
-    BundledCase {
-        .net = "andes_ieee14_regca/ieee14_regca.json",
-        .dyn = "andes_ieee14_regca/ieee14_regca.dyn.json",
-        .t_end = 3.0,
-    },
-    BundledCase {
-        .net = "andes_wecc179/wecc179.net.json",
-        .dyn = "andes_wecc179/wecc179.dyn.json",
-        .t_end = 2.0,
-    },
     BundledCase {
         .net = "ieee9_classical/ieee9.json",
         .dyn = "ieee9_classical/ieee9.dyn.json",
@@ -120,51 +104,7 @@ constexpr std::array k_env_cases {
         .dyn = "psse_csvgn1/psse_csvgn1.dyn.json",
         .t_end = 3.0,
     },
-    BundledCase {
-        .net = "psid_wecc240/wecc240.net.json",
-        .dyn = "psid_wecc240/wecc240_ufls.dyn.json",
-        .t_end = 3.0,
-    },
 };
-
-struct RunCapture
-{
-  Trajectory traj {};
-  std::vector<SwitchingEvent> events {};
-  long steps {0};
-  long newton_iters {0};
-  int mode_events {0};
-};
-
-RunCapture env_run(Simulation& sim, double t_end)
-{
-  SimulationOptions opts;
-  opts.t_end = t_end;
-  opts.output_dt = 0.01;
-  RunCapture c;
-  auto rep = sim.run(opts, c.traj);
-  REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
-  c.events = sim.topology().events();
-  c.steps = rep->stats.steps;
-  c.newton_iters = rep->stats.newton_iters;
-  c.mode_events = rep->mode_events;
-  return c;
-}
-
-/// Bit-identical: every sample, every event, the same step sequence.
-bool same_run(const RunCapture& a, const RunCapture& b)
-{
-  const auto same_event = [](const SwitchingEvent& x, const SwitchingEvent& y)
-  {
-    return x.t == y.t && x.device == y.device && x.stage == y.stage
-        && x.action == y.action && x.target == y.target
-        && x.amount_mw == y.amount_mw;
-  };
-  return a.traj.t == b.traj.t && a.traj.z == b.traj.z
-      && std::ranges::equal(a.events, b.events, same_event)
-      && a.steps == b.steps && a.newton_iters == b.newton_iters
-      && a.mode_events == b.mode_events;
-}
 
 bool same_margin(const Margin& a, const Margin& b)
 {
@@ -269,7 +209,8 @@ gtopt::stab::NetworkCase scaled_point(const gtopt::stab::test::LoadedCase& c,
   return nc;
 }
 
-/// Resident set size [MB] (/proc/self/statm).
+/// Resident set size [MB] (/proc/self/statm; 0 where there is no /proc,
+/// e.g. Windows: the value is only printed, never checked).
 double rss_mb()
 {
   std::ifstream f {"/proc/self/statm"};
@@ -393,6 +334,28 @@ TEST_CASE(
   CHECK(worst < 1e-4);  // the BDF error here is ~6e-6 rad
 }
 
+TEST_CASE("StabilityEnv: a generation_reduce needs its fraction")  // NOLINT
+{
+  auto env = make_env(kundur_quiet());
+  auto reduce = env_event("reduce_G1", 1.0, "generation_reduce");
+  reduce.generator = 1;
+  for (const gtopt::OptReal bad :
+       {gtopt::OptReal {}, gtopt::OptReal {0.0}, gtopt::OptReal {1.5}})
+  {
+    reduce.fraction = bad;
+    const std::vector<Contingency> list {{reduce}};
+    const auto r = env->solve(list, oracle_options());
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().code == EnvStatus::input);
+    CHECK(r.error().message.contains("reduce_G1"));
+    CHECK(r.error().message.contains("fraction"));
+  }
+  reduce.fraction = 0.1;
+  const std::vector<Contingency> list {{reduce}};
+  const auto r = env->solve(list, oracle_options());
+  CHECK_MESSAGE(r.has_value(), gtopt::stab::test::error_of(r));
+}
+
 TEST_CASE("StabilityEnv: margins, determinism, snapshot / restore")  // NOLINT
 {
   const auto c = kundur_quiet();
@@ -461,6 +424,321 @@ TEST_CASE("StabilityEnv: margins, determinism, snapshot / restore")  // NOLINT
                         a.stats.steps,
                         full.stats.steps));
   }
+}
+
+namespace
+{
+
+/// The vectors behind an OperatingPoint, read from a case.
+struct PointData
+{
+  std::vector<double> gen_p {};
+  std::vector<double> gen_q {};
+  std::vector<std::uint8_t> gen_on {};
+  std::vector<double> demand_p {};
+  std::vector<double> demand_q {};
+  std::vector<std::uint8_t> demand_on {};
+  std::vector<std::uint8_t> branch_on {};
+
+  [[nodiscard]] OperatingPoint view() const
+  {
+    return {
+        .gen_p = gen_p,
+        .gen_q = gen_q,
+        .gen_in_service = gen_on,
+        .demand_p = demand_p,
+        .demand_q = demand_q,
+        .demand_in_service = demand_on,
+        .branch_in_service = branch_on,
+    };
+  }
+};
+
+/// Kundur at 0.7 of its load, G1 and G2 at 450 MW, G4 at 750 MW: a point
+/// that also solves with G2 at 0 MW, in or out of service.
+PointData kundur_light(const gtopt::stab::test::LoadedCase& c,
+                       double load = 0.7)
+{
+  const double sb = c.net.options.sbase();
+  PointData d;
+  d.gen_p = {450.0 / sb, 450.0 / sb, 0.0, 750.0 / sb};
+  d.gen_q.assign(c.net.generator_array.size(), 0.0);
+  d.gen_on.assign(c.net.generator_array.size(), 1);
+  for (const auto& l : c.net.demand_array) {
+    d.demand_p.push_back(load * l.p / sb);
+    d.demand_q.push_back(load * l.q / sb);
+    d.demand_on.push_back(1);
+  }
+  d.branch_on.assign(c.net.line_array.size(), 1);
+  REQUIRE(d.gen_p.size() == c.net.generator_array.size());
+  return d;
+}
+
+OracleResult solve_at(StabilityEnv& env,
+                      const PointData& d,
+                      std::span<const Contingency> list,
+                      const OracleOptions& o = oracle_options())
+{
+  REQUIRE(env.set_operating_point(d.view()).has_value());
+  (void)env_init(env);
+  return env_solve(env, list, o);
+}
+
+}  // namespace
+
+TEST_CASE("StabilityEnv: a whole point leaves nothing of the last")  // NOLINT
+{
+  const auto c = kundur_quiet();
+  const std::vector<Contingency> list {
+      kundur_contingencies()[1]};  // the G1 trip
+  const auto base = kundur_light(c);
+  auto zero = base;  // G2's variable dropped: an explicit 0 MW ...
+  zero.gen_p[1] = 0.0;
+  auto out = zero;  // ... and, another thing, out of service
+  out.gen_on[1] = 0;
+  auto other = kundur_light(c, 0.65);
+  other.branch_on[2] = 0;
+
+  SUBCASE("every order of the points = a fresh env per point")
+  {
+    const std::array<const PointData*, 4> points {&base, &zero, &out, &other};
+    std::vector<OracleResult> fresh;
+    fresh.reserve(points.size());
+    for (const auto* p : points) {
+      fresh.push_back(solve_at(*make_env(c), *p, list));
+    }
+    auto env = make_env(c);
+    for (const std::size_t k : {0U, 2U, 0U, 1U, 3U, 1U, 2U, 3U, 0U}) {
+      CAPTURE(k);
+      CHECK(same_result(solve_at(*env, *points.at(k), list), fresh.at(k)));
+    }
+    // 0 MW in service keeps G2's inertia and voltage control: not the
+    // answer of the unit out of service
+    CHECK_FALSE(same_margin(fresh[1].angle, fresh[2].angle));
+    CHECK(fresh[1].stable != fresh[2].stable);
+  }
+  SUBCASE("a missing or non-finite value is an error, nothing changes")
+  {
+    auto env = make_env(c);
+    const auto before = solve_at(*env, base, list);
+    const auto refused = [&](const PointData& d)
+    {
+      const auto r = env->set_operating_point(d.view());
+      REQUIRE_FALSE(r.has_value());
+      CHECK(r.error().code == EnvStatus::input);
+    };
+    auto bad = base;
+    bad.gen_p.pop_back();
+    refused(bad);
+    bad = base;
+    bad.gen_on.clear();  // never "unchanged"
+    refused(bad);
+    bad = base;
+    bad.branch_on.clear();
+    refused(bad);
+    bad = base;
+    bad.demand_p[0] = std::numeric_limits<double>::quiet_NaN();
+    refused(bad);
+    CHECK(env->initialized());
+    CHECK(same_result(before, env_solve(*env, list)));
+  }
+  SUBCASE("the partial setters keep what is not listed")
+  {
+    auto env = make_env(c);
+    const auto was_out = solve_at(*env, out, list);
+    // G2 listed again, its service state not: still out of service
+    const std::array idx {1};
+    const std::array p {base.gen_p[1]};
+    const std::array q {0.0};
+    REQUIRE(env->set_generators(idx, p, q).has_value());
+    (void)env_init(*env);
+    CHECK(same_margin(env_solve(*env, list).angle, was_out.angle));
+    const std::array<std::uint8_t, 1> on {1};
+    REQUIRE(env->set_generators(idx, p, q, on).has_value());
+    (void)env_init(*env);
+    CHECK(same_margin(env_solve(*env, list).angle,
+                      solve_at(*env, base, list).angle));
+  }
+}
+
+TEST_CASE("StabilityEnv: per-contingency results and their order")  // NOLINT
+{
+  const auto c = kundur_quiet();
+  auto env = make_env(c);
+  const auto list = kundur_contingencies();
+  const auto a = env_solve(*env, list);
+  REQUIRE(a.contingencies.size() == list.size());
+  CHECK(a.complete);
+  for (std::size_t k = 0; k < list.size(); ++k) {
+    CAPTURE(k);
+    const auto& one = a.contingencies[k];
+    const auto alone = env_solve(*env, std::span {list}.subspan(k, 1));
+    CHECK(one.run);
+    CHECK(std::cmp_equal(one.contingency, k));
+    CHECK(one.verdict == alone.verdict);
+    CHECK(one.cause == alone.cause);
+    CHECK(one.angle.value == alone.angle.value);
+    CHECK(one.nadir.value == alone.nadir.value);
+    CHECK(one.rocof.value == alone.rocof.value);
+    CHECK(one.voltage.value == alone.voltage.value);
+    CHECK((one.severity < 0.0) == (one.verdict == Verdict::fail));
+  }
+  auto o = oracle_options();
+  o.order = critical_first(a.contingencies);
+  CHECK(std::ranges::is_permutation(o.order, std::array {0, 1, 2}));
+  CHECK(same_result(a, env_solve(*env, list, o)));
+  o.order = {2, 0, 1};
+  CHECK(same_result(a, env_solve(*env, list, o)));
+  for (const auto& bad :
+       {std::vector {0, 1}, std::vector {0, 1, 1}, std::vector {1, 2, 3}})
+  {
+    o.order = bad;
+    const auto r = env->solve(list, o);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().code == EnvStatus::input);
+  }
+}
+
+TEST_CASE("critical_first: by severity, the unknown ones last")  // NOLINT
+{
+  std::vector<ContingencyResult> r(5);
+  const std::array severity {0.5, -0.1, 0.0, 0.5, -0.3};
+  for (std::size_t k = 0; k < r.size(); ++k) {
+    r[k].contingency = static_cast<int>(k);
+    r[k].run = k != 2;
+    r[k].severity = severity.at(k);
+  }
+  CHECK(critical_first(r) == std::vector {4, 1, 0, 3, 2});
+  CHECK(critical_first({}).empty());
+}
+
+TEST_CASE("StabilityEnv: verdict_only gives the full verdict")  // NOLINT
+{
+  const auto c = kundur_quiet();
+  auto env = make_env(c);
+  const auto list = kundur_contingencies();
+  int insecure = 0;
+  int cut = 0;
+  // 0.72 with G2 at 0 puts the slack unit G3 at 0.915 of its rating; at
+  // 0.75 it would need 1.017, above the VMAX = 1 of its governor
+  for (const double load : {0.70, 0.65, 0.72}) {
+    for (const double g2 : {450.0, 0.0}) {
+      auto d = kundur_light(c, load);
+      d.gen_p[1] = g2 / c.net.options.sbase();
+      // tighter thresholds, so that both verdicts appear
+      for (const double angle : {std::numbers::pi, 0.7}) {
+        CAPTURE(load);
+        CAPTURE(g2);
+        CAPTURE(angle);
+        auto o = oracle_options(/*early_stop=*/false);
+        o.criteria.angle_spread_rad = angle;
+        const auto full = solve_at(*env, d, list, o);
+        CHECK(full.complete);
+        for (const auto& order : {std::vector<int> {},
+                                  std::vector {2, 1, 0},
+                                  critical_first(full.contingencies)})
+        {
+          for (const bool early : {false, true}) {
+            auto v = o;
+            v.verdict_only = true;
+            v.stop.on = early;
+            v.order = order;
+            const auto fast = env_solve(*env, list, v);
+            CHECK(fast.stable == full.stable);
+            CHECK(fast.verdict == full.verdict);
+            CHECK(fast.stats.steps <= full.stats.steps);
+            // the margins of a cut answer are upper bounds
+            CHECK(fast.angle.value >= full.angle.value);
+            CHECK(fast.nadir.value >= full.nadir.value);
+            cut += fast.complete ? 0 : 1;
+          }
+        }
+        insecure += full.stable ? 0 : 1;
+      }
+    }
+  }
+  CHECK(insecure > 0);
+  CHECK(cut > 0);
+  auto bad = oracle_options();
+  bad.verdict_only = true;
+  bad.cct.on = true;
+  const auto r = env->solve(list, bad);
+  REQUIRE_FALSE(r.has_value());
+  CHECK(r.error().code == EnvStatus::input);
+}
+
+TEST_CASE("StabilityEnv: a work limit is no verdict")  // NOLINT
+{
+  // a bound no run can meet: every contingency is not evaluated, the
+  // solve still answers, and the env serves the next query as before
+  const auto c = kundur_quiet();
+  auto env = make_env(c);
+  env_init(*env);
+  const auto list = kundur_contingencies();
+  const auto before = env_solve(*env, list);
+  auto o = oracle_options(/*early_stop=*/false);
+  o.work.window = 100.0;  // one window for the whole run
+  o.work.max_steps = 1;
+  o.dae.h_max = 1000.0;  // no steps granted for a capped step
+  const auto r = env_solve(*env, list, o);
+  CHECK_FALSE(r.stable);
+  CHECK(r.verdict != Verdict::pass);
+  CHECK_FALSE(r.complete);
+  CHECK(r.stats.work_limits == static_cast<int>(list.size()));
+  REQUIRE(r.not_evaluated.has_value());
+  CHECK((r.not_evaluated
+         && r.not_evaluated->reason.contains("not evaluated: work limit")));
+  REQUIRE(r.contingencies.size() == list.size());
+  for (const auto& one : r.contingencies) {
+    CHECK(one.run);
+    CHECK(one.verdict != Verdict::pass);
+  }
+  CHECK(same_result(before, env_solve(*env, list)));
+}
+
+TEST_CASE("StabilityEnv: the shared pre-event segment")  // NOLINT
+{
+  // contingencies of one point start alike: a list equals the same
+  // contingencies one by one on fresh envs
+  const auto c = kundur_quiet();
+  auto env = make_env(c);
+  env_init(*env);
+  const auto list = kundur_contingencies();
+  const auto all = env_solve(*env, list);
+  REQUIRE(all.contingencies.size() == list.size());
+  for (std::size_t k = 0; k < list.size(); ++k) {
+    auto fresh = make_env(c);
+    env_init(*fresh);
+    const auto one = env_solve(*fresh, std::span {&list[k], 1});
+    const auto& got = all.contingencies[k];
+    CHECK(got.angle.value == one.angle.value);
+    CHECK(got.nadir.value == one.nadir.value);
+    CHECK(got.rocof.value == one.rocof.value);
+    CHECK(got.voltage.value == one.voltage.value);
+    CHECK(got.verdict == one.verdict);
+  }
+}
+
+TEST_CASE("StabilityEnv: a trajectory on the built simulation")  // NOLINT
+{
+  const auto c = kundur_quiet();
+  auto env = make_env(c);
+  const auto list = kundur_contingencies();
+  const auto before = env_solve(*env, list);
+  SimulationOptions so;
+  so.t_end = 2.0;
+  so.output_dt = 0.05;
+  const auto a = env->trajectory(list[1], so);
+  REQUIRE_MESSAGE(a.has_value(), gtopt::stab::test::error_of(a));
+  CHECK(a->t.front() == 0.0);
+  CHECK(a->t.back() == doctest::Approx(2.0));
+  const auto b = env->trajectory(list[1], so);
+  REQUIRE_MESSAGE(b.has_value(), gtopt::stab::test::error_of(b));
+  CHECK(a->t == b->t);
+  CHECK(a->z == b->z);
+  // the env is as before: initialised, the same margins
+  CHECK(env->initialized());
+  CHECK(same_result(before, env_solve(*env, list)));
 }
 
 TEST_CASE("StabilityEnv: N points on one env = N fresh envs")  // NOLINT
@@ -652,12 +930,12 @@ TEST_CASE("StabilityEnv: the reuse win"
 {
   // K contingencies on one point: one env (build once, reset per run)
   // vs K fresh envs (load flow + DAE build + init per run).  Prints the
-  // times [s] and the heap bytes a build holds [MB] (glibc mallinfo2);
-  // meaningful on an optimized build only.
+  // times [s] and the heap bytes a build holds [MB] (glibc mallinfo2;
+  // 0 elsewhere); meaningful on an optimized build only.
   for (const auto& [net, dyn] :
        {std::pair {"kundur_k2a/k2a.json", "kundur_edac/k2a_edac.dyn.json"},
-        std::pair {"psid_wecc240/wecc240.net.json",
-                   "psid_wecc240/wecc240_ufls.dyn.json"}})
+        std::pair {"pf2gtopt_ieee39/IEEE_39.net.json",
+                   "ieee39_ufls/ieee39_ufls.dyn.json"}})
   {
     auto c = load_case(net, dyn);
     c.dyn.event_array.clear();
@@ -673,7 +951,7 @@ TEST_CASE("StabilityEnv: the reuse win"
     auto o = oracle_options();
     o.t_end = 5.0;
     using clock = std::chrono::steady_clock;
-    const auto heap = [] { return mallinfo2().uordblks; };
+    const auto heap = [] { return test::heap_in_use_bytes(); };
     const auto h0 = heap();
     const auto t0 = clock::now();
     auto env = make_env(c);
@@ -783,13 +1061,6 @@ TEST_CASE("Simulation::rebind: branch status, refusals")  // NOLINT
     REQUIRE((**sim).reset().has_value());
     CHECK(same_run(first, env_run(**sim, 3.0)));
   };
-  SUBCASE("a load that goes")
-  {
-    auto nc = c.net;
-    nc.demand_array[0].p = 0.0;
-    nc.demand_array[0].q = 0.0;
-    refused(nc, "appears or goes");
-  }
   SUBCASE("other line parameters")
   {
     auto nc = c.net;
@@ -831,7 +1102,7 @@ TEST_CASE("StabilityEnv: rebind = rebuild (bit-identical)")  // NOLINT
     CHECK_FALSE(ib.rebound);
     CHECK(same_result(env_solve(*a, list), env_solve(b, list)));
   }
-  // a demand out of service: its load goes, the rebind falls back.  Area
+  // a demand out of service: zero is a value, still a rebind.  Area
   // 1 then runs G1, G2 at 200 MW (the base export; with 1400 MW the tie
   // transfer has no load-flow solution)
   const std::array<std::uint8_t, 1> off {0};
@@ -846,9 +1117,9 @@ TEST_CASE("StabilityEnv: rebind = rebuild (bit-identical)")  // NOLINT
     REQUIRE(e->set_demands(idx, p, q, off).has_value());
   }
   const auto ia = env_init(*a);
-  CHECK(ia.rebuilt);
-  CHECK_FALSE(ia.rebound);
-  CHECK_FALSE(ia.rebind_refusal.empty());
+  CHECK(ia.rebound);
+  CHECK_FALSE(ia.rebuilt);
+  CHECK(ia.rebind_refusal.empty());
   (void)env_init(b);
   CHECK(same_result(env_solve(*a, list), env_solve(b, list)));
 }
@@ -942,7 +1213,6 @@ TEST_CASE("StabilityEnv: rebind vs rebuild per point"
   // fault.dyn.json.
   std::vector<std::pair<std::string, std::string>> cases {
       {"pf2gtopt_ieee39/IEEE_39.net.json", "pf2gtopt_ieee39/IEEE_39.dyn.json"},
-      {"psid_wecc240/wecc240.net.json", "psid_wecc240/wecc240_ufls.dyn.json"},
   };
   // NOLINTNEXTLINE(concurrency-mt-unsafe)
   if (const char* sen = std::getenv("GTOPT_STAB_SEN_DIR"); sen != nullptr) {
@@ -983,7 +1253,7 @@ TEST_CASE("StabilityEnv: rebind vs rebuild per point"
       double t_init = 0.0;
       AllocCount allocs {};
       const auto rss0 = rss_mb();
-      const auto h0 = mallinfo2().uordblks;
+      const auto h0 = test::heap_in_use_bytes();
       int rebound = 0;
       for (const double k : ks) {
         std::vector<double> p;
@@ -1001,8 +1271,8 @@ TEST_CASE("StabilityEnv: rebind vs rebuild per point"
         allocs.bytes += a.bytes;
         rebound += ir.rebound ? 1 : 0;
       }
-      const auto held =
-          (static_cast<double>(mallinfo2().uordblks) - static_cast<double>(h0))
+      const auto held = (static_cast<double>(test::heap_in_use_bytes())
+                         - static_cast<double>(h0))
           / 1e6;
       const auto n = static_cast<double>(ks.size());
       auto trip = env_event("trip", 1.0, "generator_trip");
@@ -1042,7 +1312,6 @@ TEST_CASE("Simulation::rebind: where a point's time goes"
   // [ms]; GTOPT_STAB_SEN_DIR adds the SEN.  Optimized builds only.
   std::vector<std::pair<std::string, std::string>> cases {
       {"pf2gtopt_ieee39/IEEE_39.net.json", "pf2gtopt_ieee39/IEEE_39.dyn.json"},
-      {"psid_wecc240/wecc240.net.json", "psid_wecc240/wecc240_ufls.dyn.json"},
   };
   // NOLINTNEXTLINE(concurrency-mt-unsafe)
   if (const char* sen = std::getenv("GTOPT_STAB_SEN_DIR"); sen != nullptr) {

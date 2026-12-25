@@ -2,14 +2,14 @@
 
 # Protecciones, esquemas de defensa y conmutación dinámica
 
-Estado: rama `feat/protections`.  Este documento describe la conmutación
+Este documento describe la conmutación
 de topología durante la simulación, los relés de frecuencia y tensión,
 las protecciones de generador, los esquemas EDAC / EDAG / ERAG, las
 salidas (registro de eventos y métricas de frecuencia) y su validación.
 
 ## 1. Conmutación dinámica de topología (`switching.hpp`)
 
-`TopologyManager` es el dueño del estado conmutable de una simulación:
+`TopologyManager` tiene a su cargo el estado conmutable de una simulación:
 estado de ramas (a través de `NetworkDae`), conexión de generadores,
 desprendimiento de carga e islas eléctricas.  Los eventos programados y
 los relés publican `SwitchAction`; el integrador las aplica en el
@@ -177,7 +177,7 @@ fracciones en (0, 1].  Un umbral de RoCoF negativo opera con frecuencia
 cayendo (df/dt ≤ umbral), uno positivo con frecuencia subiendo.
 
 Eventos programados nuevos (`event_array`): `generator_trip`
-(`generator`), `generation_reduce` (`generator`, `fraction`),
+(`generator`), `generation_reduce` (`generator`, `fraction`, obligatoria),
 `load_shed` (`demand`, `fraction`, por defecto 1), `load_reconnect`
 (`demand`), `reference_change` (`generator`, `ref` vref | pref | ref | plant_pref,
 `value`,
@@ -242,8 +242,7 @@ relé sin acción (`protection.no_action`).
 
 ## 7. Contexto normativo (valores de referencia)
 
-Valores verificados en las fuentes primarias (copias en
-`~/data/fuentes/<fuente>/` con `SOURCES.txt`, consultadas 2026-12-06):
+Valores verificados en las fuentes primarias (consultadas 2026-12-06):
 
 - **NTSyCS** [1]: EDAC por subfrecuencia de al menos 30 % de la
   demanda, por escalones crecientes con la severidad (art. 5-11);
@@ -286,16 +285,11 @@ escalones de [7, Sec. V-A, Tabla I] sobre las 19 cargas: 59,5 / 59,3 /
 lento 5 (2,5 % a 59,5 Hz tras 10 s).  Evento: disparo de G 09 (barra
 38, 830 MW, el "generador 38" de [7]).  `make_case.py` regenera el caso.
 
-**Referencia digitalizada.**  [7] informa sus resultados solo en
-figuras.  `li2020/digitize_fig12.py` digitaliza la curva por escalones
-de 830 MW de su Fig. 12 (frecuencia COI, sin reserva; manuscrito
-aceptado, p. 7).  La imagen raster se extrae con `pdfimages`, los ejes
-se calibran con las marcas de la propia figura y la curva se sigue
-píxel a píxel (resolución 0,036 s y 0,007 Hz).  Los puntos quedan en
-`li2020/fig12_830mw_stage.csv` (369 puntos); la imagen no se
-redistribuye.  `li2020/compare.py` calcula la frecuencia COI propia
-(Σ H_i Δω_i / Σ H_i sin la unidad disparada) y escribe
-`li2020/comparison.csv`.
+**Referencia.**  [7] informa sus resultados solo en figuras.  Los
+valores de abajo se leyeron de la curva por escalones de 830 MW de su
+Fig. 12 (frecuencia COI, sin reserva; manuscrito aceptado, p. 7); ni la
+figura ni la curva digitalizada se distribuyen aquí.  La frecuencia COI
+propia es Σ H_i Δω_i / Σ H_i sin la unidad disparada.
 
 **Variante de inercia.**  La pendiente inicial de su curva es
 −0,957 Hz/s (de 1,056 a 1,556 s).  Con los H de Athay es −0,32 Hz/s:

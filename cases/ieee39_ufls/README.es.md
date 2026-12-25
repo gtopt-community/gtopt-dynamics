@@ -2,10 +2,11 @@
 
 # IEEE 39 barras con EDAC por escalones (UFLS)
 
-Estudio de la etapa M5 de protecciones (docs/protections.md §8).
+
 
 - Red y máquinas: `../pf2gtopt_ieee39` (GENCLS; ver su README).
-- `ieee39_ufls.dyn.json`: las máquinas de ese caso más un TGOV1 por
+- `ieee39_ufls.dyn.json`: las máquinas y el modelo de carga (`exp_load`,
+  np = nq = 2) de ese caso más un TGOV1 por
   unidad (estatismo 5 % sobre la potencia nominal, sin reserva rodante),
   el disparo de G 09 (barra 38, 830 MW) a t = 1 s y la biblioteca
   `ufls.json`.
@@ -17,10 +18,8 @@ Estudio de la etapa M5 de protecciones (docs/protections.md §8).
   cargas.
 - `ieee39_ufls_hli.dyn.json`: el mismo caso con todos los H × 0,3324.
   Iguala la pendiente inicial de la Fig. 12 de Li et al.; es una
-  calibración declarada.
-- `li2020/`: digitalización de esa figura (`digitize_fig12.py`,
-  `fig12_830mw_stage.csv`) y comparación (`compare.py`,
-  `comparison.csv`).
+  calibración declarada.  La figura no se reproduce aquí.
+
 - `make_case.py` regenera los archivos `.json`.
 
 ```bash
@@ -29,8 +28,9 @@ gtopt_dyn --case ../pf2gtopt_ieee39/IEEE_39.net.json \
   --protection-out salida --t-event 1.0
 ```
 
-Resultado (H de Athay): se desprenden 1 006 MW (escalones 1, 2 y 5 en
-las 19 cargas).  El nadir COI es 59,24 Hz a los 11,6 s y la frecuencia
-es 60,00 Hz a los 60 s.  Sin el EDAC la frecuencia sigue cayendo
-(55,5 Hz a los 60 s).  Con H × 0,3324 el nadir es 59,17 Hz a los
-2,53 s; Li et al. dan 59,16 Hz a los 2,06 s (docs/protections.md §8).
+Resultado (H de Athay; `G 02` como slack; reposición en el umbral,
+`--relay-reset-band 0`): se desprenden 1 006 MW (escalones 1, 2 y 5 en
+las 19 cargas).  El nadir COI es 59,24 Hz a los 13,1 s y la frecuencia
+es 59,97 Hz a los 60 s.  Sin el EDAC la frecuencia sigue cayendo
+(55,6 Hz a los 60 s).  Con H × 0,3324 el nadir es 59,16 Hz a los
+2,56 s; Li et al. dan 59,16 Hz a los 2,06 s (docs/protections.md §8).

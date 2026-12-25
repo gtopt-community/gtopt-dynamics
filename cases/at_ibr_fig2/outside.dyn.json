@@ -1,0 +1,96 @@
+{
+  "network": "at_ibr_fig2.json",
+  "gencls_array": [
+    {
+      "uid": 1,
+      "name": "INFS",
+      "generator": 1,
+      "h": 0.0,
+      "xdp": 0.0001
+    }
+  ],
+  "regcb_array": [
+    {
+      "uid": 1,
+      "name": "PV",
+      "generator": 2,
+      "mbase": 100.0,
+      "rrpwr": 10.0,
+      "tg": 0.02,
+      "tfltr": 0.02,
+      "iqrmax": 999.0,
+      "iqrmin": -999.0,
+      "xe": 0.15,
+      "re": 0.0,
+      "te": 0.005,
+      "rateflg": 0,
+      "imax": 1.2
+    }
+  ],
+  "reecd_array": [
+    {
+      "uid": 1,
+      "name": "REEC",
+      "generator": 2,
+      "pfflag": 0,
+      "vflag": 1,
+      "qflag": 0,
+      "pqflag": 0,
+      "vdip": 0.9,
+      "vup": 1.1,
+      "trv": 0.02,
+      "dbd1": -0.05,
+      "dbd2": 0.05,
+      "kqv": 2.0,
+      "iqh1": 1.1,
+      "iql1": -1.1,
+      "vref0": 0.0,
+      "tp": 0.05,
+      "qmax": 0.5,
+      "qmin": -0.5,
+      "vmax": 1.1,
+      "vmin": 0.9,
+      "kqp": 0.0,
+      "kqi": 0.1,
+      "kvp": 0.0,
+      "kvi": 40.0,
+      "vref1": 0.0,
+      "tiq": 0.02,
+      "dpmax": 99.0,
+      "dpmin": -99.0,
+      "pmax": 1.0,
+      "pmin": 0.0,
+      "imax": 1.2,
+      "tpord": 0.02,
+      "rc": 0.0,
+      "xc": 0.0,
+      "kc": 0.0,
+      "tr1": 0.02,
+      "ke": 0.0,
+      "vblkl": 0.1,
+      "vblkh": 99.0,
+      "tblkdelay": 0.02
+    }
+  ],
+  "event_array": [
+    {
+      "uid": 1,
+      "name": "dip",
+      "time": 0.5,
+      "type": "source_voltage",
+      "bus": 1,
+      "value": 0.5
+    },
+    {
+      "uid": 2,
+      "name": "back",
+      "time": 1.7,
+      "type": "source_voltage",
+      "bus": 1,
+      "value": 1.0
+    }
+  ],
+  "protection_files": [
+    "at_ibr_2026_gfl.prot.json"
+  ]
+}

@@ -80,7 +80,7 @@ export function fieldsOf(model: ModelSchema): FieldSpec[] {
     if (p["x-unit"] !== undefined) spec.unit = p["x-unit"];
     if (p.minimum !== undefined) spec.min = p.minimum;
     if (p.maximum !== undefined) spec.max = p.maximum;
-    if (p.enum) spec.choices = p.enum;
+    if (p.enum) spec.choices = p.enum.map(String);
     if (reference) spec.reference = reference;
     if (p.description) spec.description = p.description;
     if (p.default !== undefined) spec.default = p.default;

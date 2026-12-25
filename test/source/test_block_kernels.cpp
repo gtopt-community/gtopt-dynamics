@@ -14,6 +14,7 @@
 #include <array>
 #include <cmath>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -21,6 +22,8 @@
 #include <vector>
 
 #include <doctest/doctest.h>
+#include <gtlu/sparse_lu.hpp>
+#include <gtopt_stability/dae_solver.hpp>
 #include <gtopt_stability/models/block_diagram_dae.hpp>
 #include <gtopt_stability/models/block_graph.hpp>
 #include <gtopt_stability/models/model_registry.hpp>
@@ -1130,6 +1133,16 @@ TEST_CASE(  // NOLINT
   // 608ccd7 (a free limited output is clipped algebraically: the STAB1
   // limiter, by design; it moved G2.delta by at most 3.5e-4 rad from
   // t = 1.25 s), with gtopt_dyn --t-end 5 --dt 0.25.
+  //
+  // The bits are those of one gtopt-lu arithmetic (the files as they are:
+  // 0.4.0; the three were rewritten for it with the command above, which
+  // gives the former files byte for byte with 0.3.0).  0.4.0 adds the entry
+  // next to the diagonal last in a row of U of a bus's two equations, so every
+  // solve moves in its last bits (its changelog says so) and no engine code can
+  // give the old ones back.  A gtopt pin that changes the LU's arithmetic
+  // therefore comes with new goldens, in the commit of the pin and after a look
+  // at the difference this test prints; with the LU unchanged a difference is a
+  // change of the engine.
   const std::array<std::array<std::string_view, 3>, 3> cases {{
       {"openipsl_esst4b/openipsl_esst4b.json",
        "openipsl_esst4b/openipsl_esst4b.dyn.json",
@@ -1161,6 +1174,10 @@ TEST_CASE(  // NOLINT
     std::size_t compared = 0;
     double worst = 0.0;
     std::string worst_col;
+    double worst_t = 0.0;
+    // first sample that moved by more than the last bits (c·eps, c = 1e3,
+    // of the value): from there on a step, Newton or root decision differs
+    double t_moved = -1.0;
     for (std::size_t j = 0; j < csv->header.size(); ++j) {
       const int col = j == 0 ? -1 : tr.column(csv->header[j]);
       REQUIRE_MESSAGE((j == 0 || col >= 0), csv->header[j]);
@@ -1173,6 +1190,15 @@ TEST_CASE(  // NOLINT
           if (std::abs(v - ref) > worst) {
             worst = std::abs(v - ref);
             worst_col = csv->header[j];
+            worst_t = tr.t[s];
+          }
+          const double last_bits = k_default_roundoff_factor
+              * std::numeric_limits<double>::epsilon()
+              * std::max(1.0, std::abs(ref));
+          if (std::abs(v - ref) > last_bits
+              && (t_moved < 0.0 || tr.t[s] < t_moved))
+          {
+            t_moved = tr.t[s];
           }
         }
         ++compared;
@@ -1185,7 +1211,22 @@ TEST_CASE(  // NOLINT
             worst,
             " in ",
             worst_col,
-            ")");
+            " at ",
+            worst_t,
+            " s; beyond the last bits from ",
+            t_moved,
+            " s, -1: never); gtopt-lu ",
+            gtlu::version(),
+            "; steps ",
+            rep->stats.steps,
+            ", Newton ",
+            rep->stats.newton_iters,
+            ", factors ",
+            rep->stats.factorizations,
+            ", roots ",
+            rep->stats.roots,
+            ", re-inits ",
+            rep->reinits);
     CHECK(differ == 0);
   }
   // the steady-state Newton is a fallback only: none of these uses it

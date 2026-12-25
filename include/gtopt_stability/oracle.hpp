@@ -8,7 +8,7 @@
  *
  * The minimal wiring of and the request API of the oracle
  * prototype (whitepaper §3, role 2): a models.json model library, the
- * state of an electrical system (the gtopt contract fields, #1062) and a
+ * state of an electrical system (the gtopt contract fields) and a
  * contingency go in; a verdict — stable or not, with one signed margin
  * per criterion — comes out.
  *
@@ -22,9 +22,9 @@
  *                                 MarginTracker on every accepted step)
  *                              → OracleVerdict
  *
- * `make_model_instance_wiring` is the reusable #1054 piece on its own
+ * `make_model_instance_wiring` is the reusable piece on its own
  * (a `BuildOptions::extra_controllers` closure); `oracle_evaluate` is one
- * shot: build, solve, verdict.  What is NOT here (/#1056):
+ * shot: build, solve, verdict.  What is NOT here:
  * the C ABI plugin table, bulk setters of an operating point, gradients.
  */
 
@@ -64,7 +64,7 @@ struct ModelInstance
 /// A request of the oracle prototype.  `system` holds the state of the
 /// electrical system in the gtopt contract fields (buses, branches,
 /// generators, demands; `options.f_base` / `s_base`, default 50 Hz / 100
-/// MVA when unset, #1062); `dynamics` the machine and load-model records
+/// MVA when unset); `dynamics` the machine and load-model records
 /// that animate it (the dyn.json shape, machines keyed to the generators
 /// by uid).  `contingency` is the event list of the evaluation (the same
 /// `Event` shape as the side-car: bus / line / generator / demand carry
@@ -85,6 +85,7 @@ struct OracleRequest
 /// One signed margin of the verdict (whitepaper §4.4): `margin.value` is
 /// positive when the criterion is met, negative when violated, in
 /// `margin.unit`; `margin.where` names the uids that set it and `t` when.
+/// `margin.verdict` is not_evaluated when the run did not measure it.
 struct OracleMetric
 {
   std::string_view name {};  ///< angle_spread | nadir | rocof | voltage
@@ -96,7 +97,8 @@ struct OracleMetric
 /// evaluation cost and — opt-in — the sampled trajectory of the run.
 struct OracleVerdict
 {
-  bool stable {true};
+  /// Every criterion measured and met (OracleResult::stable).
+  bool stable {false};
   std::vector<OracleMetric> metrics {};
   double shed_mw {0.0};
   double tripped_mw {0.0};
@@ -108,7 +110,7 @@ struct OracleVerdict
 using ExtraControllersFn =
     std::function<std::expected<void, std::string>(ControllerBuild&)>;
 
-/// The #1054 wiring: a `BuildOptions::extra_controllers` closure that
+/// The wiring: a `BuildOptions::extra_controllers` closure that
 /// instantiates `instances` through `loader` — one `ModelLoader::compile`
 /// per instance and one `BlockDiagramDae` per instance, bound to the
 /// machine of the instance's generator uid (the same wiring a registry
@@ -124,16 +126,17 @@ make_model_instance_wiring(ModelLoader& loader,
 /// environment (topology + machines + the model instances) and solve the
 /// contingency over `horizon_t`.  Deterministic: the same request gives
 /// the bit-identical verdict.  With `request.record_trajectories` the
-/// verdict carries the sampled trajectory of a second, identical build
-/// and run (the margin run itself records none, oracle mode).
+/// verdict carries the sampled trajectory of a second run of the same
+/// environment, from the same initial point, over the whole horizon (the
+/// margin run records none and may stop early).
 [[nodiscard]] std::expected<OracleVerdict, EnvError> oracle_evaluate(
     const OracleRequest& request);
 
 /// Parse an oracle request document (`json/json_oracle.hpp`); relative
 /// `models_file` paths resolve against `base_dir` (a request file's
 /// directory).  Every demand `zip` becomes a `zip_load_array` record —
-/// absent `zip`: constant power (pp = qp = 1, the #1062 default); given:
-/// the shares (a triple entirely unset defaults to constant power too);
+/// absent `zip`: constant power (pp = qp = 1, the default of the contract);
+/// given: the shares (a triple entirely unset defaults to constant power too);
 /// each triple must sum to 1.
 [[nodiscard]] std::expected<OracleRequest, std::string> parse_oracle_request(
     std::string text, const std::filesystem::path& base_dir = {});

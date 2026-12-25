@@ -17,7 +17,7 @@ export interface PropertySchema {
   description?: string;
   minimum?: number;
   maximum?: number;
-  enum?: string[];
+  enum?: (string | number)[];
   default?: JsonValue;
   "x-unit"?: string;
   "x-reference"?: "bus" | "line" | "generator" | "demand" | string;

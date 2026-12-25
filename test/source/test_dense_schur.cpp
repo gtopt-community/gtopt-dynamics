@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <print>
+#include <span>
 #include <vector>
 
 #include <doctest/doctest.h>
@@ -105,9 +108,22 @@ TEST_CASE("Real Schur form of small dense matrices")  // NOLINT
   }
   SUBCASE("rejects non-finite and bad sizes")
   {
-    CHECK_FALSE(dense::real_schur({1.0, NAN, 0.0, 1.0}, 2).has_value());
-    CHECK_FALSE(dense::real_schur({1.0, 2.0, 3.0}, 2).has_value());
-    CHECK_FALSE(dense::real_schur({}, 0).has_value());
+    // named arrays: a braced list -> std::span needs P2447
+    // (__cpp_lib_span_initializer_list), absent from MinGW's libstdc++
+    const std::array nan_a {
+        1.0,
+        std::numeric_limits<double>::quiet_NaN(),
+        0.0,
+        1.0,
+    };
+    const std::array short_a {
+        1.0,
+        2.0,
+        3.0,
+    };
+    CHECK_FALSE(dense::real_schur(nan_a, 2).has_value());
+    CHECK_FALSE(dense::real_schur(short_a, 2).has_value());
+    CHECK_FALSE(dense::real_schur(std::span<const double> {}, 0).has_value());
   }
 }
 

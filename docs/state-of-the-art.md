@@ -14,7 +14,7 @@ English | [Español](state-of-the-art.es.md)
 > source during this review are marked **(not verified)**. Versions and
 > dates correspond to what was observed in November 2026.
 
-**Design constraint from the project owner** (guides all of section 5):
+**Design constraint of the project** (guides all of section 5):
 
 > *Integrate, complement and improve what is available; but whatever has
 > to be implemented, implement it directly in C++ following the structure
@@ -550,11 +550,10 @@ impedances (for asymmetric IEC 60909).
 
 ### 5.3 Proposed data model (C++26, gtopt style)
 
-Repository `gtopt-dynamics` with the same structure as `gtopt-market`
+Repository `gtopt-dynamics` with the same structure as gtopt
 (`include/gtopt_stability/`, `source/`, `standalone/`, `test/`,
 `scripts/`, `cases/`), linking the `gtopt` library for the data model.
-Dynamic data go in a **side-car JSON** `*.dyn.json` (just like
-gtopt-market's `*.market.json`) that references by `uid`/name the elements
+Dynamic data go in a **side-car JSON** `*.dyn.json` that references by `uid`/name the elements
 of gtopt's `planning.json`.
 
 **(a) Missing AC/sequence attributes** — two options: (i) add `Opt*`
@@ -626,8 +625,7 @@ struct DynamicSystem
   is mapped with a variant tagged by `"model"` (`json_tagged_variant`).
 - Scalar parameters (`OptReal`), not `FieldSched`: the dynamics simulates
   a *snapshot*. The *snapshot* (dispatch) is taken from the
-  `planning.json` + gtopt output for a given (scenario, stage, block), or
-  from gtopt-market.
+  `planning.json` + gtopt output for a given (scenario, stage, block).
 - **`.dyr` importer** (C++ or Python `dyr2gtopt`): each PSS/E record
   `IBUS 'GENROU' ID p1 … pN /` maps 1:1 to a typed element; the PSS/E
   parameter order is documented in a `constexpr` array of names per model,
@@ -712,16 +710,10 @@ gtopt (modelo de datos, JSON, Parquet, WorkPool, plugins)
   before the dynamics. In the future, stability results (inertia margins,
   dynamic transfer limits) return to gtopt as constraints
   (`InertiaZone`/`InertiaProvision` already exist as a hook).
-- **gtopt-market**: its 30 s mock computes balance, CPF and Δf in a
-  quasi-static way (`rt.csv`). Integrations:
-  1. Export *snapshots* (state at 30 s) → `gtopt_dyn n1` / `tds` for the
-     dynamic security of each schedule/rescheduling.
-  2. Replace the quasi-static CPF with a reduced **frequency response
-     model** (multi-machine SFR with real governors, linearized from the
-     library) for Δf, nadir and RoCoF after trips (`trip.csv`), and
-     optionally with the full RMS simulation for selected events.
-- **gtopt-anax**: visualization of trajectories (Parquet, time ×
-  variable), mode maps and *mode shapes* over the SEN geography.
+- **Frequency response**: a reduced **frequency response model**
+  (multi-machine SFR with real governors, linearized from the library)
+  for Δf, nadir and RoCoF after trips, and optionally the full RMS
+  simulation for selected events.
 
 ### 5.6 Licenses
 
@@ -762,7 +754,7 @@ Kundur/Sauer-Pai/Milano).
 | **F3 – Minimal RMS engine** | 3 months | `DaeProblem`, trapezoidal + VDHN, Eigen/KLU, fault/opening events, GENCLS/GENROU, SEXS/IEEET1, TGOV1/HYGOV, ZIP, Parquet output | 10 s *flat run* with drift < 1e-6; SMIB and IEEE 9 vs OpenIPSL/ANDES RMS error < 1 % |
 | **F4 – Small-signal** | 1–2 months | Linearization (AD), dense and *shift-invert* eigenvalues, participation | IEEE PES TR-18 modes (Kundur, 39, 68) ±1 % frequency |
 | **F5 – IBR and SEN** | 3–4 months | REGC/REEC/REPC, ESST1A, GAST/IEEEG1, PSS2A, IEEE 421.5 non-windup limiters, IDA plugin, Infotécnica importer | WECC tests of generic models; IEEE 39 with IBR vs Dynawo/ANDES; G-perf-1 performance on ACTIVSg2000 |
-| **F6 – SEN validation** | 2–3 months | Full SEN case; ECF reproduced; gtopt-market integration (snapshots + SFR) and gtopt-anax | Nadir/RoCoF/settling frequency within ±0.05 Hz / ±10 % vs ECF; qualitative reconstruction of a real event (EAF) |
+| **F6 – SEN validation** | 2–3 months | Full SEN case; ECF reproduced | Nadir/RoCoF/settling frequency within ±0.05 Hz / ±10 % vs ECF; qualitative reconstruction of a real event (EAF) |
 | **F7 – Extensions** | ongoing | Grid-forming, HVDC, protections, EMT/DP (DPsim/ParaEMT references) | Case dependent |
 
 Main risk: **access to complete SEN dynamic data**. Mitigation: (1)

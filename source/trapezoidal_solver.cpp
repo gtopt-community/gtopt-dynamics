@@ -22,11 +22,35 @@ std::expected<void, std::string> TrapezoidalSolver::setup(
   m_problem_ = &problem;
   m_opts_ = opts;
   m_n_ = static_cast<std::size_t>(problem.size());
+  {
+    auto cond = newton_lu_conditioning(opts);
+    m_lu_.set_conditioning(cond);
+  }
+  m_lu_.set_block_pivot_starts(problem.block_pivot_starts());
+  m_lu_.set_tally(&m_stats_.lu);
+  m_lu_.set_threshold_fallback(opts.lu_threshold_fallback);
   if (auto r = m_lu_.setup(
           problem.pattern(), opts.linear_solver, opts.symbolic_cache);
       !r)
   {
     return r;
+  }
+  if (opts.var_scaling == VarScaling::nominal) {
+    std::vector<double> s_lu(m_n_, 1.0);
+    problem.var_scales_lu(s_lu);
+    m_lu_.set_variable_scales(s_lu);
+  }
+  m_event_consistent_ =
+      opts.event_state == EventState::consistent && problem.num_roots() > 0;
+  if (m_event_consistent_) {
+    if (auto r = m_event_proj_.setup(problem,
+                                     opts.linear_solver,
+                                     k_event_projection_tol,
+                                     opts.symbolic_cache);
+        !r)
+    {
+      return r;
+    }
   }
   const auto nnz = static_cast<std::size_t>(problem.pattern().nnz());
   m_jphi_.assign(nnz, 0.0);
@@ -34,8 +58,10 @@ std::expected<void, std::string> TrapezoidalSolver::setup(
   for (auto* v : {&m_w_, &m_res_, &m_rhs_, &m_dz_, &m_beta_}) {
     v->assign(m_n_, 0.0);
   }
+  m_w_lu_.assign(opts.lu_scaling == LuScaling::weights ? m_n_ : 0, 0.0);
   m_stats_ = {};
   m_stats_.system_size = m_n_;
+  m_stats_.lu.shown = lu_stats_shown(opts);
   return {};
 }
 
@@ -54,7 +80,11 @@ void TrapezoidalSolver::reinit(double t,
   m_factored_ = false;
   m_g_old_.assign(static_cast<std::size_t>(m_problem_->num_roots()), 0.0);
   m_problem_->roots(t, m_z_, m_g_old_);
-  m_rearm_.arm(*m_problem_, m_opts_.root_rearm_tol, t, m_g_old_);
+  // a switch before the restart may have changed the rows: the event
+  // projection refactors at its next use
+  m_event_proj_.invalidate();
+  m_rearm_.arm(
+      *m_problem_, m_opts_.root_rearm_tol, t, m_g_old_, m_opts_.root_hold);
   m_root_scratch_.offset = m_rearm_.offsets();
 }
 
@@ -65,7 +95,8 @@ std::expected<bool, std::string> TrapezoidalSolver::step(double h, bool be)
   for (std::size_t i = 0; i < m_n_; ++i) {
     m_beta_[i] = be ? -m_z_[i] / h : (-alpha * m_z_[i]) - m_zdot_[i];
   }
-  DaeProblem::error_weights(m_z_, m_opts_.rtol, m_opts_.atol, m_w_);
+  m_problem_->error_weights(
+      m_z_, m_opts_.rtol, m_opts_.atol, weight_scaling(m_opts_), m_w_);
 
   // predictor: explicit Euler on the differential unknowns
   std::vector<double> z(m_z_);
@@ -77,18 +108,24 @@ std::expected<bool, std::string> TrapezoidalSolver::step(double h, bool be)
   bool fresh = false;
   const auto refactor = [&](bool new_jac) -> std::expected<void, std::string>
   {
-    if (new_jac || !m_have_jphi_) {
+    const bool jac = new_jac || !m_have_jphi_;
+    if (jac) {
       m_problem_->jacobian_phi(t_new, z, m_jphi_);
       ++m_stats_.jac_evals;
       m_have_jphi_ = true;
       fresh = true;
     }
     m_problem_->combine(m_jphi_, alpha, m_values_);
-    if (auto r = m_lu_.factor(m_values_); !r) {
+    if (!m_w_lu_.empty()) {
+      m_problem_->to_lu(m_w_, m_w_lu_);
+      m_lu_.set_column_weights(m_w_lu_);
+    }
+    if (auto r = m_lu_.factor(m_values_, "trap_step"); !r) {
       return std::unexpected(r.error());
     }
     ++m_stats_.factorizations;
     m_stats_.lu_nnz = std::max(m_stats_.lu_nnz, m_lu_.fill_nnz());
+    record_condition(m_lu_, m_stats_, t_new, jac ? "jacobian" : "alpha");
     m_alpha_ref_ = alpha;
     m_factored_ = true;
     return {};
@@ -109,7 +146,7 @@ std::expected<bool, std::string> TrapezoidalSolver::step(double h, bool be)
         r = -r;
       }
       m_problem_->to_lu(m_res_, m_rhs_);
-      if (auto r = m_lu_.solve(m_rhs_); !r) {
+      if (auto r = m_lu_.solve_step(m_rhs_); !r) {
         return std::unexpected(r.error());
       }
       ++m_stats_.solves;
@@ -198,16 +235,18 @@ std::expected<AdvanceResult, std::string> TrapezoidalSolver::advance(
       m_rearm_.apply(m_g_new_);
       const Interpolant interp = [this](double t, std::span<double> z)
       { interpolate(t, z); };
-      const auto hit = locate_root(*m_problem_,
-                                   interp,
-                                   t_old,
-                                   m_g_old_,
-                                   m_t_,
-                                   m_g_new_,
-                                   root_time_tol(m_t_),
-                                   m_root_scratch_);
+      const auto hit =
+          locate_event(*m_problem_,
+                       interp,
+                       m_event_consistent_ ? &m_event_proj_ : nullptr,
+                       t_old,
+                       m_g_old_,
+                       m_t_,
+                       m_g_new_,
+                       root_time_tol(m_t_),
+                       m_root_scratch_,
+                       m_z_);
       if (hit) {
-        interpolate(hit->t, m_z_);
         m_t_ = hit->t;
         ++m_stats_.roots;
         m_rearm_.note_hit(m_t_, m_root_scratch_.g);

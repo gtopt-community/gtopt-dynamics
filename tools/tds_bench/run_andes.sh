@@ -1,7 +1,7 @@
 #!/bin/bash
 # ANDES timing runs on the bench host, pinned to core $CORE; first rep per config
 # is a warm-up (numba compile / code cache) and is tagged warm=0.
-R=${BENCH_DIR:-$HOME/tmp/stab-bench}; cd $R
+R=${BENCH_DIR:-$PWD/bench}; cd $R
 CORE=${CORE:-37}; REPS=${REPS:-5}; TAG=${TAG:-main}
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 OUT=$R/results/andes_$TAG.log; mkdir -p results; : > $OUT

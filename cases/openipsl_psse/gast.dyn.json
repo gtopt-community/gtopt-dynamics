@@ -1,0 +1,90 @@
+{
+ "network": "openipsl_psse.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "gENCLS",
+   "generator": 2,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.2,
+   "infinite_inertia": true
+  }
+ ],
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "gENROU",
+   "generator": 1,
+   "mbase": 100.0,
+   "td0p": 5.0,
+   "td0pp": 0.05,
+   "tq0pp": 0.1,
+   "h": 4.0,
+   "d": 0.0,
+   "xd": 1.41,
+   "xq": 1.35,
+   "xdp": 0.3,
+   "xdpp": 0.2,
+   "xl": 0.12,
+   "s10": 0.1,
+   "s12": 0.5,
+   "tq0p": 0.7,
+   "xqp": 0.6
+  }
+ ],
+ "ieeet1_array": [
+  {
+   "uid": 1,
+   "name": "iEEET1",
+   "generator": 1,
+   "tr": 0.06,
+   "ka": 200.0,
+   "ta": 0.001,
+   "vrmax": 2.0,
+   "vrmin": -2.0,
+   "ke": 0.1,
+   "te": 0.55,
+   "kf": 0.06,
+   "tf": 1.0,
+   "e1": 2.85,
+   "se1": 0.3,
+   "e2": 3.8,
+   "se2": 0.6
+  }
+ ],
+ "gast_array": [
+  {
+   "uid": 1,
+   "name": "gAST",
+   "generator": 1,
+   "r": 0.05,
+   "t1": 0.4,
+   "t2": 0.1,
+   "t3": 3.0,
+   "at": 0.9,
+   "kt": 2.0,
+   "vmax": 1.0,
+   "vmin": -0.05,
+   "dturb": 0.0
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "pwFault",
+   "time": 2.0,
+   "type": "bus_fault",
+   "bus": 4,
+   "x": 1e-06
+  },
+  {
+   "uid": 2,
+   "name": "pwFault_clear",
+   "time": 2.15,
+   "type": "clear_fault",
+   "bus": 4
+  }
+ ]
+}

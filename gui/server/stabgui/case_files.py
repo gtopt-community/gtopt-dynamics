@@ -149,9 +149,8 @@ def derived_mbase(
     plant_type: Mapping[str, Any],
     type_value: Any = None,
 ) -> float:
-    """mbase of a typed machine: the generator's rated power (one source,
-    docs/gtopt-integration.md §4.2), else the type's mbase, else from the
-    scheduled power and the type's power factor."""
+    """mbase of a typed machine: the generator's rated power (one source),
+    else the type's mbase, else from the scheduled power and the type's power factor."""
     g = gen or {}
     rated = g.get("rated_power")
     if isinstance(rated, (int, float)):

@@ -87,6 +87,11 @@ struct StabGenerator
 {
   Uid uid {unknown_uid};
   Name name {};
+  /// In service (default true).  false: out of service, i.e. off the
+  /// load flow (P = Q = 0, no `v_set`) and its machine tripped at t = 0
+  /// (out_of_service.hpp).  A unit online at 0 MW (condenser, spinning
+  /// reserve) leaves it unset or true.
+  OptBool active {};
   Uid bus {unknown_uid};
   Real pgen {0.0};  ///< scheduled active power [MW] (slack: initial guess)
   OptReal qgen {};  ///< reactive power of a PQ generator [MVAr]

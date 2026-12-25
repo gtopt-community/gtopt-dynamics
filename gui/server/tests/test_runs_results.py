@@ -36,7 +36,7 @@ from stabgui.runs import (
     status_progress,
     trajectory_path,
 )
-from stabgui.workspace import CaseError
+from stabgui.workspace import CaseError, WorkspaceStore
 
 from .conftest import open_case, wait_run
 
@@ -156,7 +156,7 @@ def test_kundur_run_and_results(  # pylint: disable=too-many-locals
         )
 
     # a second run on another solver and the run listing / deletion
-    trap = _run(client, ws, solver="trap", t_end=0.5, h=0.005)
+    trap = _run(client, ws, solver="trap", t_end=2, h=0.005)
     assert trap["state"] == "finished"
     assert client.delete(f"/api/workspaces/{ws}/runs/{trap['id']}").json()
     assert client.get(f"/api/workspaces/{ws}/runs/{trap['id']}").status_code == 404
@@ -188,17 +188,28 @@ def test_run_blocked_by_input_check(
 def test_engine_failure_is_reported(
     client: TestClient, settings: Settings, engine: Path
 ) -> None:
-    del engine
     ws = open_case(client, settings, "psd_omib")
     net = client.get(f"/api/workspaces/{ws}").json()["network"]
-    # passes the input check (no slack would not: count.slack), but the
-    # load flow cannot carry 500 p.u. over the lines
+    # the load flow cannot carry 500 p.u. over the lines
     net["generator_array"][1]["pgen"] = 50000.0
     client.put(f"/api/workspaces/{ws}/network", json=net)
-    info = _run(client, ws, t_end=1)
-    assert info["state"] == "failed"
-    assert "converge" in info["error"]
-    rid = info["id"]
+    # the engine's --check runs the load flow: the API refuses the run
+    r = client.post(f"/api/workspaces/{ws}/runs", json={"t_end": 1})
+    assert r.status_code == 422, r.text
+    check = r.json()["check"]
+    assert check["ok"] is False
+    assert any("converge" in i["message"] for i in check["issues"])
+    # a run of the workspace without that gate: the engine's own failure
+    ws_dir = WorkspaceStore(settings.workdir, settings.libraries, settings.roots).path(
+        ws
+    )
+    mgr = RunManager(engine)
+    info = mgr.start(ws, ws_dir, RunOptions(t_end=2))
+    mgr.wait(info.id)
+    final = RunManager.info(RunManager.run_dir(ws_dir, info.id))
+    assert final.state == "failed"
+    assert "converge" in (final.error or "")
+    rid = info.id
     assert client.get(f"/api/workspaces/{ws}/runs/{rid}/columns").status_code == 404
     op = client.get(f"/api/workspaces/{ws}/runs/{rid}/operating-point").json()
     assert op["report"] is None and op["lines"] == []

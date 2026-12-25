@@ -15,7 +15,7 @@ program and the oracle; nothing in it branches on the role.
 
 Every evaluation starts from an AC power flow.  The initialization is
 \gtopt's own \texttt{acpf::solve}---a Newton method on \gtopt's sparse
-LU---so the steady state from which the DAE departs is, by
+LU, the gtopt-lu library~\cite{gtoptlu2026}---so the steady state from which the DAE departs is, by
 construction, the one the optimizer uses.  Each dynamic model then
 performs its steady-state initialization against that solution
 (generator terminal conditions, exciter setpoints, governor valve
@@ -59,7 +59,12 @@ Three integrators cross-validate each other on every case.  The
 default production integrator is a variable-order, variable-step BDF
 method~\cite{byrne1975,hindmarsh2005}, with the built-in sparse LU of
 \gtopt{} as the reference linear solver and KLU~\cite{davis2010klu},
-Eigen and SuperLU available as run-time plugin alternatives.  A
+Eigen and SuperLU available as run-time plugin alternatives, never as
+an automatic fallback.  The reference LU factors with a static pivot
+order; a factor that meets a tiny pivot or an element growth above
+$10^{4}$ is re-pivoted by the same library with threshold partial
+pivoting, so a stiff instant keeps its accuracy instead of silently
+losing digits.  A
 fixed-step trapezoid integrator reproduces the classical RMS simulators
 (step sizes of \SIrange{1}{10}{\milli\second}); the nominal second
 order degrades to first order across events and limiter mode changes,

@@ -16,7 +16,7 @@ máquina de referencia de desarrollo, con un hilo; cada tiempo es el mínimo de 
 la proyección de la salida (§2b), que es un costo fijo por muestra
 igual para los tres integradores. **Todos** los sistemas (BDF, trapecio,
 ventanas de Chebyshev, reinicialización) se factorizan con la LU
-builtin de gtopt, que es la referencia; KLU, Eigen y SuperLU sólo se
+gtopt-lu, que es la referencia; KLU, Eigen y SuperLU sólo se
 usan si se piden con `--lu` (§5). Las tablas de exactitud no dependen
 del tipo de build.
 
@@ -30,11 +30,14 @@ del tipo de build.
 | `psd_three_bus` / sexs | GENROU + SEXS | ídem | PSS/E (V102, Efd) |
 | `kundur_k2a` | 4 × sexto orden + SEXS + TGOV1 + STAB1 | falla franca en B1, 1.0–1.1 s | PowerFactory RMS (TOPS, MIT) |
 | `ieee9_classical` | 3 × GENCLS, carga Z | falla en B7 a 1.0 s, despeje a 1.083 s abriendo L5-7 | integrador independiente (Kron + RK4, h = 1e-4) |
+| `openipsl_psse` (25 casos) | máquinas y controles PSS/E de OpenIPSL (GENROU/GENROE/GENSAL/GENSAE; 13 excitatrices, 5 gobernadores, 3 PSS) | falla franca en la barra FAULT, 2.00–2.15 s | OpenModelica 1.27.1 sobre OpenIPSL (BSD-3); ver [`openipsl-coverage.md`](openipsl-coverage.md) |
+| `kundur_k2a` + `k2a_wave1.dyn.json` | ola 1 OpenIPSL de punta a punta: GENROE + ESAC1A, GENSAE + SCRX, GENROE + ESST1A + GAST + PSS1A, GENROU + ESDC1A | falla franca en B1, 1.0–1.1 s | sin referencia externa: inicio plano, validación, estabilidad y amortiguamiento (20 s; Δω relativo en 18–20 s < 0.3 del pico, medido 0.05–0.09) |
+| `psse_psd_wave1` | GENROE, GENSAE, ESAC1A, GAST (3 barras) | salida de la línea 101-102, t = 1 s | PSS/E (PowerSimulationsDynamics.jl, pruebas 16, 19, 20, 21) |
 
 Hallazgos de modelado durante la validación:
 
 1. **GENCLS (OMIB).** La trayectoria de PSS/E calza con la forma de
-   potencia del swing, 2H Δω' = Pm − Pe − D·Δω: el error baja de
+   potencia del swing, 2H Δω' = Pm − Te − D·Δω: el error baja de
    2.0e-3 a 0.95e-3 rad respecto de la forma PSS/E de GENROU. El caso
    usa `"swing": "power"`.
 2. **GENROU.** S(1.0) = 0 apaga la saturación, como en PSS/E: el caso
@@ -42,6 +45,21 @@ Hallazgos de modelado durante la validación:
    6e-2 rad).
 3. **Kundur.** Se encontró y corrigió un error de cableado: el PSS
    quedaba desconectado. Hay una prueba de regresión.
+
+**Referencias de OpenIPSL (OpenModelica).** Cada prueba de OpenIPSL se
+corre con la carga a impedancia constante (envoltorio
+`cases/openipsl_psse/reference/<NOMBRE>_Z.mo`) en el contenedor
+`openmodelica/openmodelica:v1.27.1-minimal` (MSL 4.0.0 instalada una vez
+en el directorio de trabajo, `install_msl.mos`), DASSL con tolerancia
+1e-9, 2000 intervalos en 10 s; `reference/run_openmodelica.sh` lo hace
+para todos los envoltorios y `reference/extract_reference.py` guarda las
+columnas de referencia comprimidas (`<nombre>.csv.zst`, zstd -19).  El
+script toma `OPENIPSL` (el árbol de OpenIPSL) y `WORK` (un directorio
+de trabajo).  Segunda y
+tercera referencia: los resultados de PSS/E que publica PSD
+(`psse_psd_wave1`) y ANDES 2.0 (corrido aparte, nunca enlazado;
+`cases/psse_psd_wave1/reference/run_andes_wave1.py`) para los modelos que
+ANDES tiene (ESST1A, ESDC1A, IEEEX1, ESAC1A, EXAC1, EXAC2, AC8B, GAST).
 
 ## 2. Exactitud y costo frente a la referencia
 
@@ -125,6 +143,16 @@ proyección cuesta ~1 iteración de Newton por muestra (Kundur 10 s,
 salida cada 10 ms: 900 iteraciones, 2 factorizaciones, unos 5 ms);
 `--consistent-output 0` da la salida anterior.
 
+`--output-projection-tol X` (`SimulationOptions::output_projection_tol`,
+1e-10 p.u. por omisión) termina la proyección de una muestra.  Con 1e-6
+un caso nacional necesita la mitad de las iteraciones de Newton de la proyección
+(4 241 → 2 101) y un tercio de sus factorizaciones (116 → 38), y |V|
+cambia a lo más 1.1e-6 p.u., muy por debajo del error de integración con
+el rtol por omisión.  La trayectoria misma no cambia.
+`project_samples = false` omite la proyección cuando nadie lee una
+incógnita algebraica; el resultado de la corrida, incluido un colapso de
+tensión, es el mismo (`test_engine_collapse.cpp`).
+
 ## 3. A frente a B y convergencia (Kundur, 0–5 s)
 
 La referencia es BDF con rtol = 1e-8, atol = 1e-10 y h_max = 10 ms. La
@@ -205,7 +233,7 @@ Notas:
   Chebyshev windows give the same trajectory`).
 - **Trabajo frente a precisión.** Error máximo de δ frente a BDF con
   rtol = 1e-10, atol = 1e-12, h_max = 5 ms (Kundur: δ1 en 0–5 s;
-  IEEE 9: δ2 en 0–3 s), atol = rtol·1e-2, LU builtin:
+  IEEE 9: δ2 en 0–3 s), atol = rtol·1e-2, LU gtopt-lu:
 
   | Caso | Solver | rtol | Error máx. (rad) | wall ms | Newton | pasos | LU |
   |---|---|---|---|---|---|---|---|
@@ -246,8 +274,8 @@ Notas:
   BDF (n o 2n) en lugar de una de N·n con bloques densos N×N: 2.3
   veces menos tiempo que la ventana acoplada a igual trayectoria.
 - **Lo que queda.** Con la LU ya barata, el perfil de una corrida de
-  Kundur (10 s, rtol 1e-4) es: factorizaciones builtin 18 %, solves
-  builtin 6 %, sustitución de Schur 5 %, coeficientes de Chebyshev y
+  Kundur (10 s, rtol 1e-4) es: factorizaciones gtopt-lu 18 %, solves
+  gtopt-lu 6 %, sustitución de Schur 5 %, coeficientes de Chebyshev y
   Clenshaw 5 % (con la tabla de cosenos; antes 8 %), y el resto en la
   evaluación de los modelos. Casi todas las ventanas se refactorizan:
   H cambia en cada ventana (la matriz depende de 2/H, por eso la
@@ -282,25 +310,28 @@ Notas:
 
 ## 5. Backends de LU
 
-La LU **builtin** de gtopt es la de referencia y la de omisión en todo
+La LU **gtopt-lu** de gtopt es la de referencia y la de omisión en todo
 (BDF, trapecio, ventanas de Chebyshev y reinicialización). KLU, Eigen
 y SuperLU corren **sólo si se piden** (`--lu klu|eigen|superlu`,
-`DaeOptions::linear_solver`); `auto` es builtin. No hay respaldo
-automático: si la builtin rechaza un pivote, la corrida termina con un
-error que nombra `--lu`. El mismo caso se corre con todos los backends
+`DaeOptions::linear_solver`); `auto` es gtopt-lu. No hay respaldo
+hacia otro backend: una falla del orden estático la re-pivotea la
+misma gtopt-lu con pivoteo por umbral (`--lu-threshold-fallback`,
+activo por omisión, disparador de crecimiento 1e4), y sólo una matriz
+que también falla así termina la corrida con un error que nombra
+`--lu`. El mismo caso se corre con todos los backends
 (prueba `Kundur fault clearing on every LU backend`). Kundur, 10 s,
 rtol = 1e-4, tiempo de pared (mínimo de 9 corridas):
 
 | LU | BDF | Chebyshev Schur (omisión) | Chebyshev acoplado |
 |---|---|---|---|
-| builtin | 7 ms | **38 ms** | 78 ms |
+| gtopt-lu | 7 ms | **38 ms** | 78 ms |
 | KLU | 8 ms | 37 ms | 53 ms |
 | Eigen SparseLU | 17 ms | 93 ms | 173 ms |
-| antes: builtin | 6 ms | — | 914 ms (1 081 ms re-medido) |
+| antes: gtopt-lu | 6 ms | — | 914 ms (1 081 ms re-medido) |
 
 Notas:
 
-- **Por qué la builtin tardaba 914 ms.** No era falta de pivoteo en la
+- **Por qué la gtopt-lu tardaba 914 ms.** No era falta de pivoteo en la
   LU, era el uso: la ventana acoplada se ordenaba por nodo
   (j·n + p). En ese orden la diagonal lleva D_jj, que vale cero en el
   nodo central de todo N par, y el bloque D⊗M rellena entre todos los
@@ -312,17 +343,17 @@ Notas:
     diferencial queda contiguo y, invertido, no tiene pivotes que se
     anulen (min |pivote| / max |D| ≥ 0.05 hasta N = 16, contra 1e-16
     en el orden por nodo con N par). `--cheb-node-major 1` vuelve al
-    orden anterior, que con builtin falla con un error explícito;
+    orden anterior, que con gtopt-lu falla con un error explícito;
   - el **solve desacoplado de Schur** (§4), con sistemas del tamaño de
     BDF en el orden del problema;
   - un `SymbolicCache` para no repetir el análisis por grado.
 - **Reinicialización.** La matriz de reinicialización consistente
-  (identidad en las filas diferenciales) se factoriza con la builtin
+  (identidad en las filas diferenciales) se factoriza con gtopt-lu
   en el orden del problema. Sólo cuando se pide KLU explícitamente, y
   KLU la declara singular (su forma triangular por bloques se fija en
   `analyze` y ve un transversal numéricamente nulo aunque cond = 78),
-  esa única matriz pasa a la builtin y el paso siguiente vuelve a KLU.
-- **gtopt no necesitó cambios**: la LU builtin factoriza todas las
+  esa única matriz pasa a gtopt-lu y el paso siguiente vuelve a KLU.
+- **gtopt no necesitó cambios**: gtopt-lu factoriza todas las
   matrices de gtopt-dynamics en el orden correcto, así que no se
   agregó pivoteo parcial a `sparse_lu`.
 

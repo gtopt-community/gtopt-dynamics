@@ -28,3 +28,26 @@ pick up and reset without tripping).
 gtopt_dyn --case ../kundur_k2a/k2a.json --dyn k2a_edac.dyn.json \
   --t-end 20 --out traj.csv --protection-out salida --t-event 1.0
 ```
+
+## Variants without EDAC and with constant-power load
+
+`k2a_trip.dyn.json` is `k2a_edac.dyn.json` without `protection_files`
+(no EDAC): an overlay file cannot remove an entry of an array (arrays
+are concatenated when files are merged), so the variant without load
+shedding is a file of its own.  `zip_constant_power.dyn.json` is an
+overlay that makes L1 and L2 constant-power ZIP loads (`pp = qp = 1`);
+below `vlow` = 0.7 p.u. the constant-power part becomes constant
+impedance (PQBRAK of PSS/E).  The test `oracle: constant-power loads
+give the textbook state gradient` (test_oracle_plugin.cpp) uses both
+with loads × 0.5.
+
+```bash
+gtopt_dyn --case ../kundur_k2a/k2a.json --dyn k2a_trip.dyn.json \
+  --dyn zip_constant_power.dyn.json --t-end 8 --out traj.csv
+```
+
+## Licence of the data
+
+The data derived from TOPS (<https://github.com/hallvar-h/TOPS>), MIT,
+Copyright (c) 2022-present Hallvar Haugdal, stay under that licence:
+[`LICENSE-TOPS`](LICENSE-TOPS).

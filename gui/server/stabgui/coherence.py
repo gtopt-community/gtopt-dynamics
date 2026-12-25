@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
-"""Coherence of the stability case with gtopt (docs/gtopt-integration.md §4.3).
+"""Coherence of the stability case with gtopt.
 
 Seven checks, V1-V7, all judged by gtopt's coherence validator: its
 report (``ops/coherence.json``, the validation framework's JSON, imported
 with the operating points) gives every row.  The GUI shows it and never
-recomputes a check (docs/gtopt-integration-review.md); without a report
+recomputes a check; without a report
 each row says what is needed.
 """
 

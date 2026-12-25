@@ -14,6 +14,7 @@
 
 #include <gtopt/csv_table_writer.hpp>
 #include <gtopt_stability/frequency_metrics.hpp>
+#include <gtopt_stability/models/protection_dae.hpp>
 
 namespace gtopt::stab
 {
@@ -159,7 +160,8 @@ std::expected<void, std::string> write_protection_outputs(
     const Simulation& sim,
     const Trajectory& traj,
     double f_base,
-    const FrequencyMetricsOptions& opts_in)
+    const FrequencyMetricsOptions& opts_in,
+    const ImpedanceProbe* probe)
 {
   std::error_code ec;
   std::filesystem::create_directories(dir, ec);
@@ -255,7 +257,45 @@ std::expected<void, std::string> write_protection_outputs(
       return std::unexpected(r.error());
     }
   }
+  if (probe != nullptr && !probe->samples().empty()) {
+    return write_impedance_csv(dir / "impedance.csv", *probe);
+  }
   return {};
+}
+
+std::expected<void, std::string> write_impedance_csv(
+    const std::filesystem::path& file, const ImpedanceProbe& probe)
+{
+  CsvRows rows({
+      {"t_s", CsvRows::Kind::real},
+      {"point", CsvRows::Kind::text},
+      {"devices", CsvRows::Kind::text},
+      {"r_pu", CsvRows::Kind::real},
+      {"x_pu", CsvRows::Kind::real},
+      {"r_ohm", CsvRows::Kind::real},
+      {"x_ohm", CsvRows::Kind::real},
+  });
+  std::vector<std::string> devices;
+  for (const auto& p : probe.points()) {
+    std::string d;
+    for (const auto& n : p.devices) {
+      d += d.empty() ? n : " " + n;
+    }
+    devices.push_back(std::move(d));
+  }
+  const auto pts = probe.points();
+  for (const auto& s : probe.samples()) {
+    const auto& p = pts[static_cast<std::size_t>(s.point)];
+    const double zb = p.zapp.z_base_ohm;
+    rows.real(s.t)
+        .text(p.zapp.label)
+        .text(devices[static_cast<std::size_t>(s.point)])
+        .real(s.z.real())
+        .real(s.z.imag())
+        .real(s.z.real() * zb)
+        .real(s.z.imag() * zb);
+  }
+  return rows.write(file);
 }
 
 }  // namespace gtopt::stab

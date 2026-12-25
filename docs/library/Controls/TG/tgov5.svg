@@ -1,0 +1,367 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2540" height="940" viewBox="0 0 2540 940" font-family="sans-serif" font-size="11">
+<defs>
+<marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#333"/></marker>
+</defs>
+<style>
+.glyph{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.glyph-thick{fill:none;stroke:currentColor;stroke-width:9}
+.glyph-fill{fill:currentColor;stroke:none}
+.glyph-label{fill:currentColor;stroke:none;font-size:30px;font-weight:bold;text-anchor:middle}
+.wire{fill:none;stroke:#333;stroke-width:1.6}
+</style>
+<text x="24" y="28" font-size="15" font-weight="bold">tgov5</text>
+<text x="24" y="44" fill="#666">PSS/E TGOV5; IEEE PES-TR1 (2013) Fig. 2-10 (the fuel delay as a Padé 2/2)</text>
+<path class="wire" d="M31 292 L70.5 292 L70.5 642 L110 642" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M166 642 L182 642 L182 658 L198 658" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2220 776 L2220 721.5 L278 721.5 L278 667" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M246 658 L262 658 L262 667 L278 667" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M490 622 L490 644.5 L278 644.5 L278 667" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M308 667 L326 667 L326 670 L344 670" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M396.4 670 L415.2 670 L415.2 622 L434 622" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M490 622 L522 622" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1672 631 L1672 626.5 L522 626.5 L522 622" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M578 622 L594 622 L594 562 L610 562" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M666 562 L682 562 L682 250 L698 250" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M754 250 L786 250" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M842 250 L889 250 L889 212 L936 212" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M666 562 L878 562 L878 92 L1090 92" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M754 250 L772 250 L772 166 L790 166" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M842 250 L891 250 L891 282 L940 282" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M992 212 L1090 212" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1138 92 L1162 92 L1162 183 L1186 183" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M838 166 L1012 166 L1012 183 L1186 183" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M988 282 L1087 282 L1087 183 L1186 183" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1138 212 L1162 212 L1162 183 L1186 183" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1216 183 L1862.5 183 L1862.5 482 L2509 482" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 292 L72.5 292 L72.5 710 L114 710" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 444 L118.5 444 L118.5 741 L206 741" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M162 710 L184 710 L184 741 L206 741" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M478 863 L1365 863 L1365 878 L2252 878" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2220 776 L2236 776 L2236 878 L2252 878" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2308 878 L2340 878" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 596 L1225.5 596 L1225.5 877 L2420 877" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2388 878 L2404 878 L2404 877 L2420 877" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2450 877 L2450 770.5 L1926 770.5 L1926 664" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1868 654 L1897 654 L1897 664 L1926 664" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M236 741 L1138 741 L1138 717 L2040 717" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1982 664 L2011 664 L2011 717 L2040 717" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 368 L185.5 368 L185.5 332 L340 332" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2220 776 L2238 776 L2238 750 L2256 750" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2070 717 L2102 717" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M402 332 L1252 332 L1252 717 L2102 717" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2304 750 L2304 733.5 L2102 733.5 L2102 717" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2132 717 L2148 717 L2148 776 L2164 776" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 444 L72.5 444 L72.5 830 L114 830" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M162 830 L305 830 L305 863 L448 863" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 672 L239.5 672 L239.5 863 L448 863" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M478 863 L1091 863 L1091 635 L1704 635" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1672 631 L1688 631 L1688 635 L1704 635" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1734 635 L1750 635 L1750 654 L1766 654" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1734 635 L1760 635 L1760 516 L1786 516" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1848 516 L1874 516 L1874 462 L1900 462" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M236 741 L381 741 L381 532 L526 532" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M666 562 L684 562 L684 504 L702 504" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M2008 462 L2008 468.5 L800 468.5 L800 475" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M574 532 L687 532 L687 475 L800 475" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M750 504 L775 504 L775 475 L800 475" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M830 475 L852 475 L852 504 L874 504" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1054 504 L1086 504" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1142 504 L1174 504" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1230 504 L1246 504 L1246 543 L1262 543" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M666 562 L964 562 L964 543 L1262 543" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1292 543 L1308 543 L1308 542 L1324 542" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1380 542 L1396 542 L1396 522 L1412 522" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M31 520 L761.5 520 L761.5 521 L1492 521" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1460 522 L1476 522 L1476 521 L1492 521" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M666 562 L682 562 L682 622 L698 622" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M666 562 L682 562 L682 622 L698 622" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M754 622 L1154 622 L1154 570 L1554 570" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1522 521 L1538 521 L1538 570 L1554 570" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1380 542 L1511 542 L1511 631 L1642 631" marker-end="url(#arrowhead)"/>
+<path class="wire" d="M1610 570 L1626 570 L1626 631 L1642 631" marker-end="url(#arrowhead)"/>
+<g class="blk" data-id="lead" transform="translate(110 620)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1+s·t2</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·t1</text>
+<text x="0" y="54" font-size="8" fill="#888">lead</text>
+</g>
+<g class="blk" data-id="g_k" transform="translate(198 636)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k</text>
+<text x="0" y="54" font-size="8" fill="#888">g_k</text>
+</g>
+<g class="blk" data-id="err" transform="translate(278 652)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−−</text>
+<text x="0" y="40" font-size="8" fill="#888">err</text>
+</g>
+<g class="blk" data-id="g_t3" transform="translate(344 648)">
+<path d="M0 0 L52.4 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="20.96" y="26" text-anchor="middle" fill="#222">1/t3</text>
+<text x="0" y="54" font-size="8" fill="#888">g_t3</text>
+</g>
+<g class="blk" data-id="valve" transform="translate(434 600)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">s·1</text>
+<text x="56" y="-3" text-anchor="end" font-size="9" fill="#a33">vmax</text>
+<text x="56" y="54" text-anchor="end" font-size="9" fill="#a33">vmin</text>
+<text x="0" y="54" font-size="8" fill="#888">valve</text>
+</g>
+<g class="blk" data-id="flow" transform="translate(522 600)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="26" text-anchor="middle" fill="#222">×</text>
+<text x="0" y="54" font-size="8" fill="#888">flow</text>
+</g>
+<g class="blk" data-id="lag4" transform="translate(610 540)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·t4</text>
+<text x="0" y="54" font-size="8" fill="#888">lag4</text>
+</g>
+<g class="blk" data-id="lag5" transform="translate(698 228)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·t5</text>
+<text x="0" y="54" font-size="8" fill="#888">lag5</text>
+</g>
+<g class="blk" data-id="lag6" transform="translate(786 228)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·t6</text>
+<text x="0" y="54" font-size="8" fill="#888">lag6</text>
+</g>
+<g class="blk" data-id="lag7" transform="translate(936 190)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·t7</text>
+<text x="0" y="54" font-size="8" fill="#888">lag7</text>
+</g>
+<g class="blk" data-id="g1" transform="translate(1090 70)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k1</text>
+<text x="0" y="54" font-size="8" fill="#888">g1</text>
+</g>
+<g class="blk" data-id="g3" transform="translate(790 144)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k3</text>
+<text x="0" y="54" font-size="8" fill="#888">g3</text>
+</g>
+<g class="blk" data-id="g5" transform="translate(940 260)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k5</text>
+<text x="0" y="54" font-size="8" fill="#888">g5</text>
+</g>
+<g class="blk" data-id="g7" transform="translate(1090 190)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k7</text>
+<text x="0" y="54" font-size="8" fill="#888">g7</text>
+</g>
+<g class="blk" data-id="pmech" transform="translate(1186 168)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">++++</text>
+<text x="0" y="40" font-size="8" fill="#888">pmech</text>
+</g>
+<g class="blk" data-id="g_b" transform="translate(114 688)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">b</text>
+<text x="0" y="54" font-size="8" fill="#888">g_b</text>
+</g>
+<g class="blk" data-id="dmw" transform="translate(206 726)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−</text>
+<text x="0" y="40" font-size="8" fill="#888">dmw</text>
+</g>
+<g class="blk" data-id="psp_po" transform="translate(2252 856)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="26" text-anchor="middle" fill="#222">×</text>
+<text x="0" y="54" font-size="8" fill="#888">psp_po</text>
+</g>
+<g class="blk" data-id="g_k12" transform="translate(2340 856)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k12</text>
+<text x="0" y="54" font-size="8" fill="#888">g_k12</text>
+</g>
+<g class="blk" data-id="c2s" transform="translate(2420 862)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">++</text>
+<text x="0" y="40" font-size="8" fill="#888">c2s</text>
+</g>
+<g class="blk" data-id="corr" transform="translate(1926 642)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="26" text-anchor="middle" fill="#222">×</text>
+<text x="0" y="54" font-size="8" fill="#888">corr</text>
+</g>
+<g class="blk" data-id="s1" transform="translate(2040 702)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−</text>
+<text x="0" y="40" font-size="8" fill="#888">s1</text>
+</g>
+<g class="blk" data-id="pe_f" transform="translate(340 310)">
+<rect width="62" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="31" y="17" text-anchor="middle" fill="#222">kmw</text>
+<line x1="6" y1="22" x2="56" y2="22" stroke="#222" stroke-width="1"/>
+<text x="31" y="35" text-anchor="middle" fill="#222">1+s·tmw</text>
+<text x="0" y="54" font-size="8" fill="#888">pe_f</text>
+</g>
+<g class="blk" data-id="g_kl" transform="translate(2256 728)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">kl</text>
+<text x="0" y="54" font-size="8" fill="#888">g_kl</text>
+</g>
+<g class="blk" data-id="s2" transform="translate(2102 702)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−−</text>
+<text x="0" y="40" font-size="8" fill="#888">s2</text>
+</g>
+<g class="blk" data-id="load" transform="translate(2164 754)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">k14</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">s·1</text>
+<text x="56" y="-3" text-anchor="end" font-size="9" fill="#a33">lmax</text>
+<text x="56" y="54" text-anchor="end" font-size="9" fill="#a33">lmin</text>
+<text x="0" y="54" font-size="8" fill="#888">load</text>
+</g>
+<g class="blk" data-id="g_k13" transform="translate(114 808)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k13</text>
+<text x="0" y="54" font-size="8" fill="#888">g_k13</text>
+</g>
+<g class="blk" data-id="psp" transform="translate(448 848)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">++</text>
+<text x="0" y="40" font-size="8" fill="#888">psp</text>
+</g>
+<g class="blk" data-id="perr" transform="translate(1704 620)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−</text>
+<text x="0" y="40" font-size="8" fill="#888">perr</text>
+</g>
+<g class="blk" data-id="db" transform="translate(1766 632)">
+<rect width="102" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="51" y="17" text-anchor="middle" fill="#222">deadband</text>
+<line x1="6" y1="22" x2="96" y2="22" stroke="#222" stroke-width="1"/>
+<text x="51" y="35" text-anchor="middle" fill="#222">[(-dpe), dpe]</text>
+<text x="0" y="54" font-size="8" fill="#888">db</text>
+</g>
+<g class="blk" data-id="ctl_ll" transform="translate(1786 494)">
+<rect width="62" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="31" y="17" text-anchor="middle" fill="#222">1+s·tr</text>
+<line x1="6" y1="22" x2="56" y2="22" stroke="#222" stroke-width="1"/>
+<text x="31" y="35" text-anchor="middle" fill="#222">1+s·tr1</text>
+<text x="0" y="54" font-size="8" fill="#888">ctl_ll</text>
+</g>
+<g class="blk" data-id="ctl" transform="translate(1900 440)">
+<rect width="108" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="54" y="26" text-anchor="middle" fill="#222">(ki*ti) + ki/s</text>
+<text x="108" y="-3" text-anchor="end" font-size="9" fill="#a33">cmax</text>
+<text x="108" y="54" text-anchor="end" font-size="9" fill="#a33">cmin</text>
+<text x="0" y="54" font-size="8" fill="#888">ctl</text>
+</g>
+<g class="blk" data-id="g_k11" transform="translate(526 510)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k11</text>
+<text x="0" y="54" font-size="8" fill="#888">g_k11</text>
+</g>
+<g class="blk" data-id="g_k10" transform="translate(702 482)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k10</text>
+<text x="0" y="54" font-size="8" fill="#888">g_k10</text>
+</g>
+<g class="blk" data-id="fuel_in" transform="translate(800 460)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+++</text>
+<text x="0" y="40" font-size="8" fill="#888">fuel_in</text>
+</g>
+<g class="blk" data-id="delay" transform="translate(874 482)">
+<rect width="180" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="90" y="17" text-anchor="middle" fill="#222">1+s·(-td/2)+s²·(td*td/12)</text>
+<line x1="6" y1="22" x2="174" y2="22" stroke="#222" stroke-width="1"/>
+<text x="90" y="35" text-anchor="middle" fill="#222">1+s·(td/2)+s²·(td*td/12)</text>
+<text x="0" y="54" font-size="8" fill="#888">delay</text>
+</g>
+<g class="blk" data-id="lag_f" transform="translate(1086 482)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·tf</text>
+<text x="0" y="54" font-size="8" fill="#888">lag_f</text>
+</g>
+<g class="blk" data-id="lag_w" transform="translate(1174 482)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">1+s·tw</text>
+<text x="0" y="54" font-size="8" fill="#888">lag_w</text>
+</g>
+<g class="blk" data-id="drum_in" transform="translate(1262 528)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−</text>
+<text x="0" y="40" font-size="8" fill="#888">drum_in</text>
+</g>
+<g class="blk" data-id="drum" transform="translate(1324 520)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="17" text-anchor="middle" fill="#222">1</text>
+<line x1="6" y1="22" x2="50" y2="22" stroke="#222" stroke-width="1"/>
+<text x="28" y="35" text-anchor="middle" fill="#222">s·cb</text>
+<text x="0" y="54" font-size="8" fill="#888">drum</text>
+</g>
+<g class="blk" data-id="g_k9" transform="translate(1412 500)">
+<path d="M0 0 L48 22 L0 44 Z" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="19.2" y="26" text-anchor="middle" fill="#222">k9</text>
+<text x="0" y="54" font-size="8" fill="#888">g_k9</text>
+</g>
+<g class="blk" data-id="lossc" transform="translate(1492 506)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−</text>
+<text x="0" y="40" font-size="8" fill="#888">lossc</text>
+</g>
+<g class="blk" data-id="ms2" transform="translate(698 600)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="26" text-anchor="middle" fill="#222">×</text>
+<text x="0" y="54" font-size="8" fill="#888">ms2</text>
+</g>
+<g class="blk" data-id="loss" transform="translate(1554 548)">
+<rect width="56" height="44" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="28" y="26" text-anchor="middle" fill="#222">×</text>
+<text x="0" y="54" font-size="8" fill="#888">loss</text>
+</g>
+<g class="blk" data-id="pt" transform="translate(1642 616)">
+<circle cx="15" cy="15" r="15" fill="#fff" stroke="#444444" stroke-width="1.6"/>
+<text x="15" y="20" text-anchor="middle" font-size="14" fill="#222">Σ</text>
+<text x="-2" y="-3" font-size="9" fill="#444">+−</text>
+<text x="0" y="40" font-size="8" fill="#888">pt</text>
+</g>
+<circle cx="24" cy="292" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="281" text-anchor="middle" fill="#222">Δω</text>
+<circle cx="24" cy="368" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="357" text-anchor="middle" fill="#222">PELEC</text>
+<circle cx="24" cy="444" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="433" text-anchor="middle" fill="#222">MW demand</text>
+<circle cx="24" cy="520" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="509" text-anchor="middle" fill="#222">C1</text>
+<circle cx="24" cy="596" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="585" text-anchor="middle" fill="#222">C2</text>
+<circle cx="24" cy="672" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="24" y="661" text-anchor="middle" fill="#222">C3</text>
+<circle cx="2516" cy="482" r="7" fill="#fff" stroke="#333" stroke-width="1.6"/>
+<text x="2516" y="471" text-anchor="middle" fill="#222">PMECH</text>
+</svg>

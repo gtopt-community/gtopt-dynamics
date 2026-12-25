@@ -1,0 +1,281 @@
+{
+ "format": "gtopt-stability plant types v1",
+ "description": "TYPICAL controller sets for the Chilean SEN case: used only where the CEN data (DGS export, Infotecnica sheets and annexes) give no transcribable controller. Every value is a published generic set already validated in this repository; nothing here is SEN data.  Values per unit on the machine / converter mbase.",
+ "plant_type_array": [
+  {
+   "name": "sen_typ_thermal",
+   "title": "SEN thermal unit, typical controls (machine from the source)",
+   "description": "static exciter SEXS + steam/gas governor TGOV1; no PSS. Controls only: the machine record comes from the network source (DGS TypSym), the governor droop r from the Infotecnica sheet when it has one",
+   "reference": "SEXS and TGOV1: Kundur, Power System Stability and Control (1994), example 12.6; values of cases/kundur_k2a",
+   "source": "typical",
+   "devices": [
+    {
+     "role": "exciter",
+     "model": "sexs",
+     "suffix": "avr",
+     "values": {
+      "ta_tb": 0.2,
+      "tb": 10.0,
+      "k": 100.0,
+      "te": 0.1,
+      "emin": -3.0,
+      "emax": 3.0
+     }
+    },
+    {
+     "role": "governor",
+     "model": "tgov1",
+     "suffix": "gov",
+     "values": {
+      "r": 0.05,
+      "t1": 0.5,
+      "vmax": 1.0,
+      "vmin": 0.0,
+      "t2": 1.0,
+      "t3": 2.0,
+      "dt": 0.02
+     }
+    }
+   ]
+  },
+  {
+   "name": "sen_typ_hydro",
+   "title": "SEN hydro unit, typical controls (machine from the source)",
+   "description": "static exciter SEXS + hydro governor HYGOV; no PSS. Controls only; r_perm from the Infotecnica sheet droop when it has one",
+   "reference": "SEXS: Kundur, Power System Stability and Control (1994), example 12.6; values of cases/kundur_k2a; HYGOV: machine and exciter of cases/pf2gtopt_wscc9 (Anderson & Fouad 9-bus); HYGOV PSS/E typical data",
+   "source": "typical",
+   "devices": [
+    {
+     "role": "exciter",
+     "model": "sexs",
+     "suffix": "avr",
+     "values": {
+      "ta_tb": 0.2,
+      "tb": 10.0,
+      "k": 100.0,
+      "te": 0.1,
+      "emin": -3.0,
+      "emax": 3.0
+     }
+    },
+    {
+     "role": "governor",
+     "model": "hygov",
+     "suffix": "gov",
+     "values": {
+      "r_perm": 0.05,
+      "r_temp": 0.3,
+      "tr": 5.0,
+      "tf": 0.05,
+      "tg": 0.5,
+      "velm": 0.2,
+      "gmax": 1.0,
+      "gmin": 0.0,
+      "tw": 1.0,
+      "at": 1.0,
+      "dturb": 0.0,
+      "qnl": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "name": "sen_typ_ibr_pv",
+   "title": "SEN photovoltaic park, generic WECC converter model",
+   "description": "REGCA1 converter + REECB1 electrical control. The values below are the `legacy` set (pf2gtopt.controllers --ibr-typical legacy: constant P and Q, no frequency response, no voltage control, voltage-dip logic off); by default (--ibr-typical wecc) pf2gtopt overlays the cited typical REGCA1/REECB1 set of EPRI 3002027129 (2023, Tables 4-2 / 4-4) and the WECC PV plant modeling guideline (2019, Table 10)",
+   "reference": "REGCA1 + REECB1 data of cases/openipsl_reecb1 (CurrentLimitCircle: OpenIPSL Electrical.Renewables.PSSE.PV, constant P and Q, no voltage-dip logic, Imax 1.1 p.u.); generic WECC second-generation renewable models, NOT data of any SEN plant",
+   "source": "typical",
+   "devices": [
+    {
+     "role": "converter",
+     "model": "regca",
+     "suffix": "conv",
+     "values": {
+      "lvplsw": 0,
+      "tg": 0.02,
+      "rrpwr": 10.0,
+      "brkpt": 0.9,
+      "zerox": 0.5,
+      "lvpl1": 1.22,
+      "volim": 2.0,
+      "lvpnt1": 0.3,
+      "lvpnt0": 0.2,
+      "iolim": -1.3,
+      "tfltr": 0.02,
+      "khv": 0.7,
+      "iqrmax": 999.0,
+      "iqrmin": -999.0
+     }
+    },
+    {
+     "role": "electrical",
+     "model": "reecb",
+     "suffix": "reec",
+     "values": {
+      "pfflag": 0,
+      "vflag": 0,
+      "qflag": 0,
+      "pqflag": 0,
+      "vdip": -99.0,
+      "vup": 99.0,
+      "trv": 0.02,
+      "dbd1": 0.0,
+      "dbd2": 0.0,
+      "kqv": 0.0,
+      "iqh1": 1.5,
+      "iql1": -1.5,
+      "vref0": 0.0,
+      "tp": 0.05,
+      "qmax": 0.5,
+      "qmin": -0.5,
+      "vmax": 1.1,
+      "vmin": 0.9,
+      "kqp": 0.0,
+      "kqi": 0.1,
+      "kvp": 0.0,
+      "kvi": 0.0,
+      "tiq": 0.02,
+      "dpmax": 99.0,
+      "dpmin": -99.0,
+      "pmax": 1.0,
+      "pmin": 0.0,
+      "imax": 1.1,
+      "tpord": 0.04
+     }
+    }
+   ]
+  },
+  {
+   "name": "sen_typ_ibr_wind",
+   "title": "SEN wind park (type 4 equivalent), generic WECC converter model",
+   "description": "REGCA1 converter + REECB1 electrical control. The values below are the `legacy` set (pf2gtopt.controllers --ibr-typical legacy: constant P and Q, no frequency response, no voltage control, voltage-dip logic off); by default (--ibr-typical wecc) pf2gtopt overlays the cited typical REGCA1/REECB1 set of EPRI 3002027129 (2023, Tables 4-2 / 4-4) and the WECC PV plant modeling guideline (2019, Table 10)",
+   "reference": "REGCA1 + REECB1 data of cases/openipsl_reecb1 (CurrentLimitCircle: OpenIPSL Electrical.Renewables.PSSE.PV, constant P and Q, no voltage-dip logic, Imax 1.1 p.u.); generic WECC second-generation renewable models, NOT data of any SEN plant",
+   "source": "typical",
+   "devices": [
+    {
+     "role": "converter",
+     "model": "regca",
+     "suffix": "conv",
+     "values": {
+      "lvplsw": 0,
+      "tg": 0.02,
+      "rrpwr": 10.0,
+      "brkpt": 0.9,
+      "zerox": 0.5,
+      "lvpl1": 1.22,
+      "volim": 2.0,
+      "lvpnt1": 0.3,
+      "lvpnt0": 0.2,
+      "iolim": -1.3,
+      "tfltr": 0.02,
+      "khv": 0.7,
+      "iqrmax": 999.0,
+      "iqrmin": -999.0
+     }
+    },
+    {
+     "role": "electrical",
+     "model": "reecb",
+     "suffix": "reec",
+     "values": {
+      "pfflag": 0,
+      "vflag": 0,
+      "qflag": 0,
+      "pqflag": 0,
+      "vdip": -99.0,
+      "vup": 99.0,
+      "trv": 0.02,
+      "dbd1": 0.0,
+      "dbd2": 0.0,
+      "kqv": 0.0,
+      "iqh1": 1.5,
+      "iql1": -1.5,
+      "vref0": 0.0,
+      "tp": 0.05,
+      "qmax": 0.5,
+      "qmin": -0.5,
+      "vmax": 1.1,
+      "vmin": 0.9,
+      "kqp": 0.0,
+      "kqi": 0.1,
+      "kvp": 0.0,
+      "kvi": 0.0,
+      "tiq": 0.02,
+      "dpmax": 99.0,
+      "dpmin": -99.0,
+      "pmax": 1.0,
+      "pmin": 0.0,
+      "imax": 1.1,
+      "tpord": 0.04
+     }
+    }
+   ]
+  },
+  {
+   "name": "sen_typ_ibr_bess",
+   "title": "SEN battery storage, generic WECC converter model",
+   "description": "REGCA1 converter + REECB1 electrical control. The values below are the `legacy` set (pf2gtopt.controllers --ibr-typical legacy: constant P and Q, no frequency response, no voltage control, voltage-dip logic off); by default (--ibr-typical wecc) pf2gtopt overlays the cited typical REGCA1/REECB1 set of EPRI 3002027129 (2023, Tables 4-2 / 4-4) and the WECC PV plant modeling guideline (2019, Table 10); pmin -1 p.u. so a charging battery keeps its load-flow P",
+   "reference": "REGCA1 + REECB1 data of cases/openipsl_reecb1 (CurrentLimitCircle: OpenIPSL Electrical.Renewables.PSSE.PV, constant P and Q, no voltage-dip logic, Imax 1.1 p.u.); generic WECC second-generation renewable models, NOT data of any SEN plant",
+   "source": "typical",
+   "devices": [
+    {
+     "role": "converter",
+     "model": "regca",
+     "suffix": "conv",
+     "values": {
+      "lvplsw": 0,
+      "tg": 0.02,
+      "rrpwr": 10.0,
+      "brkpt": 0.9,
+      "zerox": 0.5,
+      "lvpl1": 1.22,
+      "volim": 2.0,
+      "lvpnt1": 0.3,
+      "lvpnt0": 0.2,
+      "iolim": -1.3,
+      "tfltr": 0.02,
+      "khv": 0.7,
+      "iqrmax": 999.0,
+      "iqrmin": -999.0
+     }
+    },
+    {
+     "role": "electrical",
+     "model": "reecb",
+     "suffix": "reec",
+     "values": {
+      "pfflag": 0,
+      "vflag": 0,
+      "qflag": 0,
+      "pqflag": 0,
+      "vdip": -99.0,
+      "vup": 99.0,
+      "trv": 0.02,
+      "dbd1": 0.0,
+      "dbd2": 0.0,
+      "kqv": 0.0,
+      "iqh1": 1.5,
+      "iql1": -1.5,
+      "vref0": 0.0,
+      "tp": 0.05,
+      "qmax": 0.5,
+      "qmin": -0.5,
+      "vmax": 1.1,
+      "vmin": 0.9,
+      "kqp": 0.0,
+      "kqi": 0.1,
+      "kvp": 0.0,
+      "kvi": 0.0,
+      "tiq": 0.02,
+      "dpmax": 99.0,
+      "dpmin": -99.0,
+      "pmax": 1.0,
+      "pmin": -1.0,
+      "imax": 1.1,
+      "tpord": 0.04
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1054 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "reecb",
+      "reference": "WECC REMTF (2014) REEC_B; PSS/E REECB1; the REEC_A graph without VDL1/VDL2, Vref1 and the dip switch on Iqinj",
+      "target": "converter",
+      "inputs": [
+        {
+          "id": "vt",
+          "label": "Vt",
+          "unit": "p.u.",
+          "endpoint": "converter.vt"
+        },
+        {
+          "id": "pe",
+          "label": "Pe",
+          "unit": "p.u.",
+          "endpoint": "converter.pe"
+        },
+        {
+          "id": "qe",
+          "label": "Qgen",
+          "unit": "p.u.",
+          "endpoint": "converter.qe"
+        },
+        {
+          "id": "pref",
+          "label": "Pref",
+          "unit": "p.u.",
+          "endpoint": "slot.plant_control.pref",
+          "init_fallback": true
+        },
+        {
+          "id": "qext",
+          "label": "Qext",
+          "unit": "p.u.",
+          "endpoint": "slot.plant_control.qext",
+          "init_fallback": true
+        },
+        {
+          "id": "tanpf",
+          "label": "tan(pfaref)",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "zero",
+          "endpoint": "const"
+        },
+        {
+          "id": "c_vref0",
+          "label": "Vref0",
+          "endpoint": "const",
+          "param": "vref0"
+        },
+        {
+          "id": "c_vdip",
+          "label": "Vdip",
+          "endpoint": "const",
+          "param": "vdip"
+        },
+        {
+          "id": "c_vup",
+          "label": "Vup",
+          "endpoint": "const",
+          "param": "vup"
+        },
+        {
+          "id": "c_vmin",
+          "label": "Vmin",
+          "endpoint": "const",
+          "param": "vmin"
+        },
+        {
+          "id": "c_vmax",
+          "label": "Vmax",
+          "endpoint": "const",
+          "param": "vmax"
+        },
+        {
+          "id": "c_imax",
+          "label": "Imax",
+          "endpoint": "const",
+          "param": "imax"
+        },
+        {
+          "id": "f_pf",
+          "label": "PFFLAG",
+          "endpoint": "const",
+          "param": "pfflag"
+        },
+        {
+          "id": "f_v",
+          "label": "VFLAG",
+          "endpoint": "const",
+          "param": "vflag"
+        },
+        {
+          "id": "f_q",
+          "label": "QFLAG",
+          "endpoint": "const",
+          "param": "qflag"
+        },
+        {
+          "id": "f_pq",
+          "label": "PQFLAG",
+          "endpoint": "const",
+          "param": "pqflag"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "iqcmd",
+          "label": "Iqcmd",
+          "unit": "p.u.",
+          "endpoint": "converter.iqcmd"
+        },
+        {
+          "id": "ipcmd",
+          "label": "Ipcmd",
+          "unit": "p.u.",
+          "endpoint": "converter.ipcmd"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "vf",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "trv"
+          },
+          "state": "vf"
+        },
+        {
+          "id": "v0",
+          "kernel": "integrator",
+          "params": {
+            "k": 0,
+            "t": 1
+          },
+          "state": "v0",
+          "init_state": 0,
+          "init_from": "vf"
+        },
+        {
+          "id": "gv0",
+          "kernel": "gain",
+          "params": {
+            "k": "=1 - (vref0 > 0) - (vref0 < 0)"
+          }
+        },
+        {
+          "id": "vr0",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "verr",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "db",
+          "kernel": "deadband",
+          "params": {
+            "lo": "dbd1",
+            "hi": "dbd2"
+          }
+        },
+        {
+          "id": "kqv",
+          "kernel": "gain",
+          "params": {
+            "k": "kqv"
+          }
+        },
+        {
+          "id": "iqlim",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "iql1",
+          "lim_max": "iqh1",
+          "state": "iqinj_lim"
+        },
+        {
+          "id": "dlo",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "dhi",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "dip",
+          "kernel": "max_gate",
+          "params": {}
+        },
+        {
+          "id": "pef",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tp"
+          },
+          "state": "pe_f"
+        },
+        {
+          "id": "qpf",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "pfsel",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "qlim",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "qmin",
+          "lim_max": "qmax",
+          "state": "q_lim"
+        },
+        {
+          "id": "qerr",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "qgate",
+          "kernel": "gain",
+          "params": {
+            "k": "vflag"
+          }
+        },
+        {
+          "id": "piq",
+          "kernel": "pi_vl",
+          "params": {
+            "kp": "kqp",
+            "ki": "kqi",
+            "thr": 0,
+            "t_track": "t_track",
+            "exit_hyst": "exit_hyst"
+          },
+          "state": "piq",
+          "init_state": 0,
+          "init_from": "vf"
+        },
+        {
+          "id": "vsel",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "vlim",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vmin",
+          "lim_max": "vmax",
+          "state": "v_lim"
+        },
+        {
+          "id": "verr2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "vgate",
+          "kernel": "gain",
+          "params": {
+            "k": "qflag"
+          }
+        },
+        {
+          "id": "piv",
+          "kernel": "pi_vl",
+          "params": {
+            "kp": "kvp",
+            "ki": "kvi",
+            "thr": 0,
+            "t_track": "t_track",
+            "exit_hyst": "exit_hyst"
+          },
+          "state": "piv",
+          "init_state": 0,
+          "init_from": "iqc"
+        },
+        {
+          "id": "vfc",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": 0.01,
+          "lim_max": 1000000000.0,
+          "state": "vf_c"
+        },
+        {
+          "id": "qdiv",
+          "kernel": "divide",
+          "params": {}
+        },
+        {
+          "id": "tiq",
+          "kernel": "lag_freeze",
+          "params": {
+            "k": 1,
+            "t": "tiq",
+            "thr": 0
+          },
+          "state": "tiq"
+        },
+        {
+          "id": "qsel",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "iqsum",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "iqc",
+          "kernel": "var_clamp",
+          "params": {}
+        },
+        {
+          "id": "iqo",
+          "kernel": "sum",
+          "params": {},
+          "state": "iqcmd",
+          "signs": "+"
+        },
+        {
+          "id": "prate",
+          "kernel": "rate_limiter",
+          "params": {
+            "t": "tpfilt",
+            "rmin": "dpmin",
+            "rmax": "dpmax"
+          },
+          "state": "pref_r"
+        },
+        {
+          "id": "pord",
+          "kernel": "lag_freeze",
+          "params": {
+            "k": 1,
+            "t": "tpord",
+            "thr": 0
+          },
+          "limit": "nonwindup",
+          "lim_min": "pmin",
+          "lim_max": "pmax",
+          "state": "pord"
+        },
+        {
+          "id": "pdiv",
+          "kernel": "divide",
+          "params": {}
+        },
+        {
+          "id": "ipc",
+          "kernel": "var_clamp",
+          "params": {}
+        },
+        {
+          "id": "ipo",
+          "kernel": "sum",
+          "params": {},
+          "state": "ipcmd",
+          "signs": "+"
+        },
+        {
+          "id": "imax2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "iq2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "ipr2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "iprq",
+          "kernel": "sqrt",
+          "params": {
+            "eps": 1e-12
+          }
+        },
+        {
+          "id": "ip2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "iqr2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "iqrp",
+          "kernel": "sqrt",
+          "params": {
+            "eps": 1e-12
+          }
+        },
+        {
+          "id": "iqmax",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "ipmax",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "iqmin",
+          "kernel": "gain",
+          "params": {
+            "k": -1
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "vt",
+          "to": "vf.in"
+        },
+        {
+          "from": "zero",
+          "to": "v0.in"
+        },
+        {
+          "from": "c_vref0",
+          "to": "vr0.in"
+        },
+        {
+          "from": "v0.out",
+          "to": "gv0.in"
+        },
+        {
+          "from": "gv0.out",
+          "to": "vr0.in2"
+        },
+        {
+          "from": "vr0.out",
+          "to": "verr.in"
+        },
+        {
+          "from": "vf.out",
+          "to": "verr.in2"
+        },
+        {
+          "from": "verr.out",
+          "to": "db.in"
+        },
+        {
+          "from": "db.out",
+          "to": "kqv.in"
+        },
+        {
+          "from": "kqv.out",
+          "to": "iqlim.in"
+        },
+        {
+          "from": "c_vdip",
+          "to": "dlo.in"
+        },
+        {
+          "from": "vt",
+          "to": "dlo.in2"
+        },
+        {
+          "from": "vt",
+          "to": "dhi.in"
+        },
+        {
+          "from": "c_vup",
+          "to": "dhi.in2"
+        },
+        {
+          "from": "dlo.out",
+          "to": "dip.in"
+        },
+        {
+          "from": "dhi.out",
+          "to": "dip.in2"
+        },
+        {
+          "from": "pe",
+          "to": "pef.in"
+        },
+        {
+          "from": "pef.out",
+          "to": "qpf.in"
+        },
+        {
+          "from": "tanpf",
+          "to": "qpf.in2"
+        },
+        {
+          "from": "qpf.out",
+          "to": "pfsel.in"
+        },
+        {
+          "from": "qext",
+          "to": "pfsel.in2"
+        },
+        {
+          "from": "f_pf",
+          "to": "pfsel.in3"
+        },
+        {
+          "from": "pfsel.out",
+          "to": "qlim.in"
+        },
+        {
+          "from": "qlim.out",
+          "to": "qerr.in"
+        },
+        {
+          "from": "qe",
+          "to": "qerr.in2"
+        },
+        {
+          "from": "qerr.out",
+          "to": "qgate.in"
+        },
+        {
+          "from": "qgate.out",
+          "to": "piq.in"
+        },
+        {
+          "from": "c_vmin",
+          "to": "piq.in2"
+        },
+        {
+          "from": "c_vmax",
+          "to": "piq.in3"
+        },
+        {
+          "from": "dip.out",
+          "to": "piq.in4"
+        },
+        {
+          "from": "piq.out",
+          "to": "vsel.in"
+        },
+        {
+          "from": "f_v",
+          "to": "vsel.in3"
+        },
+        {
+          "from": "vsel.out",
+          "to": "vlim.in"
+        },
+        {
+          "from": "vlim.out",
+          "to": "verr2.in"
+        },
+        {
+          "from": "vf.out",
+          "to": "verr2.in2"
+        },
+        {
+          "from": "verr2.out",
+          "to": "vgate.in"
+        },
+        {
+          "from": "vgate.out",
+          "to": "piv.in"
+        },
+        {
+          "from": "iqmin.out",
+          "to": "piv.in2"
+        },
+        {
+          "from": "iqmax.out",
+          "to": "piv.in3"
+        },
+        {
+          "from": "dip.out",
+          "to": "piv.in4"
+        },
+        {
+          "from": "vf.out",
+          "to": "vfc.in"
+        },
+        {
+          "from": "pfsel.out",
+          "to": "qdiv.in"
+        },
+        {
+          "from": "vfc.out",
+          "to": "qdiv.in2"
+        },
+        {
+          "from": "qdiv.out",
+          "to": "tiq.in"
+        },
+        {
+          "from": "dip.out",
+          "to": "tiq.in2"
+        },
+        {
+          "from": "piv.out",
+          "to": "qsel.in"
+        },
+        {
+          "from": "tiq.out",
+          "to": "qsel.in2"
+        },
+        {
+          "from": "f_q",
+          "to": "qsel.in3"
+        },
+        {
+          "from": "qsel.out",
+          "to": "iqsum.in2"
+        },
+        {
+          "from": "iqsum.out",
+          "to": "iqc.in"
+        },
+        {
+          "from": "iqmin.out",
+          "to": "iqc.in2"
+        },
+        {
+          "from": "iqmax.out",
+          "to": "iqc.in3"
+        },
+        {
+          "from": "iqc.out",
+          "to": "iqo.in"
+        },
+        {
+          "from": "iqo.out",
+          "to": "iqcmd"
+        },
+        {
+          "from": "pref",
+          "to": "prate.in"
+        },
+        {
+          "from": "prate.out",
+          "to": "pord.in"
+        },
+        {
+          "from": "dip.out",
+          "to": "pord.in2"
+        },
+        {
+          "from": "pord.out",
+          "to": "pdiv.in"
+        },
+        {
+          "from": "vfc.out",
+          "to": "pdiv.in2"
+        },
+        {
+          "from": "pdiv.out",
+          "to": "ipc.in"
+        },
+        {
+          "from": "zero",
+          "to": "ipc.in2"
+        },
+        {
+          "from": "ipmax.out",
+          "to": "ipc.in3"
+        },
+        {
+          "from": "ipc.out",
+          "to": "ipo.in"
+        },
+        {
+          "from": "ipo.out",
+          "to": "ipcmd"
+        },
+        {
+          "from": "iqo.out",
+          "to": "iq2.in"
+        },
+        {
+          "from": "iqo.out",
+          "to": "iq2.in2"
+        },
+        {
+          "from": "imax2.out",
+          "to": "ipr2.in"
+        },
+        {
+          "from": "iq2.out",
+          "to": "ipr2.in2"
+        },
+        {
+          "from": "ipr2.out",
+          "to": "iprq.in"
+        },
+        {
+          "from": "ipo.out",
+          "to": "ip2.in"
+        },
+        {
+          "from": "ipo.out",
+          "to": "ip2.in2"
+        },
+        {
+          "from": "imax2.out",
+          "to": "iqr2.in"
+        },
+        {
+          "from": "c_imax",
+          "to": "imax2.in"
+        },
+        {
+          "from": "c_imax",
+          "to": "imax2.in2"
+        },
+        {
+          "from": "ip2.out",
+          "to": "iqr2.in2"
+        },
+        {
+          "from": "iqr2.out",
+          "to": "iqrp.in"
+        },
+        {
+          "from": "f_pq",
+          "to": "iqmax.in3"
+        },
+        {
+          "from": "f_pq",
+          "to": "ipmax.in3"
+        },
+        {
+          "from": "iqmax.out",
+          "to": "iqmin.in"
+        },
+        {
+          "from": "iqlim.out",
+          "to": "iqsum.in"
+        },
+        {
+          "from": "pfsel.out",
+          "to": "vsel.in2"
+        },
+        {
+          "from": "iqrp.out",
+          "to": "iqmax.in"
+        },
+        {
+          "from": "c_imax",
+          "to": "iqmax.in2"
+        },
+        {
+          "from": "c_imax",
+          "to": "ipmax.in"
+        },
+        {
+          "from": "iprq.out",
+          "to": "ipmax.in2"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "WECC REEC_B electrical control of a REGC_A converter (PSS/E REECB1)",
+        "references": [
+          {
+            "title": "WECC REMTF (2014) REEC_B; PSS/E REECB1; the REEC_A graph without VDL1/VDL2, Vref1 and the dip switch on Iqinj"
+          },
+          {
+            "title": "WECC REMTF / second-generation renewable models (2014)",
+            "url": "https://www.wecc.biz/"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "openipsl-unverified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "vf",
+            "x": 454.0,
+            "y": 804.0
+          },
+          {
+            "id": "v0",
+            "x": 110.0,
+            "y": 70.0
+          },
+          {
+            "id": "gv0",
+            "x": 198.0,
+            "y": 70.0
+          },
+          {
+            "id": "vr0",
+            "x": 470.0,
+            "y": 76.0
+          },
+          {
+            "id": "verr",
+            "x": 578.0,
+            "y": 404.0
+          },
+          {
+            "id": "db",
+            "x": 664.0,
+            "y": 396.0
+          },
+          {
+            "id": "kqv",
+            "x": 798.0,
+            "y": 396.0
+          },
+          {
+            "id": "iqlim",
+            "x": 902.0,
+            "y": 396.0
+          },
+          {
+            "id": "dlo",
+            "x": 124.0,
+            "y": 838.0
+          },
+          {
+            "id": "dhi",
+            "x": 124.0,
+            "y": 968.0
+          },
+          {
+            "id": "dip",
+            "x": 458.0,
+            "y": 980.0
+          },
+          {
+            "id": "pef",
+            "x": 110.0,
+            "y": 1100.0
+          },
+          {
+            "id": "qpf",
+            "x": 278.0,
+            "y": 1152.0
+          },
+          {
+            "id": "pfsel",
+            "x": 448.0,
+            "y": 1162.0
+          },
+          {
+            "id": "qlim",
+            "x": 566.0,
+            "y": 1374.0
+          },
+          {
+            "id": "qerr",
+            "x": 696.0,
+            "y": 1380.0
+          },
+          {
+            "id": "qgate",
+            "x": 792.0,
+            "y": 1374.0
+          },
+          {
+            "id": "piq",
+            "x": 886.0,
+            "y": 1314.0
+          },
+          {
+            "id": "vsel",
+            "x": 1006.0,
+            "y": 1186.0
+          },
+          {
+            "id": "vlim",
+            "x": 1126.0,
+            "y": 1150.0
+          },
+          {
+            "id": "verr2",
+            "x": 1228.0,
+            "y": 948.0
+          },
+          {
+            "id": "vgate",
+            "x": 1378.0,
+            "y": 940.0
+          },
+          {
+            "id": "piv",
+            "x": 2266.0,
+            "y": 568.0
+          },
+          {
+            "id": "vfc",
+            "x": 566.0,
+            "y": 838.0
+          },
+          {
+            "id": "qdiv",
+            "x": 684.0,
+            "y": 1008.0
+          },
+          {
+            "id": "tiq",
+            "x": 792.0,
+            "y": 948.0
+          },
+          {
+            "id": "qsel",
+            "x": 2386.0,
+            "y": 544.0
+          },
+          {
+            "id": "iqsum",
+            "x": 1028.0,
+            "y": 404.0
+          },
+          {
+            "id": "iqc",
+            "x": 1114.0,
+            "y": 432.0
+          },
+          {
+            "id": "iqo",
+            "x": 1228.0,
+            "y": 452.0
+          },
+          {
+            "id": "prate",
+            "x": 252.0,
+            "y": 880.0
+          },
+          {
+            "id": "pord",
+            "x": 556.0,
+            "y": 908.0
+          },
+          {
+            "id": "pdiv",
+            "x": 684.0,
+            "y": 838.0
+          },
+          {
+            "id": "ipc",
+            "x": 1664.0,
+            "y": 676.0
+          },
+          {
+            "id": "ipo",
+            "x": 1778.0,
+            "y": 684.0
+          },
+          {
+            "id": "imax2",
+            "x": 902.0,
+            "y": 244.0
+          },
+          {
+            "id": "iq2",
+            "x": 1290.0,
+            "y": 444.0
+          },
+          {
+            "id": "ipr2",
+            "x": 1392.0,
+            "y": 452.0
+          },
+          {
+            "id": "iprq",
+            "x": 1468.0,
+            "y": 616.0
+          },
+          {
+            "id": "ip2",
+            "x": 1840.0,
+            "y": 676.0
+          },
+          {
+            "id": "iqr2",
+            "x": 1928.0,
+            "y": 400.0
+          },
+          {
+            "id": "iqrp",
+            "x": 1990.0,
+            "y": 394.0
+          },
+          {
+            "id": "iqmax",
+            "x": 2078.0,
+            "y": 408.0
+          },
+          {
+            "id": "ipmax",
+            "x": 1556.0,
+            "y": 676.0
+          },
+          {
+            "id": "iqmin",
+            "x": 2186.0,
+            "y": 556.0
+          }
+        ],
+        "canvas": {
+          "w": 2552.0,
+          "h": 1458.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

@@ -35,7 +35,10 @@ void BusFrequencyDae::declare(DaeProblem& problem)
 {
   m_x_ = problem.add_var(m_d_.name + ".theta", VarKind::differential, m_d_.tf);
   if (m_d_.tw > 0.0) {
-    m_y_ = problem.add_var(m_d_.name + ".df", VarKind::differential, m_d_.tw);
+    const VarIdx df =
+        problem.add_var(m_d_.name + ".df", VarKind::differential, m_d_.tw);
+    problem.set_var_scale(df, k_scale_deviation_pu);  // Δf; θ: 1 rad
+    m_y_ = df;
   }
 }
 
@@ -86,16 +89,16 @@ void BusFrequencyDae::jacobian(double /*t*/,
   const auto& bv = m_ctx_.bus_vars(m_d_.bus);
   const auto a = bus_frequency::angle(at(z, bv.vr), at(z, bv.vi));
   const EqIdx ex = eq_of(m_x_);
-  jac.add(ex, bv.vr, -a.d_vr);
-  jac.add(ex, bv.vi, -a.d_vi);
-  jac.add(ex, m_x_, 1.0);
+  jac.add_unsymmetric(ex, bv.vr, -a.d_vr);
+  jac.add_unsymmetric(ex, bv.vi, -a.d_vi);
+  jac.add_unsymmetric(ex, m_x_, 1.0);
   if (m_y_) {
     const VarIdx y = m_y_.value();
     const auto m = raw(z);
     for (std::size_t i = 0; i < m.n; ++i) {
-      jac.add(eq_of(y), m.col[i], -m.d[i]);
+      jac.add_unsymmetric(eq_of(y), m.col[i], -m.d[i]);
     }
-    jac.add(eq_of(y), y, 1.0);
+    jac.add_unsymmetric(eq_of(y), y, 1.0);
   }
 }
 

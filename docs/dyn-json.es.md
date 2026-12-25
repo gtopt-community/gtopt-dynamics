@@ -114,7 +114,7 @@ límites de tasa `uo`/`uc`, que quedan en p.u./s del sistema (en PSS/E,
 de la máquina).  Con esa convención emulada (`uo`, `uc` × S_base/`mbase`)
 el caso WECC 179 con sus 29 IEEEG1 coincide con ANDES en 3.3e-4 rad
 (ángulos relativos) y 1.4e-6 p.u. (Δω); con la de PSS/E difiere en
-0.14 rad (`cases/andes_wecc179`).
+0.14 rad.
 
 **HYGOV** (regulador de turbina hidráulica de PSS/E; misma estructura
 que el HYGOV de OpenIPSL, verificado contra PSS/E): e = nref − Δω − R·c,
@@ -127,7 +127,7 @@ nref = R·c0.  Estados `<nombre>.x`, `.c`, `.g`, `.q` y la salida `.pm`.
 Validado contra los resultados de PSS/E del test 31 de
 PowerSimulationsDynamics (`cases/psse_hygov`).  ANDES 2.0 (`HYGOV`)
 difiere: su integrador tiene ganancia 1 en vez de 1/(r·Tr); en WECC 240
-(`cases/psid_wecc240`, 25 HYGOV) el efecto del HYGOV sobre los ángulos
+(25 HYGOV) el efecto del HYGOV sobre los ángulos
 difiere de ANDES en 0.57° como máximo.
 
 **IEEEST** (estabilizador IEEE de PSS/E, declarado como grafo de bloques):
@@ -144,7 +144,7 @@ PowerSimulationsDynamics, con y sin filtro; `cases/psse_ieeest`).  ANDES 2.0
 difiere cuando `a4` = 0: anula toda la segunda bicuadrática (y = u),
 numerador 1 + `a5` s + `a6` s² incluido; con los datos de WECC 240
 (`a3` = `a4` = 0, `a5`, `a6` ≠ 0) eso lleva la diferencia de ángulos a
-18° (2.4° con `a5` = `a6` = 0 en ambos; `cases/psid_wecc240`).
+18° (2.4° con `a5` = `a6` = 0 en ambos).
 
 **ESST4B** (excitatriz estática IEEE 421.5 ST4B de PSS/E, grafo de
 bloques): filtro `tr` de |Vt|, PI `kpr` + `kir`/s acotado a
@@ -286,7 +286,7 @@ dice contra qué se validó:
 | `openipsl-unverified` | modelo de OpenIPSL sin esa marca | ESAC7B |
 | `psd-only` | solo la simulación de PowerSimulationsDynamics (sin resultados de PSS/E) | PIDGOV |
 | `andes` | ANDES 2.0 | REGC_A, IEEEG1, EXP_LOAD, CIM5 |
-| `reduction-only` | solo la reducción exacta a otro modelo validado (sin comparación con gráficos publicados) | TGOV5 (reducción a IEEEG1; la comparación con los gráficos de la CTA, pendiente: `cases/cen_cta_tgov5`) |
+| `reduction-only` | solo la reducción exacta a otro modelo validado (sin comparación con gráficos publicados) | TGOV5 (reducción a IEEEG1; sin comparación con los gráficos de la CTA: `cases/cen_cta_tgov5`) |
 | (vacía) | aún sin referencia externa | GENSAL, SIXTH, IEEET1, TGOV1, STAB1, … |
 
 **Evento `reference_change`**: mueve la referencia de un controlador de
@@ -313,8 +313,7 @@ en `brkpt`, sin límite sobre `brkpt`; en el límite Ip lo sigue y lo
 abandona cuando el retardo libre queda bajo él o el límite sube más
 rápido que `rrpwr`.  `rrpwr`, `iqrmax` e `iqrmin` limitan dI/dt en p.u./s
 (especificación WECC, `rate_convention: "wecc"`, por omisión); con
-`"andes"` limitan Tg·dI/dt como ANDES REGCA1 (ver
-`cases/andes_ieee14_regca/README.md`).  `options.converter_rate_convention`
+`"andes"` limitan Tg·dI/dt como ANDES REGCA1.  `options.converter_rate_convention`
 fija el valor por omisión del caso; el del registro prevalece.
 Cada quiebre es un modo con su cruce por cero (10 raíces, sin
 histéresis).  Validado contra ANDES 2.0.0 (IEEE 14, falla en la barra
@@ -352,7 +351,7 @@ valor ≠ 0 debe quedar dentro de la banda muerta [dbd1, dbd2] de la
 tensión compensada inicial (si no, error de inicialización).
 `reference_change` con `ref` = `ref` (Vref o Qref) o `plant_pref`.
 Validado contra OpenIPSL (`cases/openipsl_repca1/README.md`) y ANDES
-(`cases/andes_ieee14_regca/README.md`), `openipsl-unverified`;
+(IEEE 14), `openipsl-unverified`;
 diferencias en docs/model-blocks.md.
 
 **Carga exponencial** (`exp_load_array`; IEEE Task Force on Load
@@ -366,7 +365,7 @@ solo si `kpf` o `kqf` ≠ 0), leída del medidor compartido de la barra
 (0.7) la carga es impedancia constante (su valor en `vlow`; el cambio es
 una raíz).  Reemplaza el modelo de la demanda: una demanda tiene a lo
 sumo un `zip_load` o un `exp_load`.  Validada contra ANDES 2.0.0 FLoad
-(`cases/andes_ieee14_fload`).
+(IEEE 14).
 
 **Compensador estático** (`csvgn1_array`, PSS/E CSVGN1): banco de
 condensadores `cbase` [Mvar] en paralelo con un reactor controlado por
@@ -395,7 +394,7 @@ disparo: `vi ti tb` no se modelan).  Rotor bloqueado: si el par de carga
 sigue > 0 en reposo (`d` = 0, `c1` > 0), el rotor queda detenido en ω =
 0 (s' = 0) mientras Te < Tm(0+) y se libera cuando Te lo alcanza (dos
 raíces de cruce por cero; sin oscilación numérica en s = 1).  Validado
-contra ANDES Motor5 (`cases/andes_ieee14_motor`, recuperación y
+contra ANDES Motor5 (IEEE 14, recuperación y
 frenado; |V|, deslizamiento y velocidades de máquina dentro de 1e-4).
 
 Código de señal de entrada de los PSS (`ics`, PSS/E): 1 desviación de
@@ -480,12 +479,12 @@ en gtopt-dynamics la misma forma que la herramienta de referencia:
 
 Las tres coinciden mientras la frecuencia se mantiene cerca de la
 nominal; con una caída de frecuencia sostenida se separan en el orden de
-Δω·Pm: en el caso `andes_ieee14_fload` (−1.8 % a 5 s) la forma `pss_e`
+Δω·Pm: en el caso IEEE 14 de ANDES (−1.8 % a 5 s) la forma `pss_e`
 da velocidades 1.6e-3 p.u. distintas de ANDES y la forma `power`
 coincide en 6e-7.  En WECC 179 (falla de 0.1 s, 29 GENROU sin
 controles) la frecuencia común sube ~1e-3 p.u. tras la falla y la forma
 `pss_e` se aleja 45 mrad de ANDES y PSD (que coinciden entre sí en 0.9
-mrad); con `power` queda a 0.3 mrad (`cases/andes_wecc179`).  Para no
+mrad); con `power` queda a 0.3 mrad.  Para no
 editar cada registro, `options.swing` fija la forma por omisión de todas
 las máquinas del caso (el `swing` propio de un registro manda).  Otras
 convenciones a igualar: el límite de rampa de

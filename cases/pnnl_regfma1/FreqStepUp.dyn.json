@@ -1,0 +1,52 @@
+{
+  "gencls_array": [
+    {
+      "uid": 1,
+      "name": "grid",
+      "generator": 2,
+      "h": 0.0,
+      "xdp": 0.0001
+    }
+  ],
+  "regfma1_array": [
+    {
+      "uid": 1,
+      "name": "GFC",
+      "generator": 1,
+      "mbase": 0.1,
+      "qvflag": 1,
+      "vflag": 1,
+      "re": 0.03,
+      "xl": 0.15,
+      "mp": 0.01,
+      "mq": 0.05,
+      "tpf": 0.01,
+      "tqf": 0.01,
+      "tvf": 0.01,
+      "emax": 1.15,
+      "emin": 0.0,
+      "kpv": 0.0,
+      "kiv": 5.86,
+      "pmax": 0.9,
+      "pmin": 0.0,
+      "kppmax": 0.01,
+      "kipmax": 0.1,
+      "qmax": 0.44,
+      "qmin": -0.44,
+      "kpqmax": 3.0,
+      "kiqmax": 20.0,
+      "imax": 2.0,
+      "current_limiter": "clamp"
+    }
+  ],
+  "event_array": [
+    {
+      "uid": 1,
+      "name": "source_frequency",
+      "time": 3.0,
+      "type": "source_frequency",
+      "bus": 601,
+      "value": 60.2
+    }
+  ]
+}

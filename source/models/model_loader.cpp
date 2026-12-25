@@ -16,6 +16,8 @@
 #include <deque>
 #include <format>
 #include <limits>
+#include <memory>
+#include <optional>
 #include <ranges>
 #include <set>
 #include <stdexcept>
@@ -30,6 +32,7 @@
 #include <gtopt_stability/json/json_models.hpp>
 #include <gtopt_stability/json/json_text.hpp>
 #include <gtopt_stability/models/model_loader.hpp>
+#include <gtopt_stability/models/param_expr.hpp>
 #include <gtopt_stability/models/runtime_graph_check.hpp>
 
 namespace gtopt::stab
@@ -134,6 +137,16 @@ void ml_mix(std::uint64_t& hash, std::string_view v)
 
 }  // namespace
 
+namespace
+{
+/// The value of an optional binding, or null (no unchecked access).
+[[nodiscard]] const RuntimeParam* ml_opt_ptr(
+    const std::optional<RuntimeParam>& o) noexcept
+{
+  return o.has_value() ? std::addressof(*o) : nullptr;
+}
+}  // namespace
+
 std::expected<CompiledGraph, std::string> compile_runtime_graph(
     const RuntimeGraph& decl,
     const RuntimeGraphProgram& program,
@@ -147,6 +160,14 @@ std::expected<CompiledGraph, std::string> compile_runtime_graph(
   {
     if (p.kind == RuntimeParam::Kind::literal) {
       return p.value;
+    }
+    if (p.kind == RuntimeParam::Kind::expr) {
+      auto v = eval_param_expr(p.con, resolver);
+      if (!v) {
+        return std::unexpected(
+            std::format("model '{}': {}: {}", decl.model, what, v.error()));
+      }
+      return *v;
     }
     if (const auto v = resolver.find(p.con)) {
       return *v;
@@ -187,9 +208,11 @@ std::expected<CompiledGraph, std::string> compile_runtime_graph(
       }
     }
     cg.input_endpoint.push_back(ep);
-    // bus.f / bus.df: the filter T; const: its value (empty: 0)
-    const bool has_param =
-        ep == "bus.f" || ep == "bus.df" || (ep == "const" && in.has_param);
+    // bus.f / bus.df: the filter T; const: its value (empty: 0); an
+    // optional slot: its value while empty (compile_graph's rule)
+    const bool has_param = ep == "bus.f" || ep == "bus.df"
+        || ((ep == "const" || (in.optional && ep.starts_with("slot.")))
+            && in.has_param);
     if (has_param) {
       const auto v = resolve(in.param, std::format("input '{}' param", in.id));
       if (!v) {
@@ -240,22 +263,35 @@ std::expected<CompiledGraph, std::string> compile_runtime_graph(
       b.par[static_cast<std::size_t>(k)] = *v;
     }
     if (bd.limit != LimitKind::none) {
+      const RuntimeParam* const lim_min = ml_opt_ptr(bd.lim_min);
+      const RuntimeParam* const lim_max = ml_opt_ptr(bd.lim_max);
+      if (lim_min == nullptr || lim_max == nullptr) {
+        return std::unexpected(
+            std::format("model '{}': block '{}': a limit needs lim_min and "
+                        "lim_max",
+                        decl.model,
+                        bd.id));
+      }
       const auto lo =
-          resolve(*bd.lim_min, std::format("block '{}' lim_min", bd.id));
+          resolve(*lim_min, std::format("block '{}' lim_min", bd.id));
       if (!lo) {
         return std::unexpected(lo.error());
       }
       const auto hi =
-          resolve(*bd.lim_max, std::format("block '{}' lim_max", bd.id));
+          resolve(*lim_max, std::format("block '{}' lim_max", bd.id));
       if (!hi) {
         return std::unexpected(hi.error());
       }
       b.vmin = *lo;
       b.vmax = *hi;
+      b.vmin_text = bd.lim_min_text;
+      b.vmax_text = bd.lim_max_text;
     }
-    if (bd.init_state) {
+    if (const RuntimeParam* const init_state = ml_opt_ptr(bd.init_state);
+        init_state != nullptr)
+    {
       const auto v =
-          resolve(*bd.init_state, std::format("block '{}' init_state", bd.id));
+          resolve(*init_state, std::format("block '{}' init_state", bd.id));
       if (!v) {
         return std::unexpected(v.error());
       }
@@ -271,7 +307,7 @@ std::expected<CompiledGraph, std::string> compile_runtime_graph(
         b.x0 = 0.0;
       }
     }
-    cg.blocks.push_back(std::move(b));
+    cg.blocks.push_back(b);
   }
   graph_detail::finish_compile(program.edges(), cg);
   // native hooks (fanout / init_finish): none supported yet, rejected at load
@@ -298,12 +334,102 @@ std::optional<LimitKind> ml_limit_kind(std::string_view s)
   return std::nullopt;
 }
 
+/// A parameter value of the file: a number, a CON name, or "=<expr>"
+/// (param_expr.hpp; the syntax is checked by ml_check_param).
 RuntimeParam ml_to_runtime_param(const ModelParamValue& v)
 {
-  if (const auto s = std::get_if<std::string>(&v)) {
+  if (const auto* const s = std::get_if<std::string>(&v)) {
+    if (s->starts_with('=')) {
+      return {.kind = RuntimeParam::Kind::expr, .con = s->substr(1)};
+    }
     return {.kind = RuntimeParam::Kind::con, .con = *s};
   }
   return {.kind = RuntimeParam::Kind::literal, .value = std::get<double>(v)};
+}
+
+/// The raw text of a value (what a compiled table wrote verbatim):
+/// a CON name, "=<expr>", or the shortest round-trip of a literal.
+std::string ml_raw_text(const ModelParamValue& v)
+{
+  if (const auto* const s = std::get_if<std::string>(&v)) {
+    return *s;
+  }
+  return std::format("{}", std::get<double>(v));
+}
+
+/// A CON binding must name something (existence is per record) and an
+/// expression must parse: the reason, or nothing.
+std::optional<std::string> ml_check_param(const RuntimeParam& p)
+{
+  if (p.kind == RuntimeParam::Kind::con && p.con.empty()) {
+    return std::string {"empty CON name binding"};
+  }
+  if (p.kind == RuntimeParam::Kind::expr) {
+    if (auto r = check_param_expr(p.con); !r) {
+      return r.error();
+    }
+  }
+  return std::nullopt;
+}
+
+/// Bounds of the optional per-model documentation metadata
+/// (JsonModelMeta): the engine ignores it, the loader only caps the
+/// sizes so a file cannot carry unbounded text (the README and the
+/// catalog of tools/model_library are generated from these fields).
+std::expected<void, std::string> ml_check_meta(const JsonModelMeta& meta)
+{
+  constexpr std::size_t k_max_text = 4096;
+  constexpr std::size_t k_max_authors = 16;
+  constexpr std::size_t k_max_author = 256;
+  constexpr std::size_t k_max_references = 32;
+  constexpr std::size_t k_max_title = 512;
+  constexpr std::size_t k_max_section = 256;
+  constexpr std::size_t k_max_url = 2048;
+  constexpr std::size_t k_max_updated = 32;
+  constexpr std::size_t k_max_validation = 256;
+  const auto bad = [](std::string_view what)
+  {
+    return std::unexpected(std::format("meta: {}", what));
+  };
+  if (meta.description && meta.description->size() > k_max_text) {
+    return bad(std::format("description too long ({}; {} max)",
+                           meta.description->size(),
+                           k_max_text));
+  }
+  if (meta.authors.size() > k_max_authors) {
+    return bad(std::format(
+        "too many authors ({}; {} max)", meta.authors.size(), k_max_authors));
+  }
+  for (const auto& a : meta.authors) {
+    if (a.empty() || a.size() > k_max_author) {
+      return bad(std::format(
+          "an author must be 1..{} bytes", k_max_author));
+    }
+  }
+  if (meta.references.size() > k_max_references) {
+    return bad(std::format("too many references ({}; {} max)",
+                           meta.references.size(),
+                           k_max_references));
+  }
+  for (const auto& r : meta.references) {
+    if (r.title.empty() || r.title.size() > k_max_title) {
+      return bad(std::format(
+          "a reference title must be 1..{} bytes", k_max_title));
+    }
+    if (r.section && r.section->size() > k_max_section) {
+      return bad("a reference section is too long");
+    }
+    if (r.url && r.url->size() > k_max_url) {
+      return bad("a reference url is too long");
+    }
+  }
+  if (meta.updated && meta.updated->size() > k_max_updated) {
+    return bad("\"updated\" must be an ISO date (YYYY-MM-DD)");
+  }
+  if (meta.validation && meta.validation->size() > k_max_validation) {
+    return bad("the validation text is too long");
+  }
+  return {};
 }
 
 /// Schema check + conversion of one parsed model.  Structural graph
@@ -353,6 +479,11 @@ std::expected<RuntimeGraph, std::string> ml_to_runtime_graph(
     return fail(
         std::format("unknown hook '{}' (no native hooks are supported yet)",
                     *def.init_finish));
+  }
+  if (def.meta) {
+    if (auto r = ml_check_meta(*def.meta); !r) {
+      return fail(r.error());
+    }
   }
   if (def.blocks.size() > k_graph_max_blocks) {
     return fail(std::format(
@@ -461,9 +592,11 @@ std::expected<RuntimeGraph, std::string> ml_to_runtime_graph(
     }
     if (b.lim_min) {
       blk.lim_min = ml_to_runtime_param(*b.lim_min);
+      blk.lim_min_text = ml_raw_text(*b.lim_min);
     }
     if (b.lim_max) {
       blk.lim_max = ml_to_runtime_param(*b.lim_max);
+      blk.lim_max_text = ml_raw_text(*b.lim_max);
     }
     if (b.state) {
       blk.state = *b.state;
@@ -480,14 +613,14 @@ std::expected<RuntimeGraph, std::string> ml_to_runtime_graph(
     if (b.init_from) {
       blk.init_from = *b.init_from;
     }
-    // a CON binding must name something; existence is per record
+    // a CON binding must name something (existence is per record); an
+    // expression must parse
     const auto check_con =
         [&fail, &b](const RuntimeParam& p,
                     std::string_view what) -> std::expected<void, std::string>
     {
-      if (p.kind == RuntimeParam::Kind::con && p.con.empty()) {
-        return fail(
-            std::format("empty CON name binding {} in block '{}'", what, b.id));
+      if (const auto why = ml_check_param(p)) {
+        return fail(std::format("{} {} in block '{}'", *why, what, b.id));
       }
       return {};
     };
@@ -528,15 +661,13 @@ constexpr std::array<std::string_view, 11> k_named_colors {
   if (c.size() != 7 || c.front() != '#') {
     return false;
   }
-  for (const char ch : c.substr(1)) {
-    const bool digit = ch >= '0' && ch <= '9';
-    const bool lower = ch >= 'a' && ch <= 'f';
-    const bool upper = ch >= 'A' && ch <= 'F';
-    if (!digit && !lower && !upper) {
-      return false;
-    }
-  }
-  return true;
+  return std::ranges::all_of(c.substr(1),
+                             [](char ch)
+                             {
+                               return (ch >= '0' && ch <= '9')
+                                   || (ch >= 'a' && ch <= 'f')
+                                   || (ch >= 'A' && ch <= 'F');
+                             });
 }
 
 [[nodiscard]] constexpr bool ml_is_color(std::string_view c) noexcept
@@ -544,12 +675,8 @@ constexpr std::array<std::string_view, 11> k_named_colors {
   if (ml_is_hex_color(c)) {
     return true;
   }
-  for (const auto n : k_named_colors) {
-    if (n == c) {
-      return true;
-    }
-  }
-  return false;
+  return std::ranges::any_of(k_named_colors,
+                             [&c](std::string_view n) { return n == c; });
 }
 
 [[nodiscard]] bool ml_coord_ok(double v) noexcept
@@ -579,7 +706,7 @@ constexpr std::array<std::string_view, 11> k_named_colors {
 /// " (did you mean 'x' or 'y'?)" for the nearest candidates of `name`
 /// (edit distance <= 2, or the same first 3 chars); "" when none.
 [[nodiscard]] std::string ml_typo_candidates(
-    std::string_view name, std::vector<std::string_view> choices)
+    std::string_view name, const std::vector<std::string_view>& choices)
 {
   std::vector<std::string_view> near;
   for (const auto c : choices) {
@@ -896,7 +1023,7 @@ void ml_merge_layout(ModelLayout& base, const ModelLayout& over)
     }
     return ids;
   };
-  const auto block_ids = [&g]()
+  const auto block_ids = [&g]
   {
     std::vector<std::string_view> ids;
     ids.reserve(g.blocks.size());
@@ -1037,11 +1164,9 @@ void ml_merge_layout(ModelLayout& base, const ModelLayout& over)
             "CON or number"));
       }
       RuntimeParam rp = ml_to_runtime_param(value);
-      if (rp.kind == RuntimeParam::Kind::con && rp.con.empty()) {
+      if (const auto why = ml_check_param(rp)) {
         return fail(std::format(
-            "empty CON name binding parameter '{}' in block '{}'",
-            name,
-            block_id));
+            "{} parameter '{}' in block '{}'", *why, name, block_id));
       }
       const auto same_name =
           [&name](const std::pair<std::string, RuntimeParam>& pr)
@@ -1091,7 +1216,7 @@ std::expected<void, std::string> ModelLoader::ml_flatten_instances(
                != g.outputs.end();
   };
   for (const JsonModelInstance& inst : def.instances) {
-    if (inst.id.empty() || inst.id.find('.') != std::string::npos) {
+    if (inst.id.empty() || inst.id.contains('.')) {
       return fail(std::format("instance id '{}' empty or with '.'", inst.id));
     }
     if (inst.model.empty()) {
@@ -1118,8 +1243,13 @@ std::expected<void, std::string> ModelLoader::ml_flatten_instances(
     }
     const RuntimeGraph* sub {nullptr};
     if (sub_def != nullptr) {
-      auto resolved = ml_resolve_def(
-          source, model_array, format, *sub_def, true, stack, memo);
+      auto resolved = ml_resolve_def(source,
+                                     model_array,
+                                     format,
+                                     *sub_def,
+                                     /*via_instance=*/true,
+                                     stack,
+                                     memo);
       if (!resolved) {
         return std::unexpected(resolved.error());
       }
@@ -1242,7 +1372,7 @@ std::expected<void, std::string> ModelLoader::ml_flatten_instances(
         ++in_wired[port];
         for (const auto& [blk, prt] : it->second) {
           edges.push_back({.from = out.from,
-                           .to = inst.id + "$" + blk + "." + prt,
+                           .to = std::format("{}${}.{}", inst.id, blk, prt),
                            .state = out.state});
         }
         continue;
@@ -1347,7 +1477,7 @@ ModelLoader::ml_resolve_def(std::string_view source,
     return fail(std::format("instance nesting too deep ({} max)",
                             k_max_model_instantiation_depth));
   }
-  stack.push_back({def.model, via_instance});
+  stack.push_back({.model = def.model, .instance = via_instance});
   const auto pop = [&stack] { stack.pop_back(); };
   RuntimeGraph g;
   int deriv_depth {0};
@@ -1382,8 +1512,13 @@ ModelLoader::ml_resolve_def(std::string_view source,
     const RuntimeGraph* base_graph {nullptr};
     int base_depth {0};
     if (base_def != nullptr) {
-      auto resolved = ml_resolve_def(
-          source, model_array, format, *base_def, false, stack, memo);
+      auto resolved = ml_resolve_def(source,
+                                     model_array,
+                                     format,
+                                     *base_def,
+                                     /*via_instance=*/false,
+                                     stack,
+                                     memo);
       if (!resolved) {
         pop();
         return std::unexpected(resolved.error());
@@ -1512,8 +1647,8 @@ ModelLoader::ml_resolve_def(std::string_view source,
   return &node;
 }
 
-std::expected<void, std::string> ModelLoader::load_text(std::string_view source,
-                                                        std::string_view text)
+std::expected<JsonModelFile, std::string> parse_model_file(
+    std::string_view source, std::string_view text)
 {
   if (const auto ok = require_utf8(text); !ok) {
     return std::unexpected(std::format("{}: {}", source, ok.error()));
@@ -1532,6 +1667,22 @@ std::expected<void, std::string> ModelLoader::load_text(std::string_view source,
                                                         : ""}
             .substr(0, 40)));
   }
+  return file;
+}
+
+std::expected<void, std::string> ModelLoader::load_text(std::string_view source,
+                                                        std::string_view text)
+{
+  const auto file = parse_model_file(source, text);
+  if (!file) {
+    return std::unexpected(file.error());
+  }
+  return load_models(source, *file);
+}
+
+std::expected<void, std::string> ModelLoader::load_models(
+    std::string_view source, const JsonModelFile& file)
+{
   if (file.format != k_models_format) {
     return std::unexpected(
         std::format("{}: unsupported format '{}' "
@@ -1576,9 +1727,13 @@ std::expected<void, std::string> ModelLoader::load_text(std::string_view source,
     if (def.base || m_by_name_.contains(def.model)) {
       continue;
     }
-    auto resolved =
-        ml_resolve_def(source, file.model_array, file.format, def, false,
-                       stack, memo);
+    auto resolved = ml_resolve_def(source,
+                                   file.model_array,
+                                   file.format,
+                                   def,
+                                   /*via_instance=*/false,
+                                   stack,
+                                   memo);
     if (!resolved) {
       return std::unexpected(resolved.error());
     }
@@ -1589,9 +1744,13 @@ std::expected<void, std::string> ModelLoader::load_text(std::string_view source,
     if (!def.base || m_by_name_.contains(def.model)) {
       continue;
     }
-    auto resolved =
-        ml_resolve_def(source, file.model_array, file.format, def, false,
-                       stack, memo);
+    auto resolved = ml_resolve_def(source,
+                                   file.model_array,
+                                   file.format,
+                                   def,
+                                   /*via_instance=*/false,
+                                   stack,
+                                   memo);
     if (!resolved) {
       return std::unexpected(resolved.error());
     }
@@ -1609,6 +1768,37 @@ std::expected<void, std::string> ModelLoader::load_file(
   auto r = load_text(path.string(), *text);
   if (!r) {
     return std::unexpected(std::format("{}: {}", path.string(), r.error()));
+  }
+  return {};
+}
+
+std::expected<void, std::string> ModelLoader::load_directory(
+    const std::filesystem::path& dir)
+{
+  std::error_code ec;
+  if (!std::filesystem::is_directory(dir, ec)) {
+    return std::unexpected(std::format(
+        "{}: not a directory", dir.string()));
+  }
+  // the recursive scan loads every models.json of the tree (nested
+  // packages included) in path order, so the merge is deterministic
+  std::vector<std::filesystem::path> files;
+  for (const auto& entry :
+       std::filesystem::recursive_directory_iterator(dir, ec))
+  {
+    if (entry.is_regular_file() && entry.path().extension() == ".json") {
+      files.push_back(entry.path());
+    }
+  }
+  if (ec) {
+    return std::unexpected(std::format(
+        "{}: scan failed: {}", dir.string(), ec.message()));
+  }
+  std::ranges::sort(files);
+  for (const auto& f : files) {
+    if (auto r = load_file(f); !r) {
+      return r;
+    }
   }
   return {};
 }

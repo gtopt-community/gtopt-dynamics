@@ -1,0 +1,106 @@
+{
+ "network": "openipsl_psse.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "gENCLS",
+   "generator": 2,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.2,
+   "infinite_inertia": true
+  }
+ ],
+ "genroe_array": [
+  {
+   "uid": 1,
+   "name": "gENROE",
+   "generator": 1,
+   "mbase": 100.0,
+   "td0p": 5.0,
+   "td0pp": 0.07,
+   "tq0pp": 0.09,
+   "h": 4.28,
+   "d": 0.0,
+   "xd": 1.84,
+   "xq": 1.75,
+   "xdp": 0.41,
+   "xdpp": 0.2,
+   "xl": 0.12,
+   "s10": 0.11,
+   "s12": 0.39,
+   "tq0p": 0.9,
+   "xqp": 0.6
+  }
+ ],
+ "esst1a_array": [
+  {
+   "uid": 1,
+   "name": "eSST1A",
+   "generator": 1,
+   "tr": 0.1,
+   "vimax": 0.3,
+   "vimin": -0.3,
+   "tc": 2.0,
+   "tb": 10.0,
+   "tc1": 0.08,
+   "tb1": 0.083,
+   "ka": 300.0,
+   "ta": 0.1,
+   "vamax": 7.0,
+   "vamin": -7.0,
+   "vrmax": 5.2,
+   "vrmin": -5.2,
+   "kc": 0.38,
+   "kf": 1.0,
+   "tf": 1.0,
+   "klr": 1.0,
+   "ilr": 0.0,
+   "uel": 1,
+   "vos": 1
+  }
+ ],
+ "ieeest_array": [
+  {
+   "uid": 1,
+   "name": "iEEEST",
+   "generator": 1,
+   "a1": 48.7435,
+   "a2": 4.7488,
+   "a3": 0.0,
+   "a4": 0.0,
+   "a5": -85.7761,
+   "a6": 0.0459,
+   "t1": 0.7361,
+   "t2": 1.5868,
+   "t3": 0.0,
+   "t4": 0.02,
+   "t5": 13.8921,
+   "t6": 0.1057,
+   "ks": 0.0099,
+   "lsmax": 0.1,
+   "lsmin": -0.1,
+   "vcu": 0.0,
+   "vcl": 0.0,
+   "ics": 3
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "pwFault",
+   "time": 2.0,
+   "type": "bus_fault",
+   "bus": 4,
+   "x": 1e-06
+  },
+  {
+   "uid": 2,
+   "name": "pwFault_clear",
+   "time": 2.15,
+   "type": "clear_fault",
+   "bus": 4
+  }
+ ]
+}

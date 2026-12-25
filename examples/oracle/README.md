@@ -12,7 +12,7 @@ Network (100 MVA base, 50 Hz):
 - `b1` (slack) — `g1` (GENCLS, h = 2.5 s) — `l12` (x = 0.10) — `b2` —
   `g2` (GENCLS, h = 3.0 s + **TGOV1 from models.json**) — `l23`
   (x = 0.12) — `b3` (load 80 + j10 MW, fixed PQ: no `zip`, the default
-  of the #1062 contract); in parallel `l13` (x = 0.15) between b1 and
+  of the gtopt contract); in parallel `l13` (x = 0.15) between b1 and
   b3.
 
 ## How to run it

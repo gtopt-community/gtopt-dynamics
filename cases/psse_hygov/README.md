@@ -22,3 +22,12 @@ PSD accepts its own trajectory against these PSS/E results within 1e-3
 p.u. (|V|, ω) and 1e-2 rad (δ).  gtopt-dynamics matches them within
 |V102| 2.0e-4 p.u., δ 6.2e-3 deg, Δω 3.4e-6 p.u.; the test ("HYGOV:
 3-bus line trip vs PSS/E") requires 5e-4 p.u., 0.02 deg and 1e-5 p.u.
+
+## Licence of the data
+
+The data derived from PowerSimulationsDynamics.jl
+(<https://github.com/NREL-Sienna/PowerSimulationsDynamics.jl>),
+BSD-3-Clause, Copyright (c) 2020, 2023 Alliance for Sustainable Energy,
+LLC and The Regents of the University of California, stay under that
+licence:
+[`LICENSE-PowerSimulationsDynamics`](LICENSE-PowerSimulationsDynamics).

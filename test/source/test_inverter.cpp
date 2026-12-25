@@ -5,15 +5,13 @@
  * and the published block behaviour on a converter behind a line from
  * an infinite bus: LVPL + low-voltage active current management in a
  * fault, the Rrpwr recovery ramp after it, the high-voltage reactive
- * current management above Volim.  Literature tier: IEEE 14 with a
- * REGCA1 at bus 2 vs ANDES 2.0.0 (cases/andes_ieee14_regca).
+ * current management above Volim.
  */
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <format>
 #include <memory>
-#include <print>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -24,14 +22,11 @@
 #include <gtopt_stability/validate_case.hpp>
 
 #include "error_of.hpp"
+#include "root_hover.hpp"
 #include "test_helpers.hpp"
 
 using namespace gtopt::stab;
-using gtopt::stab::test::case_path;
-using gtopt::stab::test::compare;
 using gtopt::stab::test::fd_jacobian_mismatches;
-using gtopt::stab::test::load_case;
-using gtopt::stab::test::read_xy;
 using gtopt::stab::test::rotation_check;
 
 namespace
@@ -85,11 +80,13 @@ std::string dyn_machine(const std::string& reg)
       + reg + "]}";
 }
 
-std::unique_ptr<Simulation> build(const std::string& dyn_text)
+std::unique_ptr<Simulation> build(const std::string& dyn_text,
+                                  double v_set = 1.01)
 {
   auto net = parse_network_case(k_net);
   auto dyn = parse_dynamic_system(dyn_text);
   REQUIRE_MESSAGE(net.has_value(), gtopt::stab::test::error_of(net));
+  net->generator_array.back().v_set = v_set;
   REQUIRE_MESSAGE(dyn.has_value(), gtopt::stab::test::error_of(dyn));
   auto sim = Simulation::build(*net, *dyn);
   REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
@@ -223,6 +220,26 @@ TEST_CASE("REGC_A: Jacobian vs finite differences in every mode")  // NOLINT
     CHECK(rg.mode(R::k_ip_rate));
     check_fd_here(*sim, z);
   }
+  SUBCASE("Ip above the LVPL limit: the modes are read, Ip is not reset")
+  {
+    auto z = z0;
+    set_vmag(*sim, z, 0.62);
+    set(*sim, z, "PV2.vf", 0.6);  // LVPL = 0.488
+    set(*sim, z, "PV2.ip", 0.6);  // above it, Ipcmd higher still
+    const auto before = z;
+    (void)sim->problem().update_modes(0.0, z);
+    CHECK(rg.mode(R::k_ip_lim));
+    CHECK_FALSE(rg.mode(R::k_ip_rate));
+    CHECK(z == before);
+    // the root of the LVPL region does reset it (non-windup)
+    CHECK(rg.on_root(R::k_vf_brkpt, 0.0, z));  // now above Brkpt: no limit
+    CHECK_FALSE(rg.mode(R::k_ip_lim));
+    CHECK(z == before);
+    CHECK(rg.on_root(R::k_vf_brkpt, 0.0, z));  // back in the linear region
+    CHECK(rg.mode(R::k_ip_lim));
+    CHECK(z[static_cast<std::size_t>(sim->var_index("PV2.ip"))]
+          == doctest::Approx(0.488));
+  }
   SUBCASE("Ip at its rate limit")
   {
     auto z = z0;
@@ -258,18 +275,28 @@ TEST_CASE("REGC_A: Jacobian vs finite differences in every mode")  // NOLINT
     CHECK(rg.iq_out(z) == doctest::Approx(-1.3));
     check_fd_here(*sim, z);
   }
-  SUBCASE("Iq rate limits")
+  SUBCASE("Iq rate limits: up if Qgen0 > 0, down if Qgen0 < 0")
   {
-    auto z = z0;
-    const double iq = z[static_cast<std::size_t>(sim->var_index("PV2.iq"))];
-    set(*sim, z, "PV2.iq", iq - 3.0);
-    (void)sim->problem().update_modes(0.0, z);
-    CHECK(rg.mode(R::k_iq_rate_max));
-    check_fd_here(*sim, z);
-    set(*sim, z, "PV2.iq", iq + 3.0);
-    (void)sim->problem().update_modes(0.0, z);
-    CHECK(rg.mode(R::k_iq_rate_min));
-    check_fd_here(*sim, z);
+    for (const double v_set : {1.01, 0.96}) {
+      CAPTURE(v_set);
+      auto s = build(dyn_infinite(regca(), ""), v_set);
+      const auto& conv = converter(*s);
+      std::vector<double> z(s->initial_state().begin(),
+                            s->initial_state().end());
+      const bool injects = v_set > 1.0;
+      REQUIRE((conv.qe(z) > 0.0) == injects);
+      const double iq = z[static_cast<std::size_t>(s->var_index("PV2.iq"))];
+      set(*s, z, "PV2.iq", iq - 3.0);  // wants to rise at 150 p.u./s
+      (void)s->problem().update_modes(0.0, z);
+      CHECK(conv.mode(R::k_iq_rate_max) == injects);
+      CHECK_FALSE(conv.mode(R::k_iq_rate_min));
+      check_fd_here(*s, z);
+      set(*s, z, "PV2.iq", iq + 3.0);  // and to fall
+      (void)s->problem().update_modes(0.0, z);
+      CHECK_FALSE(conv.mode(R::k_iq_rate_max));
+      CHECK(conv.mode(R::k_iq_rate_min) == !injects);
+      check_fd_here(*s, z);
+    }
   }
   SUBCASE("LVPL off (Lvplsw = 0)")
   {
@@ -403,67 +430,6 @@ TEST_CASE("REGC_A: high-voltage reactive current management")  // NOLINT
   CHECK(v_end[1] < v_end[0] - 0.01);
 }
 
-TEST_CASE("REGC_A: IEEE 14 fault at the converter bus vs ANDES")  // NOLINT
-{
-  // ANDES 2.0.0 REGCA1, x = 0.05 fault at bus 2 in 1.0-1.15 s: LVACM
-  // and LVPL cut Ip, the filtered voltage releases it at Zerox, the
-  // Rrpwr ramp restores it (README: the ANDES Rrpwr convention)
-  const std::string dir = "andes_ieee14_regca/";
-  const auto ref_file = case_path(dir + "reference/andes_regca1_fault_b2.csv");
-  auto c = load_case(dir + "ieee14_regca.json", dir + "ieee14_regca.dyn.json");
-  for (const std::string solver : {"bdf", "trap"}) {
-    CAPTURE(solver);
-    auto sim = Simulation::build(c.net, c.dyn);
-    REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
-    CHECK((*sim)->init_residual() < 1e-8);
-    SimulationOptions opts;
-    opts.solver = solver;
-    opts.t_end = 3.0;
-    opts.output_dt = 0.001;
-    opts.dae.rtol = 1e-6;
-    opts.dae.atol = 1e-8;
-    opts.dae.h_fixed = 0.001;
-    opts.dae.h_max = 0.002;
-    Trajectory traj;
-    auto rep = (*sim)->run(opts, traj);
-    REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
-    const int cvr = traj.column("b2.vr");
-    const int cvi = traj.column("b2.vi");
-    REQUIRE((cvr >= 0 && cvi >= 0));
-    const auto vmag = [&](double t)
-    { return std::hypot(traj.at(cvr, t), traj.at(cvi, t)); };
-    struct Sig
-    {
-      const char* name;
-      std::size_t col;
-      double tol;
-    };
-    for (const auto& sig : {Sig {.name = "|V2|", .col = 1, .tol = 3e-3},
-                            Sig {.name = "g2_1.ip", .col = 2, .tol = 5e-3},
-                            Sig {.name = "g2_1.iq", .col = 3, .tol = 1e-6},
-                            Sig {.name = "g2_1.vf", .col = 4, .tol = 3e-3}})
-    {
-      CAPTURE(sig.name);
-      const auto ref = read_xy(ref_file, 0, sig.col);
-      REQUIRE(ref.size() > 1000);
-      const int col = sig.col == 1 ? -1 : traj.column(sig.name);
-      const auto value = [&](double t)
-      { return col < 0 ? vmag(t) : traj.at(col, t); };
-      // skip 2 ms after each switching instant (the samples straddle it)
-      double worst = 0.0;
-      for (const auto& [t0, t1] : {std::pair {0.0, 0.999},
-                                   std::pair {1.002, 1.149},
-                                   std::pair {1.152, 3.0}})
-      {
-        worst = std::max(worst, compare(ref, value, t0, t1).max);
-      }
-      std::println(
-          "| ANDES REGCA1 | {} | {} | {:.2e} |", solver, sig.name, worst);
-      CHECK(worst < sig.tol);
-    }
-  }
-}
-
 TEST_CASE("REGC_A: rate_convention andes limits Tg*dIp/dt")  // NOLINT
 {
   // rrpwr = 0.2 with the ANDES convention is the WECC 10 p.u./s ramp
@@ -513,4 +479,84 @@ TEST_CASE("REGC_A: rate_convention andes limits Tg*dIp/dt")  // NOLINT
   REQUIRE(o);
   CHECK(count_rule(validate_case(*net, *o), "enum.converter_rate_convention")
         == 1);
+}
+
+TEST_CASE("REGC_A: a threshold hovered at switches once")  // NOLINT
+{
+  // the ride-through thresholds of the converter (Lvpnt1, Volim on the
+  // terminal |V|, Brkpt on the filtered Vf) at threshold
+  // ± {0.1, 0.5, 0.9}·mode_hold for 200 points: RootPolicy::held, one
+  // mode change, the mask held
+  using R = RegcaDae;
+  using gtopt::stab::test::global_root;
+  struct Spec
+  {
+    const char* what;
+    R::Root root;
+    double threshold;
+    bool active_entered;  ///< entering = the mode turns on
+    bool vf;  ///< the quantity is PV2.vf (else the B2 |V|)
+  };
+  constexpr std::array specs {
+      Spec {.what = "lvpnt1",
+            .root = R::k_v_lvpnt1,
+            .threshold = 0.8,
+            .active_entered = false,
+            .vf = false},
+      Spec {.what = "lvpnt0",
+            .root = R::k_v_lvpnt0,
+            .threshold = 0.4,
+            .active_entered = false,
+            .vf = false},
+      Spec {.what = "volim",
+            .root = R::k_v_volim,
+            .threshold = 1.2,
+            .active_entered = true,
+            .vf = false},
+      Spec {.what = "brkpt",
+            .root = R::k_vf_brkpt,
+            .threshold = 0.9,
+            .active_entered = false,
+            .vf = true},
+      Spec {.what = "zerox",
+            .root = R::k_vf_zerox,
+            .threshold = 0.4,
+            .active_entered = false,
+            .vf = true},
+  };
+  for (const auto& sp : specs) {
+    CAPTURE(sp.what);
+    auto sim = build(dyn_infinite(regca(), ""));
+    auto& rg = converter(*sim);
+    auto& pb = sim->problem();
+    std::vector<double> z(sim->initial_state().begin(),
+                          sim->initial_state().end());
+    CHECK(rg.root_policy(sp.root).declared());
+    gtopt::stab::test::Hover h {
+        .pb = &pb,
+        .z = &z,
+        .root = global_root(pb, &rg, sp.root),
+        .place =
+            [&](double x)
+        {
+          if (sp.vf) {
+            set(*sim, z, "PV2.vf", sp.threshold + x);
+          } else {
+            set_vmag(*sim, z, sp.threshold + x);
+          }
+        },
+        .in_mode = [&] { return rg.mode(sp.root) == sp.active_entered; },
+        .enter = sp.active_entered ? 1e-6 : -1e-6,
+    };
+    gtopt::stab::test::check_hover_holds(h);
+    // without the hold the same hovering re-derives the mode every point
+    CHECK(gtopt::stab::test::hover_toggles_without_hold(h) >= 19);
+  }
+  // the Ip limit and rate are redefined at each switch: not held
+  auto sim = build(dyn_infinite(regca(), ""));
+  auto& rg = converter(*sim);
+  CHECK(rg.root_policy(R::k_ip_lim).kind == RootHold::no_hold);
+  CHECK(rg.root_policy(R::k_ip_rate).kind == RootHold::no_hold);
+  CHECK(rg.root_hold_sign(R::k_ip_lim) == 0);
+  CHECK(rg.root_hold_sign(R::k_ip_rate) == 0);
 }

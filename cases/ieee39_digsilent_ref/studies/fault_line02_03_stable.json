@@ -1,0 +1,26 @@
+{
+ "version": 2,
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "fault",
+   "time": 1.0,
+   "type": "bus_fault",
+   "bus": 2
+  },
+  {
+   "uid": 2,
+   "name": "clear",
+   "time": 1.23,
+   "type": "clear_fault",
+   "bus": 2
+  },
+  {
+   "uid": 3,
+   "name": "trip",
+   "time": 1.23,
+   "type": "line_trip",
+   "line": 3
+  }
+ ]
+}

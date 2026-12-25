@@ -105,6 +105,10 @@ if (!r.ok()) {
 }
 ```
 
+- `t_end` is the horizon of the run: an event at or after it is an error
+  (`event.horizon`), because the run would leave it out.  The command
+  line refuses such a run (exit 2; `--check` with `--t-end` reports it),
+  and so do `StabilityEnv::solve` and the oracle (`E_INPUT`).
 - `count_rule(r, "range.positive")` counts the findings of a rule (used
   by the tests).
 - A new family is added in `case_check_registry()` with
@@ -135,7 +139,7 @@ python/.venv/bin/gtopt_stability_check_output --trajectory t.csv \
   --report r.json --protection-out prot/ [--profile cen --t-event 1 --t-clear 1.1]
 ```
 
-- **Engine closed by default** (gtopt #798): `GTOPT_DYN_BIN` or a build
+- **Engine closed by default**: `GTOPT_DYN_BIN` or a build
   of this checkout (`build*/standalone/gtopt_dyn`); `PATH` only with
   `GTOPT_ALLOW_PATH_TOOLS=1`, with a warning (the same resolver as
   `gtopt_shared.gtopt_binary`). `gtopt_shared` and
@@ -163,8 +167,7 @@ A data table, not code; each band carries its source. Outside a band:
 warning (never error). Main source, readable and cited by page: Xu,
 Birchfield, Shetye, Overbye, *Creation of synthetic electric grid
 models for transient stability studies*, IREP 2017, fig. 10 p. 4
-(acceptable ranges, according to the PSS/E Program Application Guide);
-copy in `~/data/fuentes/papers/stability_params/`. The bounds are
+(acceptable ranges, according to the PSS/E Program Application Guide). The bounds are
 applied inclusively; the lower bound 4·DELT (four steps) is not
 applied.
 

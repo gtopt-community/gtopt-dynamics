@@ -1,0 +1,47 @@
+{
+  "options": {
+    "name": "pnnl_regfma1",
+    "s_base": 0.1,
+    "f_base": 60.0
+  },
+  "bus_array": [
+    {
+      "uid": 401,
+      "name": "B401",
+      "type": "pv",
+      "voltage": 1.0
+    },
+    {
+      "uid": 601,
+      "name": "B601",
+      "type": "slack",
+      "voltage": 1.0
+    }
+  ],
+  "line_array": [
+    {
+      "uid": 1,
+      "name": "line",
+      "bus_a": 401,
+      "bus_b": 601,
+      "r": 0.001248,
+      "x": 0.02497
+    }
+  ],
+  "generator_array": [
+    {
+      "uid": 1,
+      "name": "GFC",
+      "bus": 401,
+      "pgen": 0.06,
+      "v_set": 1.0
+    },
+    {
+      "uid": 2,
+      "name": "grid",
+      "bus": 601,
+      "pgen": 0.0,
+      "v_set": 1.0
+    }
+  ]
+}

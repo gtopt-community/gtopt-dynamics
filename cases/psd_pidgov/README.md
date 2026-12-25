@@ -39,3 +39,12 @@ separates the event from the model: the same system with no trip and a
 matches; the trip-time |V| gap belongs to how the two solvers restart
 at the switching (PSD's IDA with tighter tolerances, 1e-10, fails with
 "Unstable" on this case, so the reference could not be tightened).
+
+## Licence of the data
+
+The data derived from PowerSimulationsDynamics.jl
+(<https://github.com/NREL-Sienna/PowerSimulationsDynamics.jl>),
+BSD-3-Clause, Copyright (c) 2020, 2023 Alliance for Sustainable Energy,
+LLC and The Regents of the University of California, stay under that
+licence:
+[`LICENSE-PowerSimulationsDynamics`](LICENSE-PowerSimulationsDynamics).

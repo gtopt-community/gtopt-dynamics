@@ -16,10 +16,10 @@
  */
 #include <array>
 #include <cmath>
-#include <complex>
 #include <format>
 #include <numbers>
 #include <print>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -28,6 +28,7 @@
 #include <gtopt/sparse_lu.hpp>
 
 #include "error_of.hpp"
+#include "ieee9_kron.hpp"
 #include "test_helpers.hpp"
 
 using namespace gtopt::stab;
@@ -291,46 +292,6 @@ TEST_CASE("Kundur two-area vs PowerFactory (TOPS reference)")  // NOLINT
   }
 }
 
-namespace
-{
-
-/// Independent IEEE 9-bus classical reference: constant-impedance loads,
-/// Kron reduction to the internal machine nodes, RK4 with step h.
-struct Kron
-{
-  std::vector<std::complex<double>> e {};
-  std::vector<double> pm {}, h {};
-  std::vector<std::vector<std::complex<double>>> y_pre {}, y_fault {},
-      y_post {};
-};
-
-using CMat = std::vector<std::vector<std::complex<double>>>;
-
-CMat kron_reduce(CMat y, int keep)
-{
-  const int n = static_cast<int>(y.size());
-  for (int k = n - 1; k >= keep; --k) {
-    const auto uk = static_cast<std::size_t>(k);
-    for (int i = 0; i < k; ++i) {
-      for (int j = 0; j < k; ++j) {
-        const auto ui = static_cast<std::size_t>(i);
-        const auto uj = static_cast<std::size_t>(j);
-        y[ui][uj] -= y[ui][uk] * y[uk][uj] / y[uk][uk];
-      }
-    }
-  }
-  CMat r(static_cast<std::size_t>(keep),
-         std::vector<std::complex<double>>(static_cast<std::size_t>(keep)));
-  for (std::size_t i = 0; i < r.size(); ++i) {
-    for (std::size_t j = 0; j < r.size(); ++j) {
-      r[i][j] = y[i][j];
-    }
-  }
-  return r;
-}
-
-}  // namespace
-
 TEST_CASE("Kundur fault clearing on every LU backend")  // NOLINT
 {
   // The consistent reinit at the fault clearing gives a matrix whose
@@ -370,115 +331,20 @@ TEST_CASE("IEEE 9-bus classical vs Kron-reduced RK4")  // NOLINT
       load_case("ieee9_classical/ieee9.json", "ieee9_classical/ieee9.dyn.json");
   auto lf = solve_load_flow(c.net);
   REQUIRE_MESSAGE(lf.has_value(), gtopt::stab::test::error_of(lf));
-  const double sb = 100.0;
-  // augmented Y: internal nodes 0..2, buses 3..11 (bus k -> 2 + k)
-  const std::size_t ng = 3;
-  const std::size_t nn = ng + 9;
-  auto build = [&](bool fault, bool post)
-  {
-    CMat y(nn, std::vector<std::complex<double>>(nn));
-    for (const auto& l : c.net.line_array) {
-      if (post && l.uid == 6) {
-        continue;
-      }
-      const auto a = static_cast<std::size_t>(l.bus_a) + ng - 1;
-      const auto b = static_cast<std::size_t>(l.bus_b) + ng - 1;
-      const auto ys = 1.0 / std::complex<double> {l.r, l.x};
-      const std::complex<double> yc {0.0, l.b.value_or(0.0) / 2.0};
-      y[a][a] += ys + yc;
-      y[b][b] += ys + yc;
-      y[a][b] -= ys;
-      y[b][a] -= ys;
-    }
-    for (const auto& d : c.net.demand_array) {
-      const auto k = static_cast<std::size_t>(d.bus) - 1;
-      const auto v = lf->v[k];
-      y[k + ng][k + ng] +=
-          std::conj(std::complex<double> {d.p, d.q} / sb) / std::norm(v);
-    }
-    for (std::size_t g = 0; g < ng; ++g) {
-      const auto yx =
-          1.0 / std::complex<double> {0.0, c.dyn.gencls_array[g].xdp};
-      y[g][g] += yx;
-      y[g + ng][g + ng] += yx;
-      y[g][g + ng] -= yx;
-      y[g + ng][g] -= yx;
-    }
-    if (fault) {
-      y[6 + ng][6 + ng] += 1e4;
-    }
-    return kron_reduce(y, static_cast<int>(ng));
-  };
-  const auto y_pre = build(false, false);
-  const auto y_fault = build(true, false);
-  const auto y_post = build(false, true);
-  std::vector<double> emag(ng);
-  std::vector<double> pm(ng);
-  std::vector<double> hh(ng);
-  std::vector<double> x(2 * ng);  // δ, Δω
-  for (std::size_t g = 0; g < ng; ++g) {
-    const auto v = lf->v[g];
-    const auto i = std::conj(lf->s_gen[g] / v);
-    const auto e =
-        v + (std::complex<double> {0.0, c.dyn.gencls_array[g].xdp} * i);
-    emag[g] = std::abs(e);
-    x[g] = std::arg(e);
-    pm[g] = (e * std::conj(i)).real();
-    hh[g] = c.dyn.gencls_array[g].h;
-  }
-  const double wb = 2.0 * std::numbers::pi * 60.0;
-  auto f = [&](double t, const std::vector<double>& s)
-  {
-    const auto& y_on = t < 1.083 ? y_fault : y_post;
-    const auto& y = t < 1.0 ? y_pre : y_on;
-    std::vector<double> d(2 * ng);
-    for (std::size_t g = 0; g < ng; ++g) {
-      std::complex<double> ig {};
-      for (std::size_t k = 0; k < ng; ++k) {
-        ig += y[g][k] * std::polar(emag[k], s[k]);
-      }
-      const double pe = (std::polar(emag[g], s[g]) * std::conj(ig)).real();
-      d[g] = wb * s[g + ng];
-      d[g + ng] = (pm[g] - pe) / (2.0 * hh[g]);
-    }
-    return d;
-  };
-  // RK4, h = 1e-4, steps aligned with 1.0 and 1.083
+  const auto kron = gtopt::stab::test::Ieee9Kron::build(c, *lf);
+  // RK4, h = 1e-4, steps aligned with 1.0 and 1.083; a sample every 50
   std::vector<std::pair<double, double>> ref21;
   std::vector<std::pair<double, double>> ref31;
-  const double h = 1e-4;
-  double t = 0.0;
-  const auto nsteps = static_cast<long>(std::llround(3.0 / h));
-  for (long k = 0; k <= nsteps; ++k) {
-    t = static_cast<double>(k) * h;
-    if (k % 50 == 0) {
-      ref21.emplace_back(t, x[1] - x[0]);
-      ref31.emplace_back(t, x[2] - x[0]);
-    }
-    if (k == nsteps) {
-      break;
-    }
-    const double tm = t + (0.5 * h);
-    // evaluate the segment of the step's start (events on step edges)
-    const double ts = t + 1e-12;
-    auto k1 = f(ts, x);
-    std::vector<double> tmp(x.size());
-    for (std::size_t q = 0; q < x.size(); ++q) {
-      tmp[q] = x[q] + (0.5 * h * k1[q]);
-    }
-    auto k2 = f(std::max(tm, ts), tmp);
-    for (std::size_t q = 0; q < x.size(); ++q) {
-      tmp[q] = x[q] + (0.5 * h * k2[q]);
-    }
-    auto k3 = f(std::max(tm, ts), tmp);
-    for (std::size_t q = 0; q < x.size(); ++q) {
-      tmp[q] = x[q] + (h * k3[q]);
-    }
-    auto k4 = f(ts, tmp);
-    for (std::size_t q = 0; q < x.size(); ++q) {
-      x[q] += h / 6.0 * (k1[q] + (2.0 * k2[q]) + (2.0 * k3[q]) + k4[q]);
-    }
-  }
+  kron.simulate(1.0,
+                1.083,
+                3.0,
+                1e-4,
+                50,
+                [&](double t, std::span<const double> d)
+                {
+                  ref21.emplace_back(t, d[1] - d[0]);
+                  ref31.emplace_back(t, d[2] - d[0]);
+                });
   for (const auto& solver : k_solvers) {
     auto r = run_case("ieee9_classical/ieee9.json",
                       "ieee9_classical/ieee9.dyn.json",
@@ -670,31 +536,36 @@ TEST_CASE(
 }
 
 TEST_CASE(
-    "LU backend selection: builtin by default, others only by name")  // NOLINT
+    "LU backend selection: gtopt-lu by default, others only by name")  // NOLINT
 {
   using gtopt::sparse_lu::Backend;
   CHECK(resolve_lu_backend("").value_or(Backend::klu) == Backend::builtin);
   CHECK(resolve_lu_backend("auto").value_or(Backend::klu) == Backend::builtin);
-  CHECK(resolve_lu_backend("builtin").value_or(Backend::klu)
+  CHECK(resolve_lu_backend("gtopt-lu").value_or(Backend::klu)
         == Backend::builtin);
+  CHECK(resolve_lu_backend("gtopt_lu").value_or(Backend::klu)
+        == Backend::builtin);
+  CHECK(resolve_lu_backend("builtin").value_or(Backend::klu)
+        == Backend::builtin);  // legacy name of the same backend
   CHECK_FALSE(resolve_lu_backend("pivoting").has_value());
   CHECK_FALSE(resolve_lu_backend("nonexistent").has_value());
-  CHECK(DaeOptions {}.linear_solver == "builtin");
+  CHECK(DaeOptions {}.linear_solver == "gtopt-lu");
   for (const auto& solver : k_solvers) {
     CAPTURE(solver);
     const auto r = run_case("kundur_k2a/k2a.json",
                             "kundur_k2a/k2a.dyn.json",
                             opts_for(solver, 1.5));
-    CHECK(r.rep.linear_backend == "builtin");
+    CHECK(r.rep.linear_backend == "gtopt-lu");
   }
   // the old node-major coupled window has zero pivots (D_jj = 0 at the
-  // middle node of an even N): the builtin LU must fail loudly and name
-  // the option, never switch backend
+  // middle node of an even N): the strict static order must fail
+  // loudly and name the option, never switch backend
   auto o = opts_for("cheb", 1.5);
   o.dae.cheb_linear = "coupled";
   o.dae.cheb_coupled_node_major = true;
   o.dae.cheb_degree = 8;
   o.dae.cheb_adapt_degree = false;
+  o.dae.lu_threshold_fallback = false;
   auto c = load_case("kundur_k2a/k2a.json", "kundur_k2a/k2a.dyn.json");
   auto sim = Simulation::build(c.net, c.dyn);
   REQUIRE(sim.has_value());
@@ -702,7 +573,19 @@ TEST_CASE(
   const auto rep = (*sim)->run(o, tr);
   REQUIRE_FALSE(rep.has_value());
   CHECK(rep.error().contains("--lu klu|eigen|superlu"));
-  CHECK(rep.error().contains("builtin"));
+  CHECK(rep.error().contains("gtopt-lu"));
+  // default: the builtin re-pivots the zero pivots itself (threshold
+  // fallback, still builtin) and the run completes
+  o.dae.lu_threshold_fallback = true;
+  {
+    auto sim_fb = Simulation::build(c.net, c.dyn);
+    REQUIRE(sim_fb.has_value());
+    Trajectory tr_fb;
+    const auto rep_fb = (*sim_fb)->run(o, tr_fb);
+    CHECK(rep_fb.has_value());
+    CHECK((rep_fb && rep_fb->linear_backend == "gtopt-lu"));
+  }
+  o.dae.lu_threshold_fallback = false;
   // the reversed unknown-major order factors with builtin
   o.dae.cheb_coupled_node_major = false;
   auto sim2 = Simulation::build(c.net, c.dyn);
@@ -732,78 +615,6 @@ TEST_CASE("Dense output satisfies the algebraic constraints")  // NOLINT
       if (consistent) {
         CHECK(r.rep.output_residual < 1e-9);
       }
-    }
-  }
-}
-
-TEST_CASE("WECC 179 fault vs ANDES: the swing form decides")  // NOLINT
-{
-  // WECC 179 (ANDES cases/wecc, 29 GENROU, no controls), bolted fault
-  // at bus 47 from 1.0 s to 1.1 s.  ANDES 2.0 and PSD 0.16 agree within
-  // 0.9 mrad; gtopt-dynamics with the PSS/E swing form (its default)
-  // drifts 45 mrad away by 10 s, because the common-mode frequency rises
-  // ~1e-3 p.u. after the fault and the forms differ by Δω·Pm.  With the
-  // ANDES form (options.swing = power) it matches.
-  const std::string dir = "andes_wecc179/";
-  const auto ref_file =
-      case_path(dir + "reference/andes_wecc179_fault_b47.csv");
-  struct Run
-  {
-    const char* swing;
-    double t_end;
-  };
-  for (const auto& run : {Run {.swing = "power", .t_end = 10.0},
-                          Run {.swing = "pss_e", .t_end = 6.0}})
-  {
-    CAPTURE(run.swing);
-    auto c = load_case(dir + "wecc179.net.json", dir + "wecc179.dyn.json");
-    REQUIRE(c.dyn.options.swing.value_or("") == "power");
-    c.dyn.options.swing = std::string {run.swing};
-    auto sim = Simulation::build(c.net, c.dyn);
-    REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
-    SimulationOptions opts;
-    opts.t_end = run.t_end;
-    opts.output_dt = 0.01;
-    opts.dae.rtol = 1e-6;
-    opts.dae.atol = 1e-8;
-    opts.dae.h_max = 0.01;
-    Trajectory traj;
-    auto rep = (*sim)->run(opts, traj);
-    REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
-    const auto ref_a = read_xy(ref_file, 0, 1);  // delta_3
-    double worst = 0.0;
-    for (const auto& [col, bus] : {std::pair {2U, 35}, {3U, 102}, {4U, 161}}) {
-      const auto ref_b = read_xy(ref_file, 0, col);
-      REQUIRE(ref_b.size() == ref_a.size());
-      std::vector<std::pair<double, double>> rel;
-      rel.reserve(ref_a.size());
-      for (std::size_t k = 0; k < ref_a.size(); ++k) {
-        rel.emplace_back(ref_a[k].first, ref_a[k].second - ref_b[k].second);
-      }
-      const int ca = traj.column("g3_1.delta");
-      const int cb = traj.column(std::format("g{}_1.delta", bus));
-      REQUIRE((ca >= 0 && cb >= 0));
-      // fault-on and clearing instants excluded (event times on the grid)
-      for (const auto& [t0, t1] : {std::pair {0.0, 0.999},
-                                   std::pair {1.006, 1.099},
-                                   std::pair {1.106, run.t_end}})
-      {
-        worst = std::max(
-            worst,
-            compare(
-                rel,
-                [&](double t) { return traj.at(ca, t) - traj.at(cb, t); },
-                t0,
-                t1)
-                .max);
-      }
-    }
-    std::println(
-        "| WECC 179 vs ANDES | swing {} | {:.2e} rad |", run.swing, worst);
-    if (std::string_view {run.swing} == "power") {
-      CHECK(worst < 2e-3);
-    } else {
-      CHECK(worst > 1e-2);  // the PSS/E form is a different model
     }
   }
 }

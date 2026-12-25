@@ -216,13 +216,13 @@ def test_api_points_and_refused_run(  # pylint: disable=too-many-locals
     assert by_id["mine:b1"]["match"] == "match"
     assert by_id["mine:b2"]["match"] == "mismatch"
     refused = client.post(
-        f"/api/workspaces/{ws}/runs", json={"t_end": 0.5, "operating_point": "mine:b2"}
+        f"/api/workspaces/{ws}/runs", json={"t_end": 2, "operating_point": "mine:b2"}
     )
     assert refused.status_code == 409 and "refused" in refused.json()["detail"]
     allowed = client.post(
         f"/api/workspaces/{ws}/runs",
         json={
-            "t_end": 0.5,
+            "t_end": 2,
             "operating_point": "mine:b2",
             "allow_network_mismatch": True,
         },
@@ -234,7 +234,7 @@ def test_api_points_and_refused_run(  # pylint: disable=too-many-locals
     assert done["state"] == "finished", (done, log[-600:])
     _check_not_coherent(client, ws, allowed["id"])
     r = client.post(
-        f"/api/workspaces/{ws}/runs", json={"t_end": 0.5, "operating_point": "mine:b1"}
+        f"/api/workspaces/{ws}/runs", json={"t_end": 2, "operating_point": "mine:b1"}
     ).json()
     info = wait_run(client, ws, r["id"])
     assert info["state"] == "finished" and info["not_coherent"] is None, info
@@ -250,7 +250,7 @@ def test_api_points_and_refused_run(  # pylint: disable=too-many-locals
     h = client.get(f"/api/workspaces/{ws}/runs/{r['id']}/health").json()
     assert h["current"] and h["not_coherent"] is None
     bad = client.post(
-        f"/api/workspaces/{ws}/runs", json={"t_end": 0.5, "operating_point": "nope"}
+        f"/api/workspaces/{ws}/runs", json={"t_end": 2, "operating_point": "nope"}
     )
     assert bad.status_code == 400
     assert _upload(client, ws, "x.json", "{").status_code == 400
@@ -288,6 +288,6 @@ def test_shipped_examples_without_engine_fingerprint(
     assert {p["match"] for p in data["points"]} == {"unknown"}
     r = client.post(
         f"/api/workspaces/{ws}/runs",
-        json={"t_end": 0.5, "operating_point": "example:s1-t1-b1"},
+        json={"t_end": 2, "operating_point": "example:s1-t1-b1"},
     )
     assert r.status_code == 409 and "cannot be verified" in r.json()["detail"]

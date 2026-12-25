@@ -4,28 +4,13 @@
 # pylint: disable=missing-function-docstring
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
-from types import ModuleType
 
 import pytest
+from conftest import load_tool
 
-REPO = Path(__file__).resolve().parents[2]
-
-
-def _load() -> ModuleType:
-    path = REPO / "tools" / "tidy_db_missing.py"
-    spec = importlib.util.spec_from_file_location("tidy_db_missing", path)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
-tdm = _load()
+tdm = load_tool("tidy_db_missing")
 
 
 @pytest.fixture(name="db")

@@ -1,0 +1,583 @@
+{
+ "components": {
+  "FAULT": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 60.0,
+    "v_0": 1.0
+   },
+   "explicit": {}
+  },
+  "GEN1": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 60.0,
+    "v_0": 1.0
+   },
+   "explicit": {}
+  },
+  "GEN2": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 60.0,
+    "v_0": 1.0
+   },
+   "explicit": {}
+  },
+  "LOAD": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": -0.01005778,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 60.0,
+    "v_0": 0.9919935
+   },
+   "explicit": {
+    "angle_0": -0.01005778,
+    "v_0": 0.9919935
+   }
+  },
+  "SHUNT": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 60.0,
+    "v_0": 1.0
+   },
+   "explicit": {}
+  },
+  "SysData": {
+   "cls": "OpenIPSL.Electrical.SystemBase",
+   "effective": {
+    "S_b": 100000000.0,
+    "fn": 60.0
+   },
+   "explicit": {
+    "S_b": 100000000.0,
+    "fn": 60.0
+   }
+  },
+  "constantLoad": {
+   "cls": "OpenIPSL.Electrical.Loads.PSSE.Load_variation",
+   "effective": {
+    "PQBRAK": 0.7,
+    "P_0": 50000000.0,
+    "Q_0": 10000000.0,
+    "S_b": 100000000.0,
+    "S_i": {
+     "im": 0.0,
+     "re": 0.0
+    },
+    "S_p": {
+     "im": 10000000.0,
+     "re": 50000000.0
+    },
+    "S_y": {
+     "im": 0.0,
+     "re": 0.0
+    },
+    "V_b": 400000.0,
+    "a": {
+     "im": 0.0,
+     "re": 0.0
+    },
+    "a0": 0.4881,
+    "a1": -0.4999,
+    "a2": 1.502,
+    "angle_0": -0.01005778,
+    "b": {
+     "im": 1.0,
+     "re": 1.0
+    },
+    "b1": 0.1389,
+    "b2": 1.769,
+    "characteristic": 2.0,
+    "d_P": 0.0,
+    "d_t": 0.0,
+    "displayPF": false,
+    "enableP_0": true,
+    "enableQ_0": true,
+    "enableS_b": true,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": false,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 60.0,
+    "t1": 0.0,
+    "v_0": 0.9919935,
+    "vi0": -0.009977084170570713,
+    "vr0": 0.9919433259182217,
+    "wp": 3.964
+   },
+   "explicit": {
+    "PQBRAK": 0.7,
+    "P_0": 50000000.0,
+    "Q_0": 10000000.0,
+    "a": {
+     "im": 0.0,
+     "re": 0.0
+    },
+    "angle_0": -0.01005778,
+    "b": {
+     "im": 1.0,
+     "re": 1.0
+    },
+    "characteristic": 2.0,
+    "d_P": 0.0,
+    "d_t": 0.0,
+    "t1": 0.0,
+    "v_0": 0.9919935
+   }
+  },
+  "gENCLS": {
+   "cls": "OpenIPSL.Electrical.Machines.PSSE.GENCLS",
+   "effective": {
+    "CoB": 1.0,
+    "D": 0.0,
+    "H": 0.0,
+    "M_b": 100000000.0,
+    "P_0": 10017110.0,
+    "Q_0": 8006544.0,
+    "R_a": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "X_d": 0.2,
+    "angle_0": 0.0,
+    "delta0": 0.01971591142633359,
+    "displayPF": false,
+    "enableP_0": true,
+    "enableQ_0": true,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": false,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 60.0,
+    "id0": 0.08202471568584507,
+    "ii0": -0.08006544,
+    "iq0": 0.09857317066149329,
+    "ir0": 0.1001711,
+    "p0": 0.1001711,
+    "q0": 0.08006544,
+    "v_0": 1.0,
+    "vd0": 0.0197146341322988,
+    "vf0": 1.0162105908512784,
+    "vi0": 0.0,
+    "vq0": 0.9998056477141093,
+    "vr0": 1.0
+   },
+   "explicit": {
+    "D": 0.0,
+    "H": 0.0,
+    "M_b": 100000000.0,
+    "P_0": 10017110.0,
+    "Q_0": 8006544.0,
+    "X_d": 0.2,
+    "angle_0": 0.0,
+    "v_0": 1.0
+   }
+  },
+  "pwFault": {
+   "cls": "OpenIPSL.Electrical.Events.PwFault",
+   "effective": {
+    "R": 0.01,
+    "X": 0.1,
+    "ground": false,
+    "t1": 2.0,
+    "t2": 2.15
+   },
+   "explicit": {
+    "R": 0.01,
+    "X": 0.1,
+    "t1": 2.0,
+    "t2": 2.15
+   }
+  },
+  "pwLine": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.001,
+    "S_b": 100000000.0,
+    "X": 0.2,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.001,
+    "X": 0.2
+   }
+  },
+  "pwLine1": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "S_b": 100000000.0,
+    "X": 0.1,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "X": 0.1
+   }
+  },
+  "pwLine2": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "S_b": 100000000.0,
+    "X": 0.1,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "X": 0.1
+   }
+  },
+  "pwLine3": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "S_b": 100000000.0,
+    "X": 0.1,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "X": 0.1
+   }
+  },
+  "pwLine4": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "S_b": 100000000.0,
+    "X": 0.1,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "X": 0.1
+   }
+  },
+  "wind": {
+   "cls": "OpenIPSL.Electrical.Renewables.PSSE.PV",
+   "effective": {
+    "Irr2Pow": false,
+    "M_b": 100000000.0,
+    "PFunctionality": 0.0,
+    "P_0": 40000000.0,
+    "QFunctionality": 2.0,
+    "Q_0": 5416582.037,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0706207996,
+    "displayPF": false,
+    "enableP_0": true,
+    "enableQ_0": true,
+    "enableS_b": true,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fflag": false,
+    "fn": 60.0,
+    "pfflag": false,
+    "qflag": true,
+    "refflag": false,
+    "v_0": 1.0,
+    "vflag": false
+   },
+   "explicit": {
+    "M_b": 100000000.0,
+    "PFunctionality": 0.0,
+    "P_0": 40000000.0,
+    "QFunctionality": 2.0,
+    "Q_0": 5416582.037,
+    "angle_0": 0.0706207996,
+    "v_0": 1.0
+   }
+  },
+  "wind.RenewableController": {
+   "cls": "OpenIPSL.Electrical.Renewables.PSSE.ElectricalController.REECB1",
+   "effective": {
+    "Imax": 1.1,
+    "Iqh1": 1.5,
+    "Iql1": -1.5,
+    "Kqi": 0.1,
+    "Kqp": 0.0,
+    "Kqv": 0.0,
+    "Kvi": 120.0,
+    "Kvp": 0.5,
+    "Pmax": 1.0,
+    "Pmin": 0.0,
+    "Qmax": 0.5,
+    "Qmin": -0.5,
+    "Tiq": 0.02,
+    "Tp": 0.05,
+    "Tpord": 0.04,
+    "Trv": 0.02,
+    "Vdip": -99.0,
+    "Vmax": 1.1,
+    "Vmin": 0.9,
+    "Vup": 99.0,
+    "dPmax": 99.0,
+    "dPmin": -99.0,
+    "dbd1": 0.0,
+    "dbd2": 0.0,
+    "pfflag": true,
+    "pqflag": true,
+    "qflag": true,
+    "vflag": true,
+    "vref0": 0.0
+   },
+   "explicit": {
+    "Imax": 1.1,
+    "Iqh1": 1.5,
+    "Iql1": -1.5,
+    "Kqi": 0.1,
+    "Kqp": 0.0,
+    "Kqv": 0.0,
+    "Kvi": 120.0,
+    "Kvp": 0.5,
+    "Pmax": 1.0,
+    "Pmin": 0.0,
+    "Qmax": 0.5,
+    "Qmin": -0.5,
+    "Tiq": 0.02,
+    "Tp": 0.05,
+    "Tpord": 0.04,
+    "Trv": 0.02,
+    "Vdip": -99.0,
+    "Vmax": 1.1,
+    "Vmin": 0.9,
+    "Vup": 99.0,
+    "dPmax": 99.0,
+    "dPmin": -99.0,
+    "dbd1": 0.0,
+    "dbd2": 0.0,
+    "pqflag": true,
+    "vref0": 0.0
+   }
+  },
+  "wind.RenewableGenerator": {
+   "cls": "OpenIPSL.Electrical.Renewables.PSSE.InverterInterface.REGCA1",
+   "effective": {
+    "Brkpt": 0.9,
+    "Iolim": -1.3,
+    "Iqrmax": 999.0,
+    "Iqrmin": -999.0,
+    "Khv": 0.7,
+    "Lvpl1": 1.22,
+    "Lvplsw": false,
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "Tfltr": 0.02,
+    "Tg": 0.02,
+    "V_b": 400000.0,
+    "Volim": 2.0,
+    "Zerox": 0.5,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": true,
+    "enableQ_0": true,
+    "enableS_b": true,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": false,
+    "enablefn": false,
+    "enablev_0": true,
+    "hvrcm": true,
+    "lvpnt0": 0.2,
+    "lvpnt1": 0.3,
+    "rrpwr": 10.0,
+    "v_0": 1.0,
+    "vi0": 0.0,
+    "vr0": 1.0
+   },
+   "explicit": {
+    "Brkpt": 0.9,
+    "Iolim": -1.3,
+    "Iqrmax": 999.0,
+    "Iqrmin": -999.0,
+    "Khv": 0.7,
+    "Lvpl1": 1.22,
+    "Lvplsw": false,
+    "Tfltr": 0.02,
+    "Tg": 0.02,
+    "Volim": 2.0,
+    "Zerox": 0.5,
+    "lvpnt0": 0.2,
+    "lvpnt1": 0.3,
+    "rrpwr": 10.0
+   }
+  }
+ },
+ "connections": [
+  [
+   "GEN1.p",
+   "pwLine.p"
+  ],
+  [
+   "pwLine.n",
+   "LOAD.p"
+  ],
+  [
+   "pwLine3.p",
+   "LOAD.p"
+  ],
+  [
+   "constantLoad.p",
+   "LOAD.p"
+  ],
+  [
+   "GEN2.p",
+   "gENCLS.p"
+  ],
+  [
+   "pwLine4.n",
+   "GEN2.p"
+  ],
+  [
+   "FAULT.p",
+   "pwLine4.p"
+  ],
+  [
+   "FAULT.p",
+   "pwLine3.n"
+  ],
+  [
+   "pwFault.p",
+   "pwLine4.p"
+  ],
+  [
+   "pwLine1.p",
+   "LOAD.p"
+  ],
+  [
+   "pwLine1.n",
+   "SHUNT.p"
+  ],
+  [
+   "pwLine2.p",
+   "SHUNT.p"
+  ],
+  [
+   "pwLine2.n",
+   "GEN2.p"
+  ],
+  [
+   "wind.pwPin",
+   "GEN1.p"
+  ]
+ ],
+ "model": "REECB1_Z.REECB1VoltageControlP",
+ "source": {
+  "case": "openipsl_reecb1",
+  "dyn": "VoltageControlP.dyn.json",
+  "wrapper": "REECB1_Z.mo"
+ }
+}

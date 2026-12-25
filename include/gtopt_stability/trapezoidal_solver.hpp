@@ -28,6 +28,14 @@ namespace gtopt::stab
 class TrapezoidalSolver final : public DaeSolverBackend
 {
 public:
+  /// Pinned: its LUs hold &m_stats_.lu (`DaeLinearSolver::set_tally`).
+  TrapezoidalSolver() = default;
+  TrapezoidalSolver(const TrapezoidalSolver&) = delete;
+  TrapezoidalSolver& operator=(const TrapezoidalSolver&) = delete;
+  TrapezoidalSolver(TrapezoidalSolver&&) = delete;
+  TrapezoidalSolver& operator=(TrapezoidalSolver&&) = delete;
+  ~TrapezoidalSolver() override = default;
+
   [[nodiscard]] std::string_view name() const noexcept override
   {
     return "trap";
@@ -75,7 +83,12 @@ private:
 
   std::vector<double> m_w_ {}, m_res_ {}, m_rhs_ {}, m_dz_ {}, m_beta_ {},
       m_g_old_ {}, m_g_new_ {};
+  std::vector<double> m_w_lu_ {};  ///< m_w_ in LU order (weights scaling)
   RootScratch m_root_scratch_ {};  ///< locate_root, no per-step allocation
+  /// `EventState::consistent`: projects the hit's algebraic unknowns
+  /// (`locate_event`); unused under `interpolant`
+  AlgebraicProjector m_event_proj_ {};
+  bool m_event_consistent_ {false};
   RootRearm m_rearm_ {};  ///< root masks after a restart (IDA's rule)
 };
 

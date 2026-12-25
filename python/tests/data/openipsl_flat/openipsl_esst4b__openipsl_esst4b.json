@@ -1,0 +1,618 @@
+{
+ "components": {
+  "FAULT": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 50.0,
+    "v_0": 1.0
+   },
+   "explicit": {}
+  },
+  "GEN1": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 50.0,
+    "v_0": 1.0
+   },
+   "explicit": {}
+  },
+  "GEN2": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 50.0,
+    "v_0": 1.0
+   },
+   "explicit": {}
+  },
+  "LOAD": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": -0.01005778,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 50.0,
+    "v_0": 0.9919935
+   },
+   "explicit": {
+    "angle_0": -0.01005778,
+    "v_0": 0.9919935
+   }
+  },
+  "SHUNT": {
+   "cls": "OpenIPSL.Electrical.Buses.Bus",
+   "effective": {
+    "P_0": 1000000.0,
+    "Q_0": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "angle_0": 0.0,
+    "displayPF": false,
+    "enableP_0": false,
+    "enableQ_0": false,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": true,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 50.0,
+    "v_0": 1.0
+   },
+   "explicit": {}
+  },
+  "SysData": {
+   "cls": "OpenIPSL.Electrical.SystemBase",
+   "effective": {
+    "S_b": 100000000.0,
+    "fn": 50.0
+   },
+   "explicit": {
+    "S_b": 100000000.0,
+    "fn": 50.0
+   }
+  },
+  "constantLoad": {
+   "cls": "OpenIPSL.Electrical.Loads.PSSE.Load_variation",
+   "effective": {
+    "PQBRAK": 0.7,
+    "P_0": 50000000.0,
+    "Q_0": 10000000.0,
+    "S_b": 100000000.0,
+    "S_i": {
+     "im": 0.0,
+     "re": 0.0
+    },
+    "S_p": {
+     "im": 10000000.0,
+     "re": 50000000.0
+    },
+    "S_y": {
+     "im": 0.0,
+     "re": 0.0
+    },
+    "V_b": 400000.0,
+    "a": {
+     "im": 0.0,
+     "re": 0.0
+    },
+    "a0": 0.4881,
+    "a1": -0.4999,
+    "a2": 1.502,
+    "angle_0": -0.01005778,
+    "b": {
+     "im": 1.0,
+     "re": 1.0
+    },
+    "b1": 0.1389,
+    "b2": 1.769,
+    "characteristic": 2.0,
+    "d_P": 0.0,
+    "d_t": 0.0,
+    "displayPF": false,
+    "enableP_0": true,
+    "enableQ_0": true,
+    "enableS_b": true,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": false,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 50.0,
+    "t1": 0.0,
+    "v_0": 0.9919935,
+    "vi0": -0.009977084170570713,
+    "vr0": 0.9919433259182217,
+    "wp": 3.964
+   },
+   "explicit": {
+    "PQBRAK": 0.7,
+    "P_0": 50000000.0,
+    "Q_0": 10000000.0,
+    "a": {
+     "im": 0.0,
+     "re": 0.0
+    },
+    "angle_0": -0.01005778,
+    "b": {
+     "im": 1.0,
+     "re": 1.0
+    },
+    "characteristic": 2.0,
+    "d_P": 0.0,
+    "d_t": 0.0,
+    "t1": 0.0,
+    "v_0": 0.9919935
+   }
+  },
+  "eSST4B": {
+   "cls": "OpenIPSL.Electrical.Controls.PSSE.ES.ESST4B",
+   "effective": {
+    "K_C": 0.1,
+    "K_G": 0.1,
+    "K_I": 0.1,
+    "K_IM": 0.2,
+    "K_IR": 2.97,
+    "K_P": 6.73,
+    "K_PM": 1.0,
+    "K_PR": 2.97,
+    "K_P_comp": {
+     "im": 0.0,
+     "re": 6.73
+    },
+    "THETAP": 0.0,
+    "T_A": 0.01,
+    "T_R": 0.3,
+    "V_BMAX": 8.41,
+    "V_MMAX": 1.0,
+    "V_MMIN": -0.87,
+    "V_RMAX": 1.0,
+    "V_RMIN": -0.87,
+    "X_L": 0.0
+   },
+   "explicit": {}
+  },
+  "gENCLS": {
+   "cls": "OpenIPSL.Electrical.Machines.PSSE.GENCLS",
+   "effective": {
+    "CoB": 1.0,
+    "D": 0.0,
+    "H": 0.0,
+    "M_b": 100000000.0,
+    "P_0": 10017110.0,
+    "Q_0": 8006544.0,
+    "R_a": 0.0,
+    "S_b": 100000000.0,
+    "V_b": 400000.0,
+    "X_d": 0.2,
+    "angle_0": 0.0,
+    "delta0": 0.01971591142633359,
+    "displayPF": false,
+    "enableP_0": true,
+    "enableQ_0": true,
+    "enableS_b": false,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": false,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 50.0,
+    "id0": 0.08202471568584507,
+    "ii0": -0.08006544,
+    "iq0": 0.09857317066149329,
+    "ir0": 0.1001711,
+    "p0": 0.1001711,
+    "q0": 0.08006544,
+    "v_0": 1.0,
+    "vd0": 0.0197146341322988,
+    "vf0": 1.0162105908512784,
+    "vi0": 0.0,
+    "vq0": 0.9998056477141093,
+    "vr0": 1.0
+   },
+   "explicit": {
+    "D": 0.0,
+    "H": 0.0,
+    "M_b": 100000000.0,
+    "P_0": 10017110.0,
+    "Q_0": 8006544.0,
+    "X_d": 0.2,
+    "angle_0": 0.0,
+    "v_0": 1.0
+   }
+  },
+  "gENROU": {
+   "cls": "OpenIPSL.Electrical.Machines.PSSE.GENROU",
+   "effective": {
+    "CoB": 1.0,
+    "D": 0.0,
+    "H": 4.0,
+    "Is": {
+     "im": -5.013342920101254,
+     "re": 0.755634467304023
+    },
+    "It": {
+     "im": -0.025805938020558153,
+     "re": 0.4028245292674269
+    },
+    "K1d": 3.4259259259259247,
+    "K1q": 1.3020833333333335,
+    "K2d": 0.14400000000000007,
+    "K2q": 0.09600000000000002,
+    "K3d": 0.44444444444444453,
+    "K3q": 0.1666666666666667,
+    "K4d": 0.5555555555555555,
+    "K4q": 0.8333333333333333,
+    "M_b": 100000000.0,
+    "PSIpp0": {
+     "im": 0.1511268934608046,
+     "re": 1.0026685840202507
+    },
+    "P_0": 39999952.9123306,
+    "Q_0": 5416571.34890556,
+    "R_a": 0.0,
+    "S": {
+     "im": 0.0541657134890556,
+     "re": 0.399999529123306
+    },
+    "S10": 0.1,
+    "S12": 0.5,
+    "S_b": 100000000.0,
+    "Tpd0": 5.0,
+    "Tppd0": 0.05,
+    "Tppq0": 0.1,
+    "Tpq0": 0.7,
+    "VT": {
+     "im": 0.07056198760731923,
+     "re": 0.9975073964161392
+    },
+    "V_b": 400000.0,
+    "Xd": 1.41,
+    "Xl": 0.12,
+    "Xpd": 0.3,
+    "Xpp": 0.2,
+    "Xppd": 0.2,
+    "Xppq": 0.2,
+    "Xpq": 0.6,
+    "Xq": 1.35,
+    "Zs": {
+     "im": 0.2,
+     "re": 0.0
+    },
+    "abs_PSIpp0": 1.0139938990488493,
+    "ang_It": -0.06397505685297816,
+    "ang_PSIpp0": 0.14959859783684984,
+    "ang_PSIpp0andIt": 0.213573654689828,
+    "angle_0": 0.070620673811798,
+    "displayPF": false,
+    "enableP_0": true,
+    "enableQ_0": true,
+    "enableS_b": true,
+    "enableV_b": false,
+    "enableangle_0": true,
+    "enabledisplayPF": false,
+    "enablefn": false,
+    "enablev_0": true,
+    "fn": 50.0,
+    "ii0": 0.025805938020558153,
+    "ir0": -0.40282452926742696,
+    "p0": 0.399999529123306,
+    "q0": 0.0541657134890556,
+    "v_0": 1.0,
+    "vi0": 0.07056198760731923,
+    "vr0": 0.9975073964161392,
+    "w0": 0.0,
+    "w_b": 314.1592653589793
+   },
+   "explicit": {
+    "D": 0.0,
+    "H": 4.0,
+    "M_b": 100000000.0,
+    "P_0": 39999952.9123306,
+    "Q_0": 5416571.34890556,
+    "S10": 0.1,
+    "S12": 0.5,
+    "Tpd0": 5.0,
+    "Tppd0": 0.05,
+    "Tppq0": 0.1,
+    "Tpq0": 0.7,
+    "Xd": 1.41,
+    "Xl": 0.12,
+    "Xpd": 0.3,
+    "Xpp": 0.2,
+    "Xppd": 0.2,
+    "Xppq": 0.2,
+    "Xpq": 0.6,
+    "Xq": 1.35,
+    "angle_0": 0.070620673811798,
+    "v_0": 1.0
+   }
+  },
+  "plusInf": {
+   "cls": "Modelica.Blocks.Sources.Constant",
+   "effective": {
+    "k": "inf"
+   },
+   "explicit": {
+    "k": "inf"
+   }
+  },
+  "pwFault": {
+   "cls": "OpenIPSL.Electrical.Events.PwFault",
+   "effective": {
+    "R": 1e-15,
+    "X": 1e-15,
+    "ground": false,
+    "t1": 2.0,
+    "t2": 2.15
+   },
+   "explicit": {
+    "R": 1e-15,
+    "X": 1e-15,
+    "t1": 2.0,
+    "t2": 2.15
+   }
+  },
+  "pwLine": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.001,
+    "S_b": 100000000.0,
+    "X": 0.2,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.001,
+    "X": 0.2
+   }
+  },
+  "pwLine1": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "S_b": 100000000.0,
+    "X": 0.1,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "X": 0.1
+   }
+  },
+  "pwLine2": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "S_b": 100000000.0,
+    "X": 0.1,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "X": 0.1
+   }
+  },
+  "pwLine3": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "S_b": 100000000.0,
+    "X": 0.1,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "X": 0.1
+   }
+  },
+  "pwLine4": {
+   "cls": "OpenIPSL.Electrical.Branches.PwLine",
+   "effective": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "S_b": 100000000.0,
+    "X": 0.1,
+    "displayPF": false,
+    "opening": 1.0,
+    "t1": "inf",
+    "t2": "inf"
+   },
+   "explicit": {
+    "B": 0.0,
+    "G": 0.0,
+    "R": 0.0005,
+    "X": 0.1
+   }
+  },
+  "zero": {
+   "cls": "Modelica.Blocks.Sources.Constant",
+   "effective": {
+    "k": 0.0
+   },
+   "explicit": {
+    "k": 0.0
+   }
+  }
+ },
+ "connections": [
+  [
+   "GEN1.p",
+   "pwLine.p"
+  ],
+  [
+   "pwLine.n",
+   "LOAD.p"
+  ],
+  [
+   "pwLine3.p",
+   "LOAD.p"
+  ],
+  [
+   "constantLoad.p",
+   "LOAD.p"
+  ],
+  [
+   "GEN2.p",
+   "gENCLS.p"
+  ],
+  [
+   "pwLine4.n",
+   "GEN2.p"
+  ],
+  [
+   "FAULT.p",
+   "pwLine4.p"
+  ],
+  [
+   "FAULT.p",
+   "pwLine3.n"
+  ],
+  [
+   "pwFault.p",
+   "pwLine4.p"
+  ],
+  [
+   "pwLine1.p",
+   "LOAD.p"
+  ],
+  [
+   "pwLine1.n",
+   "SHUNT.p"
+  ],
+  [
+   "pwLine2.p",
+   "SHUNT.p"
+  ],
+  [
+   "pwLine2.n",
+   "GEN2.p"
+  ],
+  [
+   "gENROU.p",
+   "eSST4B.Gen_terminal"
+  ],
+  [
+   "gENROU.EFD0",
+   "eSST4B.EFD0"
+  ],
+  [
+   "zero.y",
+   "eSST4B.VUEL"
+  ],
+  [
+   "gENROU.PMECH0",
+   "gENROU.PMECH"
+  ],
+  [
+   "eSST4B.EFD",
+   "gENROU.EFD"
+  ],
+  [
+   "gENROU.XADIFD",
+   "eSST4B.XADIFD"
+  ],
+  [
+   "eSST4B.Bus",
+   "GEN1.p"
+  ],
+  [
+   "plusInf.y",
+   "eSST4B.VOEL"
+  ],
+  [
+   "eSST4B.VOTHSG",
+   "eSST4B.VUEL"
+  ],
+  [
+   "gENROU.ETERM",
+   "eSST4B.ECOMP"
+  ]
+ ],
+ "model": "ESST4B_Z",
+ "source": {
+  "case": "openipsl_esst4b",
+  "dyn": "openipsl_esst4b.dyn.json",
+  "wrapper": "ESST4B_Z.mo"
+ }
+}

@@ -72,6 +72,43 @@ int check_fd_at(Simulation& sim, const std::vector<double>& z)
   return bad;
 }
 
+/// One flat ESAC7B run: no events, 1 s at rtol 1e-9, h_max 5 ms.
+struct FlatRun
+{
+  bool ok {false};
+  std::string error {};
+  double drift {0.0};  ///< largest move of any unknown from t = 0
+  SolverStats stats {};
+};
+
+FlatRun flat_run(const DaeOptions& base)
+{
+  auto c = ac7b_case();
+  c.dyn.event_array.clear();
+  auto sim = build(c);
+  SimulationOptions opts;
+  opts.t_end = 1.0;
+  opts.output_dt = 0.01;
+  opts.dae = base;
+  opts.dae.rtol = 1e-9;
+  opts.dae.h_max = 5e-3;
+  Trajectory traj;
+  auto rep = sim->run(opts, traj);
+  FlatRun r;
+  if (!rep) {
+    r.error = gtopt::stab::test::error_of(rep);
+    return r;
+  }
+  r.ok = !traj.t.empty() && std::abs(traj.t.back() - 1.0) < 1e-9;
+  r.stats = rep->stats;
+  for (const auto& zs : traj.z) {
+    for (std::size_t i = 0; i < zs.size(); ++i) {
+      r.drift = std::max(r.drift, std::abs(zs[i] - traj.z.front()[i]));
+    }
+  }
+  return r;
+}
+
 }  // namespace
 
 TEST_CASE("ESAC7B: steady state matches OpenIPSL's initialisation")  // NOLINT
@@ -183,6 +220,67 @@ TEST_CASE("ESAC7B: common rotation is neutral, flat start")  // NOLINT
     }
   }
   CHECK(drift < 1e-8);
+}
+
+TEST_CASE("ESAC7B: rtol 1e-9 steady state, no roundoff floor")  // NOLINT
+{
+  // the bug, documented: VR = PID(VREF - VC) is 0 in the steady state,
+  // weighted by 1/atol, and its row cancels O(1) terms (KPR + KDR/TDR =
+  // 141 at VC = 1): every Newton correction of VR is roundoff (~1e-14)
+  // that never shrinks, the rate test (> 0.9) rejects each Newton down
+  // to h_min (any rtol with atol <= 2e-11; 1e-12 is 100x inside)
+  DaeOptions o;
+  o.atol = 1e-12;
+  REQUIRE(o.roundoff_factor == 0.0);
+  const auto r = flat_run(o);
+  CHECK_FALSE(r.ok);
+  CHECK(r.error.find("h_min") != std::string::npos);
+}
+
+TEST_CASE("ESAC7B: roundoff floor sweep at rtol 1e-9"  // NOLINT
+          * doctest::test_suite("diag"))
+{
+  // which (c, mechanism, atol) keep the steady state flat: recorded, not
+  // asserted (c not chosen yet)
+  for (const double atol : {1e-11, 1e-12}) {
+    DaeOptions o;
+    o.atol = atol;
+    o.roundoff_stats = true;
+    const auto r = flat_run(o);
+    const auto& sk = r.stats.roundoff_all;
+    std::println(
+        "| ESAC7B flat | off | atol {:.0e} | {} | |dz|/(eps s): median "
+        "{:.1e} p99 {:.1e} max {:.2e} (n {}) |",
+        atol,
+        r.ok ? "pass" : "FAIL",
+        sk.quantile(0.5),
+        sk.quantile(0.99),
+        sk.max,
+        sk.count);
+    for (const double c : {1e3, 1e4, 1e5}) {
+      for (const bool noise : {true, false}) {
+        o.roundoff_factor = c;
+        o.newton_noise_floor = noise;
+        o.algebraic_weight_floor = !noise;
+        const auto f = flat_run(o);
+        std::println(
+            "| ESAC7B flat | {} c {:.0e} | atol {:.0e} | {} | drift {:.2e}, "
+            "Newton {}, steps {} (rejected {}/{}) |",
+            noise ? "noise floor" : "weight floor",
+            c,
+            atol,
+            f.ok ? "pass" : "FAIL",
+            f.drift,
+            f.stats.newton_iters,
+            f.stats.steps,
+            f.stats.rejected_error,
+            f.stats.rejected_newton);
+        if (!f.ok) {
+          MESSAGE(f.error);
+        }
+      }
+    }
+  }
 }
 
 TEST_CASE("ESAC7B: OpenIPSL SMIB fault vs PSSE.ES.AC7B")  // NOLINT

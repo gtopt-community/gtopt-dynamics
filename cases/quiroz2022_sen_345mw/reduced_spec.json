@@ -1,0 +1,33 @@
+{
+  "name": "quiroz2022_sen_345mw_reduced",
+  "source": "Quiroz et al. 2022, Energies 15(9) 3384, Fig. 19 (digitized)",
+  "case": [],
+  "base_dyn": "reduced_spec.json",
+  "f_nominal": 50.0,
+  "parameters": [
+    {"name": "K", "group": "sistema", "unit": "MW s", "lower": 0.1, "upper": 10.0,
+     "prior_sigma": 2.0, "targets": [{"array": "reduced", "field": "k_mws"}],
+     "description": "energía cinética equivalente (multiplica 50 GW s)"},
+    {"name": "KD", "group": "sistema", "unit": "MW/Hz", "lower": 0.1, "upper": 10.0,
+     "prior_sigma": 2.0, "targets": [{"array": "reduced", "field": "kd_mw_hz"}],
+     "description": "ganancia de la respuesta primaria (multiplica 1000 MW/Hz)"},
+    {"name": "Tb", "group": "sistema", "unit": "s", "lower": 0.05, "upper": 20.0,
+     "prior_sigma": 2.0, "targets": [{"array": "reduced", "field": "tb_s"}],
+     "description": "coeficiente de s del denominador de G(s) (multiplica 5 s)"},
+    {"name": "Tc", "group": "sistema", "unit": "s", "lower": 0.05, "upper": 20.0,
+     "prior_sigma": 2.0, "targets": [{"array": "reduced", "field": "tc_s"}],
+     "description": "adelanto de G(s) (multiplica 1 s)"},
+    {"name": "Td", "group": "sistema", "unit": "s^2", "lower": 0.05, "upper": 20.0,
+     "prior_sigma": 2.0, "targets": [{"array": "reduced", "field": "td_s2"}],
+     "description": "coeficiente de s^2 del denominador de G(s) (multiplica 1 s^2)"}
+  ],
+  "events": [
+    {"name": "sen_2021_06_25_345mw",
+     "measured": "reference/quiroz2022_fig19_filtered.csv",
+     "t_event_record": 0.0, "window_s": [-1.0, 11.8],
+     "weights": {"qss_window_s": [10.0, 11.8], "traj_sigma_hz": 0.005},
+     "context": {"date": "2021-06-25 15:15", "loss_mw": 345,
+                 "record": "PMU filtrado, Fig. 19 de Quiroz 2022, digitalizado"}}
+  ],
+  "options": {"regularization": 0.001, "max_iter": 60, "fd_step": 0.001}
+}

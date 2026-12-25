@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <functional>
@@ -48,7 +49,10 @@ class DaeDevice;
 class DaeProblem;
 class MachineDae;
 class RegcaDae;
+class SignalSource;
 struct DaeContext;
+struct JsonModelDef;
+class ModelLoader;
 
 enum class ModelRole : std::uint8_t
 {
@@ -59,12 +63,20 @@ enum class ModelRole : std::uint8_t
   load,
   converter,
   facts,  ///< shunt FACTS devices (SVC, STATCOM)
+  hvdc,  ///< HVDC links (both converters and the DC circuit)
   /// electrical controller of a converter (REEC_A/B): a graph with
   /// target "converter", bound to the REGC_A of its generator
   converter_control,
   /// plant controller (REPC_A): drives the converter_control devices it
   /// names (GraphDecl::fanout) through init_fallback slots
   plant_control,
+  /// excitation limiters (IEEE 421.5-2016 §9-§11): over-excitation
+  /// (OEL2C), under-excitation (UEL1, UEL2C) and stator current (SCL1C)
+  /// limiters of a generator; they drive slot inputs of its exciter
+  /// (`slot.oel.*`, `slot.uel.*`, `slot.scl.*`)
+  oel,
+  uel,
+  scl,
 };
 
 [[nodiscard]] constexpr std::string_view to_string(ModelRole r) noexcept
@@ -84,10 +96,18 @@ enum class ModelRole : std::uint8_t
       return "converter";
     case ModelRole::facts:
       return "facts";
+    case ModelRole::hvdc:
+      return "hvdc";
     case ModelRole::converter_control:
       return "converter_control";
     case ModelRole::plant_control:
       return "plant_control";
+    case ModelRole::oel:
+      return "oel";
+    case ModelRole::uel:
+      return "uel";
+    case ModelRole::scl:
+      return "scl";
   }
   return "";
 }
@@ -115,9 +135,10 @@ struct ControllerBuild
   /// The machine of a generator uid (error text names `what`).
   std::function<std::expected<MachineDae*, std::string>(Uid, std::string_view)>
       machine_for;
-  /// The converter (REGC_A) of a generator uid (graphs with target
-  /// "converter"); unset: such a graph is an error.
-  std::function<std::expected<RegcaDae*, std::string>(Uid, std::string_view)>
+  /// The converter (REGC_A / REGC_B / REGC_C) of a generator uid
+  /// (graphs with target "converter"); unset: such a graph is an error.
+  std::function<std::expected<SignalSource*, std::string>(Uid,
+                                                          std::string_view)>
       converter_for;
   /// Bus index of a bus uid (−1: unknown); the bus.* inputs with a
   /// `bus` field.  Unset: such an input is an error.
@@ -132,6 +153,14 @@ struct ControllerBuild
   std::vector<std::pair<Uid, DaeDevice*>> controllers {};
 };
 
+/// The outcome of ModelKind::json_parity over the records of one array.
+struct GraphParity
+{
+  std::size_t records {0};  ///< records compiled both ways
+  /// one line per difference or compile error, "<record>: <what>"
+  std::vector<std::string> diffs {};
+};
+
 struct ModelKind
 {
   std::string_view name {};  ///< "sexs"
@@ -140,7 +169,8 @@ struct ModelKind
   std::string_view description {};  ///< one line for the schema / GUI
   /// What the model was validated against (docs/dyn-json.md, "Validation
   /// labels"): pss_e-verified | openipsl-verified | openipsl-unverified |
-  /// psd-only | andes | reduction-only; empty: not yet validated
+  /// psd-only | andes | dynawo | reduction-only | analytic; empty: not
+  /// yet validated
   std::string_view validation {};
   /// The block diagram for the schema registry (nullptr: none).
   std::optional<SchemaBlockGraph> (*schema)() = nullptr;
@@ -149,16 +179,40 @@ struct ModelKind
   std::vector<std::string> (*graph_problems)() = nullptr;
   /// Fields block parameters may name.
   std::vector<std::string_view> (*field_names)() = nullptr;
+  /// Every field of the graph table, the derived ones included (fields
+  /// computed from others that bindings may still name: REEC_D names
+  /// its VDL table points vq1.. vq10, derived from the record arrays).
+  std::vector<std::string_view> (*field_names_all)() = nullptr;
   /// Add one device per record of the array (nullptr: built elsewhere).
   std::expected<void, std::string> (*build)(const DynamicSystem&,
                                             ControllerBuild&) = nullptr;
   /// Contract only (schema, importers) without a DAE: the number of
   /// records of the array in a side-car (nullptr: the model is simulated).
   std::size_t (*contract_records)(const DynamicSystem&) = nullptr;
+  /// The block graph as a models.json definition (`--dump-models`, the
+  /// bundled library; nullptr: not a block graph).  A graph with native
+  /// hooks sets `fanout` / `init_finish` to the model name: the loader
+  /// rejects such a definition until those hooks exist as data.
+  void (*model_json)(JsonModelDef& out) = nullptr;
+  /// The parity of the models.json form with the compiled table: every
+  /// record of the model's array in `dyn` compiled both ways (the
+  /// model, by name, from `loader`; its CONs through the record's
+  /// FieldDecl table) and compared bit by bit (`compiled_graph_diff`).
+  GraphParity (*json_parity)(const DynamicSystem& dyn,
+                             ModelLoader& loader) = nullptr;
 };
 
 [[nodiscard]] std::span<const ModelKind> model_registry() noexcept;
 [[nodiscard]] const ModelKind* find_model_kind(std::string_view name) noexcept;
+
+/// Every block-graph model of the registry as one models.json document
+/// (gtopt-stab-models/1, pretty-printed, `gtopt_dyn --dump-models`):
+/// the source of the bundled library files.  `names`: only these models
+/// (empty: all); an unknown or non-graph name is the error.  Models with
+/// native hooks are included with their hook names (see
+/// ModelKind::model_json).
+[[nodiscard]] std::expected<std::string, std::string> dump_models_json(
+    std::span<const std::string_view> names = {});
 
 /// The models of the schema with no DAE yet (contract only).
 [[nodiscard]] std::vector<const ModelKind*> contract_only_models();

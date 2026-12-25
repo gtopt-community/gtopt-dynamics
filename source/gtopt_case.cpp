@@ -2,7 +2,7 @@
 /**
  * @file      gtopt_case.cpp
  * @brief     A stability case from a gtopt planning and its AC operating
- *            point (P0-6)
+ *            point
  * @date      2026-12-06
  * @copyright Copyright (c) 2026 Marcelo Matus. Dual-licensed,
  *            see LICENSING.md
@@ -27,7 +27,6 @@
 #include <variant>
 #include <vector>
 
-#include <arrow/api.h>
 #include <daw/json/daw_json_link.h>
 #include <gtopt/ac_check.hpp>
 #include <gtopt/ac_network.hpp>
@@ -46,6 +45,7 @@
 #include <gtopt/simulation_lp.hpp>
 #include <gtopt/stage_lp.hpp>
 #include <gtopt/system_lp.hpp>
+#include <gtopt/table_access.hpp>
 #include <gtopt_stability/gtopt_case.hpp>
 #include <gtopt_stability/simulation.hpp>
 
@@ -61,7 +61,7 @@ constexpr double gc_inf = std::numeric_limits<double>::infinity();
 class OpTable
 {
 public:
-  OpTable(std::shared_ptr<arrow::Table> t, std::string name)
+  OpTable(ArrowTable t, std::string name)
       : m_table_(std::move(t))
       , m_name_(std::move(name))
   {
@@ -75,7 +75,7 @@ public:
       std::initializer_list<std::string_view> cols) const
   {
     for (const auto c : cols) {
-      if (m_table_->GetColumnByName(std::string {c}) == nullptr) {
+      if (!m_table_.has(c)) {
         return std::string {c};
       }
     }
@@ -94,35 +94,12 @@ public:
     return {};
   }
 
-  [[nodiscard]] std::int64_t rows() const { return m_table_->num_rows(); }
+  [[nodiscard]] std::int64_t rows() const { return m_table_.num_rows(); }
 
   /// Number at (@p row, @p col); NaN when null or absent.
   [[nodiscard]] double num(std::int64_t row, std::string_view col) const
   {
-    const auto c = m_table_->GetColumnByName(std::string {col});
-    if (c == nullptr) {
-      return gc_nan;
-    }
-    const auto s = c->GetScalar(row);
-    if (!s.ok() || !(*s)->is_valid) {
-      return gc_nan;
-    }
-    const auto& sc = **s;
-    switch (sc.type->id()) {
-      case arrow::Type::DOUBLE:
-        return dynamic_cast<const arrow::DoubleScalar&>(sc).value;
-      case arrow::Type::FLOAT:
-        return dynamic_cast<const arrow::FloatScalar&>(sc).value;
-      case arrow::Type::INT32:
-        return dynamic_cast<const arrow::Int32Scalar&>(sc).value;
-      case arrow::Type::INT64:
-        return static_cast<double>(
-            dynamic_cast<const arrow::Int64Scalar&>(sc).value);
-      case arrow::Type::BOOL:
-        return dynamic_cast<const arrow::BooleanScalar&>(sc).value ? 1.0 : 0.0;
-      default:
-        return gc_nan;
-    }
+    return m_table_.number(row, col).value_or(gc_nan);
   }
 
   [[nodiscard]] int integer(std::int64_t row, std::string_view col) const
@@ -133,12 +110,7 @@ public:
 
   [[nodiscard]] std::string text(std::int64_t row, std::string_view col) const
   {
-    const auto c = m_table_->GetColumnByName(std::string {col});
-    if (c == nullptr) {
-      return {};
-    }
-    const auto s = c->GetScalar(row);
-    return s.ok() && (*s)->is_valid ? (*s)->ToString() : std::string {};
+    return m_table_.text(row, col).value_or(std::string {});
   }
 
   /// The row belongs to block @p k.
@@ -149,7 +121,7 @@ public:
   }
 
 private:
-  std::shared_ptr<arrow::Table> m_table_;
+  TableView m_table_;
   std::string m_name_;
 };
 
@@ -421,6 +393,8 @@ std::expected<OperatingPoint, std::string> read_operating_point(
                           .in_service = t.integer(r, "in_service") == 1,
                           .tap = t.num(r, "tap"),
                           .shift_deg = t.num(r, "shift_deg"),
+                          .p_lp = t.num(r, "p_lp"),
+                          .p_ac = t.num(r, "p_ac"),
                       });
                       return {};
                     });
@@ -434,9 +408,9 @@ std::expected<OperatingPoint, std::string> read_operating_point(
 namespace
 {
 
-/// gtopt before 0fb268c4e6 has no `AcCheckConfig::tie_mode` (its AC
+/// An older gtopt has no `AcCheckConfig::tie_mode` (its AC
 /// check always floors) nor `LineBranch::tie`.
-/// TODO(gtopt.lock): drop both bridges at the bump to gtopt tanda16.
+/// TODO(gtopt.lock): drop both bridges when the pinned gtopt has both.
 template<class Config>
 [[nodiscard]] acpf::ZeroImpedanceMode gc_config_tie_mode(const Config& cfg)
 {
@@ -497,7 +471,7 @@ gtopt_manifest_tie_mode(const std::filesystem::path& dir, Uid stage_uid)
       {
         continue;
       }
-      // TODO(gtopt.lock): acpf::parse_zero_impedance_mode at tanda16
+      // TODO(gtopt.lock): parse_zero_impedance_mode of the pinned gtopt
       std::optional<acpf::ZeroImpedanceMode> m;
       for (const auto z : {acpf::ZeroImpedanceMode::floor,
                            acpf::ZeroImpedanceMode::open,
@@ -593,7 +567,22 @@ std::expected<GtoptCase, std::string> gtopt_case_from_system(
   };
   auto& nc = out.network;
   nc.options.s_base = options.s_base;
-  nc.options.f_base = options.f_base;
+  // the frequency base: the caller's, else the planning's
+  // `model_options.f_base`, else 50 Hz — never a silent 50 for a 60 Hz
+  // system whose planning says so
+  const auto& plan_f = system.options().model_options().f_base;
+  const double f_base = options.f_base.value_or(plan_f.value_or(50.0));
+  if (!(f_base > 0.0) || !std::isfinite(f_base)) {
+    return std::unexpected(std::format("f_base = {} Hz must be > 0", f_base));
+  }
+  if (options.f_base && plan_f && *plan_f != *options.f_base) {
+    out.approximations.push_back(
+        std::format("f_base {:g} Hz given by the caller overrides the "
+                    "planning's model_options.f_base {:g} Hz",
+                    *options.f_base,
+                    *plan_f));
+  }
+  nc.options.f_base = f_base;
   nc.options.name = std::string {system.name()};
 
   // buses: the energised ones of the point (merged into their
@@ -643,7 +632,7 @@ std::expected<GtoptCase, std::string> gtopt_case_from_system(
     gen_of[g.uid()] = &g;
   }
   for (const auto& og : op.generators) {
-    if (og.status == 0) {
+    if (og.status == 0 && !options.off_units_inactive) {
       continue;
     }
     const auto it = gen_of.find(og.uid);
@@ -655,6 +644,21 @@ std::expected<GtoptCase, std::string> gtopt_case_from_system(
     const Uid bus = rep_uid(gc_bus_uid(system, gen.bus));
     if (!bus_pos.contains(bus)) {
       continue;  // on a de-energised bus
+    }
+    if (og.status == 0) {
+      // committed off (u = 0): in the case, out of service
+      // (out_of_service.hpp), no Q capability
+      nc.generator_array.push_back({
+          .uid = og.uid,
+          .name = gen.name,
+          .active = false,
+          .bus = bus,
+          .pgen = 0.0,
+          .qgen = 0.0,
+      });
+      out.q_limits.push_back({.uid = og.uid, .qmin = 0.0, .qmax = 0.0});
+      out.q_machine.push_back(0.0);
+      continue;
     }
     nc.generator_array.push_back({
         .uid = og.uid,
@@ -712,6 +716,50 @@ std::expected<GtoptCase, std::string> gtopt_case_from_system(
         .p = od.p,
         .q = od.q,
     });
+    // the load's voltage dependency: gtopt's ZipLoad, where an
+    // all-zero triple is the fixed PQ load
+    if (dem.zip) {
+      const auto& z = *dem.zip;
+      const auto triple = [&](double zz, double ii, double pp, char axis)
+          -> std::expected<std::array<double, 3>, std::string>
+      {
+        const double sum = zz + ii + pp;
+        if (zz == 0.0 && ii == 0.0 && pp == 0.0) {
+          return std::array<double, 3> {0.0, 0.0, 1.0};
+        }
+        if (zz < 0.0 || ii < 0.0 || pp < 0.0 || std::abs(sum - 1.0) > 1e-6) {
+          return std::unexpected(
+              std::format("demand {} '{}': zip {} shares {:g} / {:g} / {:g} "
+                          "must be >= 0 and sum to 1",
+                          od.uid,
+                          dem.name,
+                          axis,
+                          zz,
+                          ii,
+                          pp));
+        }
+        return std::array<double, 3> {zz, ii, pp};
+      };
+      const auto p3 = triple(z.pz, z.pi, z.pp, 'P');
+      if (!p3) {
+        return std::unexpected(p3.error());
+      }
+      const auto q3 = triple(z.qz, z.qi, z.qp, 'Q');
+      if (!q3) {
+        return std::unexpected(q3.error());
+      }
+      out.zip_loads.push_back({
+          .uid = od.uid,
+          .name = dem.name,
+          .demand = od.uid,
+          .pz = (*p3)[0],
+          .pi = (*p3)[1],
+          .pp = (*p3)[2],
+          .qz = (*q3)[0],
+          .qi = (*q3)[1],
+          .qp = (*q3)[2],
+      });
+    }
   }
   // branches: gtopt's own stamp data, the point's status / tap / shift;
   // a zero-impedance branch takes the impedance the policy stamps
@@ -865,6 +913,23 @@ std::expected<GtoptCase, std::string> load_gtopt_case(
     opts.run_tie_mode = *recorded;
   }
   return gtopt_case_from_system(system_lp, *it, *op, opts);
+}
+
+std::size_t merge_zip_loads(DynamicSystem& dyn,
+                            const std::vector<ZipLoad>& zips)
+{
+  std::size_t added = 0;
+  for (const auto& z : zips) {
+    if (std::ranges::any_of(dyn.zip_load_array,
+                            [&](const ZipLoad& r)
+                            { return r.demand == z.demand; }))
+    {
+      continue;  // the dyn.json's own record wins
+    }
+    dyn.zip_load_array.push_back(z);
+    ++added;
+  }
+  return added;
 }
 
 std::vector<acpf::NetworkRow> stab_network_rows(const NetworkCase& nc)

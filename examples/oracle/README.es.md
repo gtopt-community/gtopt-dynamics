@@ -12,7 +12,7 @@ Red (base 100 MVA, 50 Hz):
 - `b1` (slack) — `g1` (GENCLS, h = 2.5 s) — `l12` (x = 0.10) — `b2` —
   `g2` (GENCLS, h = 3.0 s + **TGOV1 desde models.json**) — `l23`
   (x = 0.12) — `b3` (carga 80 + j10 MW, PQ fijo: sin `zip`, el default
-  del contrato #1062); en paralelo `l13` (x = 0.15) entre b1 y b3.
+  del contrato de gtopt); en paralelo `l13` (x = 0.15) entre b1 y b3.
 
 ## Cómo correrlo
 

@@ -26,9 +26,18 @@ gobiernan por la licencia de gtopt y su propia excepción de plugins.
 
 - Las ecuaciones de modelos se portaron de PowerSimulationsDynamics.jl
   (BSD-3-Clause) y de TOPS (MIT), con atribución en los comentarios.
-- Las trayectorias de referencia de `cases/*/reference/` son de
-  PowerSimulationsDynamics.jl (BSD-3-Clause) y TOPS (MIT). Cada directorio
-  tiene un `README.md` con el origen, el commit y el aviso de licencia.
+- Los datos de casos y las trayectorias de referencia de `cases/` y
+  `python/tests/data/` conservan la licencia de su fuente
+  (PowerSimulationsDynamics.jl, OpenIPSL y PNNL: BSD-3-Clause; TOPS y las
+  muestras COMTRADE: MIT; Dynawo y VeraGrid: MPL-2.0; STEPSS: Apache-2.0;
+  Bangladesh 1995 y Quiroz et al.: CC BY 4.0; NESO: NESO Open Data
+  Licence).  Cada directorio nombra el origen en su `README.md` y lleva
+  el archivo de licencia (`LICENSE-*`) junto a los datos; la tabla por
+  directorio está en [`LICENSING.md`](LICENSING.md).  Los demás casos son
+  datos propios, o números transcritos de una publicación citada.
+- Los archivos de casos de ANDES, los sistemas WECC de 179 y 240 barras y
+  otros datos sin una licencia de redistribución clara no se incluyen;
+  los documentos citan sólo los resultados de la comparación.
 - La LU dispersa viene de gtopt. KLU (LGPL) y SuperLU sólo se cargan
   como plugins en tiempo de ejecución; Eigen (MPL-2.0) va compilado
   dentro.

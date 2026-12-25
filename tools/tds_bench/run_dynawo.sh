@@ -2,7 +2,7 @@
 # Dynawo 1.8.0 bundled DynaSwing examples: wall time of the launcher with
 # stopTime 0 (build + init) and 10 s; integration ~ difference.
 ulimit -c unlimited
-R=${BENCH_DIR:-$HOME/tmp/stab-bench}; D=$R/dynawo/dynawo/dynawo.sh; CORE=${CORE:-37}; REPS=${REPS:-5}
+R=${BENCH_DIR:-$PWD/bench}; D=$R/dynawo/dynawo/dynawo.sh; CORE=${CORE:-37}; REPS=${REPS:-5}
 OUT=$R/results/dynawo_main.log; : > $OUT
 echo "host $(hostname) core $CORE $(date -Is) load $(cut -d' ' -f1-3 /proc/loadavg)" >> $OUT
 for e in IEEE14_Fault IEEE57_Fault Kundur_Example13 WSCC9_Fault; do

@@ -26,6 +26,29 @@ if(GTOPT_STABILITY_BUILD_TESTS)
   add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../test ${CMAKE_BINARY_DIR}/test)
 endif()
 
+# Windows: the DLLs gtopt_dyn, the tests and gtopt's plugins import go
+# next to the executables (plugins load through LoadLibraryExW with the
+# LOAD_LIBRARY_SEARCH_* flags, which never search PATH).  gtopt's own
+# cmake_local/WindowsRuntimeDlls.cmake; OPTIONAL so a
+# gtopt.lock without it still configures.
+if(WIN32)
+  # by path: CMAKE_MODULE_PATH (gtopt's modules) is set in the library's
+  # directory scope, not here
+  include("${GTOPT_STABILITY_GTOPT_DIR}/cmake_local/WindowsRuntimeDlls.cmake"
+          OPTIONAL RESULT_VARIABLE _stab_wrd)
+  if(_stab_wrd)
+    get_property(_stab_plugin_modules GLOBAL
+                 PROPERTY GTOPT_PLUGIN_MODULE_TARGETS)
+    gtopt_windows_runtime_dlls(
+      DESTINATIONS gtopt_stabilityStandalone gtopt_stabilityTests
+      PLUGIN_TARGETS ${_stab_plugin_modules})
+  else()
+    message(WARNING "gtopt-dynamics: the gtopt.lock gtopt has no "
+                    "WindowsRuntimeDlls.cmake: copy the runtime DLLs next "
+                    "to gtopt_dyn.exe by hand")
+  endif()
+endif()
+
 # libFuzzer targets (clang only; configure with
 # CMAKE_CXX_FLAGS="-fsanitize=fuzzer-no-link,address,undefined"); without
 # them, GTOPT_STABILITY_FUZZ_REPLAY replays the committed corpora as

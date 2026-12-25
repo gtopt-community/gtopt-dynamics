@@ -1,0 +1,7 @@
+side_car,case,cct_stable_ms,cct_unstable_ms,report_stable_ms,report_unstable_ms,inside,at_report_stable,at_report_unstable,unstable_machine
+ieee39_digsilent_ref.dyn.json,bus16,165.0,170.0,180.0,200.0,False,unstable,unstable,G 09
+ieee39_digsilent_ref_genrou.dyn.json,bus16,165.0,170.0,180.0,200.0,False,unstable,unstable,G 03
+ieee39_digsilent_ref.dyn.json,bus31,215.0,220.0,210.0,230.0,True,stable,unstable,G 02
+ieee39_digsilent_ref_genrou.dyn.json,bus31,215.0,220.0,210.0,230.0,True,stable,unstable,G 02
+ieee39_digsilent_ref.dyn.json,line02_03,220.0,225.0,230.0,250.0,False,unstable,unstable,G 09
+ieee39_digsilent_ref_genrou.dyn.json,line02_03,225.0,230.0,230.0,250.0,False,unstable,unstable,G 09

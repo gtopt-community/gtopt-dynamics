@@ -1,5 +1,5 @@
 {
- "source": "synthetic example in the format of gtopt --emit-operating-points (docs/gtopt-integration.md \u00a74.5), fingerprints gtopt-network-v1 (gtopt_check_fingerprint); not gtopt output",
+ "source": "synthetic example in the format of gtopt --emit-operating-points, fingerprints gtopt-network-v1 (gtopt_check_fingerprint); not gtopt output",
  "operating_points": [
   {
    "fingerprint": {

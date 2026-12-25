@@ -2,9 +2,8 @@
 # gtopt-dynamics timing runs, pinned to core $CORE, REPS reps,
 # round-robin over configurations.  Output: results/gtopt_<tag>.log
 ulimit -c unlimited
-source ~/tmp/tanda7-check/nsv002_cmake_args.sh
-B=${GTOPT_DYN:-$HOME/tmp/stab-bench-rel/standalone/gtopt_dyn}
-R=${BENCH_DIR:-$HOME/tmp/stab-bench}
+B=${GTOPT_DYN:?set GTOPT_DYN to the gtopt_dyn under test}
+R=${BENCH_DIR:-$PWD/bench}
 CORE=${CORE:-37}; REPS=${REPS:-7}; TAG=${TAG:-main}
 CASES=${CASES:-"kundur ieee14a wecc179 wecc240 cenp8"}
 mkdir -p $R/results; OUT=$R/results/gtopt_$TAG.log; : > $OUT

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
 /**
- * Coherence with gtopt (docs/gtopt-integration.md §4.3): the seven checks
+ * Coherence with gtopt: the seven checks
  * V1-V7, all from gtopt's coherence report (imported with the operating
  * points); without one each row says what it needs.  The GUI recomputes
- * none of them (docs/gtopt-integration-review.md).
+ * none of them.
  */
 
 import { useEffect, useState } from "react";

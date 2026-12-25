@@ -39,7 +39,7 @@ namespace gtopt::stab
 
 /// Signal count the runtime validator checks exactly (its wired/usage
 /// bookkeeping is fixed-size, as in `visit_graph_problems`).
-inline constexpr std::size_t k_model_max_signals = 16;
+inline constexpr std::size_t k_model_max_signals = 32;
 
 /// One parameter (or limit) of a runtime block: the name of a CON of the
 /// record (resolved per record through ParamResolver) or a literal.
@@ -49,9 +49,12 @@ struct RuntimeParam
   {
     con,  ///< a CON of the record, by name
     literal,  ///< a number
+    expr,  ///< "=<expr>" over the record's CONs (param_expr.hpp)
   };
   Kind kind {Kind::literal};
-  std::string con {};  ///< kind == con: the CON name
+  /// kind == con: the CON name; kind == expr: the expression without its
+  /// leading '='
+  std::string con {};
   double value {0.0};  ///< kind == literal
 };
 
@@ -84,6 +87,12 @@ struct RuntimeBlock
   LimitKind limit {LimitKind::none};
   std::optional<RuntimeParam> lim_min {};
   std::optional<RuntimeParam> lim_max {};
+  /// the raw texts of lim_min / lim_max (a CON name, "=<expr>", or the
+  /// shortest round-trip of a literal): what the table path writes into
+  /// CompiledBlock::vmin_text / vmax_text, so an init error names the
+  /// limit the same way from a loaded model
+  std::string lim_min_text {};
+  std::string lim_max_text {};
   std::string state {};  ///< unknown "<device>.<state>"
   std::string signs {};  ///< sum: one '+' / '-' per input
   std::string label {};  ///< custom blocks: what the GUI writes
@@ -221,6 +230,8 @@ inline constexpr std::pair<std::string_view, Kernel> k_kernel_spellings[] {
     {"exciter_field_vl", Kernel::exciter_field_vl},
     {"pi_vl", Kernel::pi_vl},
     {"lag_freeze", Kernel::lag_freeze},
+    {"power", Kernel::power},
+    {"timer", Kernel::timer},
 };
 
 /// The models.json kernel vocabulary: the spelling of `Kernel` a model
@@ -229,7 +240,7 @@ inline constexpr std::pair<std::string_view, Kernel> k_kernel_spellings[] {
 [[nodiscard]] constexpr std::optional<Kernel> kernel_from_name(
     std::string_view name) noexcept
 {
-  static_assert(std::size(k_kernel_spellings) == 31);
+  static_assert(std::size(k_kernel_spellings) == 33);
   for (const auto& [n, k] : k_kernel_spellings) {
     if (n == name) {
       return k;

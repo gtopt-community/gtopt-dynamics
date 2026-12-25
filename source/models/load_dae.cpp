@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -42,9 +43,10 @@ std::pair<double, double> exp_load_freq(double k, double df, bool power)
 struct ExpLoadDae::Eval
 {
   Complex v {};
-  double m {0.0};
-  /// I = c·V, c = (P − jQ)/m²; partials of c
-  Complex c {}, dc_dm {}, dc_df {};
+  /// I = c·V, c = (P − jQ)/m², m = |V|
+  Complex c {};
+  /// Partials of c, with derivatives only
+  Complex dc_dm {}, dc_df {};
   BusFrequencyDae::Measure f {};
 };
 
@@ -52,52 +54,86 @@ ExpLoadDae::ExpLoadDae(const DaeContext& ctx, Data d)
     : m_ctx_(ctx)
     , m_d_(std::move(d))
 {
+  set_voltage_factors();
 }
 
+void ExpLoadDae::set_voltage_factors()
+{
+  const auto& d = m_d_;
+  const auto of = [this](double n) -> VoltageFactors
+  {
+    return {
+        .in = std::pow(m_v0_, -n),
+        .low = std::pow(m_vlow_ / m_v0_, n),
+        .high = m_d_.vhigh.has_value() ? std::pow(m_vhigh_ / m_v0_, n) : 0.0,
+    };
+  };
+  m_fp_ = of(d.np);
+  m_fq_ = of(d.nq);
+}
+
+template<bool Derivatives>
 ExpLoadDae::Eval ExpLoadDae::eval(std::span<const double> z) const
 {
   const auto& d = m_d_;
   Eval e;
   e.v = DaeContext::voltage(z, m_ctx_.bus_vars(d.bus));
-  e.m = std::abs(e.v);
+  double fp = 1.0;
+  double fq = 1.0;
+  double dfp = 0.0;
+  double dfq = 0.0;
   if (const auto* m = meter()) {
     e.f = m->deviation(z);
+    std::tie(fp, dfp) = exp_load_freq(d.kpf, e.f.value, d.power_form);
+    std::tie(fq, dfq) = exp_load_freq(d.kqf, e.f.value, d.power_form);
   }
-  const auto [fp, dfp] = exp_load_freq(d.kpf, e.f.value, d.power_form);
-  const auto [fq, dfq] = exp_load_freq(d.kqf, e.f.value, d.power_form);
   // `m_scale_` = 1 (no shedding) multiplies bit for bit
   const double p0 = d.s0.real() * m_scale_;
   const double q0 = d.s0.imag() * m_scale_;
-  if (m_low_) {
-    // constant impedance at its vlow value: c = S(vlow)/vlow²
-    const double vl = m_vlow_;
-    const double a = p0 * std::pow(vl / m_v0_, d.np) / (vl * vl);
-    const double b = q0 * std::pow(vl / m_v0_, d.nq) / (vl * vl);
+  if (m_low_ || m_high_) {
+    // constant impedance at its vlow (vhigh) value: c = S(vx)/vx²
+    const double vl = m_low_ ? m_vlow_ : m_vhigh_;
+    const double a = p0 * (m_low_ ? m_fp_.low : m_fp_.high) / (vl * vl);
+    const double b = q0 * (m_low_ ? m_fq_.low : m_fq_.high) / (vl * vl);
     e.c = Complex {a * fp, -b * fq};
-    e.dc_df = Complex {a * dfp, -b * dfq};
+    if constexpr (Derivatives) {
+      e.dc_df = Complex {a * dfp, -b * dfq};
+    }
     return e;
   }
   // c = S0 (m/v0)^n / m² = S0 v0^−n m^(n−2)
-  const double a = p0 * std::pow(m_v0_, -d.np);
-  const double b = q0 * std::pow(m_v0_, -d.nq);
-  const double mp = std::pow(e.m, d.np - 2.0);
-  const double mq = std::pow(e.m, d.nq - 2.0);
+  const double a = p0 * m_fp_.in;
+  const double b = q0 * m_fq_.in;
+  if (d.np == 2.0 && d.nq == 2.0) {
+    // constant impedance: m^0 = 1, no slope over m
+    e.c = Complex {a * fp, -b * fq};
+    if constexpr (Derivatives) {
+      e.dc_df = Complex {a * dfp, -b * dfq};
+    }
+    return e;
+  }
+  const double m = std::abs(e.v);
+  const double mp = std::pow(m, d.np - 2.0);
+  const double mq = d.nq == d.np ? mp : std::pow(m, d.nq - 2.0);
   e.c = Complex {a * mp * fp, -b * mq * fq};
-  e.dc_df = Complex {a * mp * dfp, -b * mq * dfq};
-  e.dc_dm = Complex {a * (d.np - 2.0) * mp / e.m * fp,
-                     -b * (d.nq - 2.0) * mq / e.m * fq};
+  if constexpr (Derivatives) {
+    e.dc_df = Complex {a * mp * dfp, -b * mq * dfq};
+    e.dc_dm = Complex {a * (d.np - 2.0) * mp / m * fp,
+                       -b * (d.nq - 2.0) * mq / m * fq};
+  }
   return e;
 }
 
 Complex ExpLoadDae::power(std::span<const double> z) const
 {
-  const auto e = eval(z);
-  return std::conj(e.c) * e.m * e.m;
+  const auto e = eval<false>(z);
+  const double m = std::abs(e.v);
+  return std::conj(e.c) * m * m;
 }
 
 Complex ExpLoadDae::current(std::span<const double> z) const
 {
-  const auto e = eval(z);
+  const auto e = eval<false>(z);
   return e.c * e.v;
 }
 
@@ -111,8 +147,7 @@ void ExpLoadDae::residual(double /*t*/,
                           std::span<const double> z,
                           std::span<double> phi) const
 {
-  const auto e = eval(z);
-  inject(phi, m_ctx_.bus_vars(m_d_.bus), -(e.c * e.v));
+  inject(phi, m_ctx_.bus_vars(m_d_.bus), -current(z));
 }
 
 void ExpLoadDae::jacobian(double /*t*/,
@@ -120,11 +155,12 @@ void ExpLoadDae::jacobian(double /*t*/,
                           JacobianSink& jac) const
 {
   const auto& bv = m_ctx_.bus_vars(m_d_.bus);
-  const auto e = eval(z);
-  const double dr = e.m > 0.0 ? e.v.real() / e.m : 0.0;
-  const double di = e.m > 0.0 ? e.v.imag() / e.m : 0.0;
+  const auto e = eval<true>(z);
   // injection −I = −c V; c depends on m, and on Δf through the
   // measurement's gradient (vr, vi of this bus and its state)
+  const double m = std::abs(e.v);
+  const double dr = m > 0.0 ? e.v.real() / m : 0.0;
+  const double di = m > 0.0 ? e.v.imag() / m : 0.0;
   inject_jac(jac, bv, bv.vr, -(e.c + (e.v * e.dc_dm * dr)));
   inject_jac(
       jac, bv, bv.vi, -((e.c * Complex {0.0, 1.0}) + (e.v * e.dc_dm * di)));
@@ -137,21 +173,55 @@ void ExpLoadDae::roots(double /*t*/,
                        std::span<const double> z,
                        std::span<double> g) const
 {
-  g[0] = std::abs(DaeContext::voltage(z, m_ctx_.bus_vars(m_d_.bus))) - m_vlow_;
+  const double m = std::abs(DaeContext::voltage(z, m_ctx_.bus_vars(m_d_.bus)));
+  g[0] = m - m_vlow_;
+  if (m_d_.vhigh.has_value()) {
+    g[1] = m - m_vhigh_;
+  }
 }
 
-bool ExpLoadDae::on_root(int /*k*/, double /*t*/, std::span<double> /*z*/)
+bool ExpLoadDae::on_root(int k, double /*t*/, std::span<double> /*z*/)
 {
-  m_low_ = !m_low_;
+  if (k == 1) {
+    m_high_ = !m_high_;
+  } else {
+    m_low_ = !m_low_;
+  }
   return true;
+}
+
+int ExpLoadDae::root_hold_sign(int k) const
+{
+  if (k == 1) {
+    return m_high_ ? 1 : -1;
+  }
+  return m_low_ ? -1 : 1;
+}
+
+RootPolicy ExpLoadDae::root_policy(int /*k*/) const
+{
+  return RootPolicy::held(
+      "|V| - vlow / |V| - vhigh: one function on both sides of the "
+      "crossing");
 }
 
 bool ExpLoadDae::update_modes(double /*t*/, std::span<const double> z)
 {
-  const bool low =
-      std::abs(DaeContext::voltage(z, m_ctx_.bus_vars(m_d_.bus))) < m_vlow_;
-  const bool changed = low != m_low_;
+  const double m = std::abs(DaeContext::voltage(z, m_ctx_.bus_vars(m_d_.bus)));
+  // DaeOptions::mode_hold: within the band (root scale 1) each mode
+  // keeps its decision; 0 outside a run re-derives it from the sign
+  const double band = mode_hold_tol();
+  bool low = m < m_vlow_;
+  if (band > 0.0 && std::abs(m - m_vlow_) <= band) {
+    low = m_low_;
+  }
+  bool high = m_d_.vhigh.has_value() && m > m_vhigh_;
+  if (band > 0.0 && m_d_.vhigh.has_value() && std::abs(m - m_vhigh_) <= band) {
+    high = m_high_;
+  }
+  const bool changed = low != m_low_ || high != m_high_;
   m_low_ = low;
+  m_high_ = high;
   return changed;
 }
 
@@ -160,6 +230,10 @@ std::expected<void, std::string> ExpLoadDae::initialize(std::span<double> z)
   const auto& d = m_d_;
   if (d.vlow <= 0.0) {
     return std::unexpected(std::format("vlow = {} must be > 0", d.vlow));
+  }
+  if (d.vhigh.has_value() && !(*d.vhigh > d.vlow)) {
+    return std::unexpected(
+        std::format("vhigh = {} must be > vlow = {}", *d.vhigh, d.vlow));
   }
   if (frequency_dependent() && d.tf <= 0.0) {
     return std::unexpected(std::format("tf = {} must be > 0", d.tf));
@@ -174,6 +248,204 @@ std::expected<void, std::string> ExpLoadDae::initialize(std::span<double> z)
   }
   // a load-flow point below vlow keeps the exponential form down to it
   m_vlow_ = std::min(d.vlow, m_v0_);
+  // ... and one above vhigh keeps it up to it
+  m_vhigh_ = d.vhigh.has_value() ? std::max(*d.vhigh, m_v0_) : 0.0;
+  set_voltage_factors();
+  (void)update_modes(0.0, z);
+  return {};
+}
+
+// ---- ExpRecoveryLoadDae ---------------------------------------------------
+
+namespace
+{
+
+/// k (m/v0)^alpha and its derivative in m (0 at m <= 0).
+std::pair<double, double> recovery_law(double k,
+                                       double v0,
+                                       double alpha,
+                                       double m)
+{
+  if (alpha == 0.0) {
+    return {k, 0.0};
+  }
+  if (!(m > 0.0)) {
+    return {0.0, 0.0};
+  }
+  const double f = k * std::pow(m / v0, alpha);
+  return {f, alpha * f / m};
+}
+
+}  // namespace
+
+struct ExpRecoveryLoadDae::Eval
+{
+  Complex v {};
+  double m {0.0};
+  double xp {0.0}, xq {0.0};
+  double ps {0.0}, pt {0.0}, qs {0.0}, qt {0.0};  ///< at |V|
+  double dps {0.0}, dpt {0.0}, dqs {0.0}, dqt {0.0};  ///< d/d|V|
+  /// I = c·V, c = (P − jQ)/m²; partials of c
+  Complex c {}, dc_dm {}, dc_dxp {}, dc_dxq {};
+};
+
+ExpRecoveryLoadDae::ExpRecoveryLoadDae(const DaeContext& ctx, Data d)
+    : m_ctx_(ctx)
+    , m_d_(std::move(d))
+{
+}
+
+void ExpRecoveryLoadDae::declare(DaeProblem& problem)
+{
+  m_xp_ = problem.add_var(m_d_.name + ".xp", VarKind::differential, 1.0);
+  m_xq_ = problem.add_var(m_d_.name + ".xq", VarKind::differential, 1.0);
+}
+
+ExpRecoveryLoadDae::Eval ExpRecoveryLoadDae::eval(
+    std::span<const double> z) const
+{
+  const auto& d = m_d_;
+  Eval e;
+  e.v = DaeContext::voltage(z, m_ctx_.bus_vars(d.bus));
+  e.m = std::abs(e.v);
+  e.xp = at(z, m_xp_);
+  e.xq = at(z, m_xq_);
+  const double p0 = d.s0.real() * m_scale_;
+  const double q0 = d.s0.imag() * m_scale_;
+  std::tie(e.ps, e.dps) = recovery_law(p0, m_v0_, d.alpha_s, e.m);
+  std::tie(e.pt, e.dpt) = recovery_law(p0, m_v0_, d.alpha_t, e.m);
+  std::tie(e.qs, e.dqs) = recovery_law(q0, m_v0_, d.beta_s, e.m);
+  std::tie(e.qt, e.dqt) = recovery_law(q0, m_v0_, d.beta_t, e.m);
+  const Complex mj {0.0, -1.0};
+  if (m_low_ || !(e.m > 0.0)) {
+    // constant impedance at its vlow value
+    const double vl = m_vlow_;
+    const double vl2 = vl * vl;
+    const double p =
+        (e.xp / d.tp) + recovery_law(p0, m_v0_, d.alpha_t, vl).first;
+    const double q =
+        (e.xq / d.tq) + recovery_law(q0, m_v0_, d.beta_t, vl).first;
+    e.c = Complex {p, -q} / vl2;
+    e.dc_dxp = Complex {1.0 / (d.tp * vl2), 0.0};
+    e.dc_dxq = mj / (d.tq * vl2);
+    return e;
+  }
+  const double m2 = e.m * e.m;
+  const double p = (e.xp / d.tp) + e.pt;
+  const double q = (e.xq / d.tq) + e.qt;
+  e.c = Complex {p, -q} / m2;
+  e.dc_dxp = Complex {1.0 / (d.tp * m2), 0.0};
+  e.dc_dxq = mj / (d.tq * m2);
+  e.dc_dm = Complex {e.dpt - (2.0 * p / e.m), -(e.dqt - (2.0 * q / e.m))} / m2;
+  return e;
+}
+
+Complex ExpRecoveryLoadDae::power(std::span<const double> z) const
+{
+  const auto e = eval(z);
+  return std::conj(e.c) * e.m * e.m;
+}
+
+Complex ExpRecoveryLoadDae::current(std::span<const double> z) const
+{
+  const auto e = eval(z);
+  return e.c * e.v;
+}
+
+void ExpRecoveryLoadDae::residual(double /*t*/,
+                                  std::span<const double> z,
+                                  std::span<double> phi) const
+{
+  const auto e = eval(z);
+  inject(phi, m_ctx_.bus_vars(m_d_.bus), -(e.c * e.v));
+  // xp' = −xp/Tp + Ps − Pt  <=>  phi = xp/Tp − Ps + Pt
+  row(phi, eq_of(m_xp_)) += (e.xp / m_d_.tp) - e.ps + e.pt;
+  row(phi, eq_of(m_xq_)) += (e.xq / m_d_.tq) - e.qs + e.qt;
+}
+
+void ExpRecoveryLoadDae::jacobian(double /*t*/,
+                                  std::span<const double> z,
+                                  JacobianSink& jac) const
+{
+  const auto& bv = m_ctx_.bus_vars(m_d_.bus);
+  const auto e = eval(z);
+  const double dr = e.m > 0.0 ? e.v.real() / e.m : 0.0;
+  const double di = e.m > 0.0 ? e.v.imag() / e.m : 0.0;
+  inject_jac(jac, bv, bv.vr, -(e.c + (e.v * e.dc_dm * dr)));
+  inject_jac(
+      jac, bv, bv.vi, -((e.c * Complex {0.0, 1.0}) + (e.v * e.dc_dm * di)));
+  inject_jac(jac, bv, m_xp_, -(e.v * e.dc_dxp));
+  inject_jac(jac, bv, m_xq_, -(e.v * e.dc_dxq));
+  const double gp = e.dpt - e.dps;
+  const double gq = e.dqt - e.dqs;
+  jac.add_unsymmetric(eq_of(m_xp_), m_xp_, 1.0 / m_d_.tp);
+  jac.add_unsymmetric(eq_of(m_xp_), bv.vr, gp * dr);
+  jac.add_unsymmetric(eq_of(m_xp_), bv.vi, gp * di);
+  jac.add_unsymmetric(eq_of(m_xq_), m_xq_, 1.0 / m_d_.tq);
+  jac.add_unsymmetric(eq_of(m_xq_), bv.vr, gq * dr);
+  jac.add_unsymmetric(eq_of(m_xq_), bv.vi, gq * di);
+}
+
+void ExpRecoveryLoadDae::roots(double /*t*/,
+                               std::span<const double> z,
+                               std::span<double> g) const
+{
+  g[0] = std::abs(DaeContext::voltage(z, m_ctx_.bus_vars(m_d_.bus))) - m_vlow_;
+}
+
+bool ExpRecoveryLoadDae::on_root(int /*k*/,
+                                 double /*t*/,
+                                 std::span<double> /*z*/)
+{
+  m_low_ = !m_low_;
+  return true;
+}
+
+int ExpRecoveryLoadDae::root_hold_sign(int /*k*/) const
+{
+  return m_low_ ? -1 : 1;
+}
+
+RootPolicy ExpRecoveryLoadDae::root_policy(int /*k*/) const
+{
+  return RootPolicy::held(
+      "|V| - vlow: one function on both sides of the crossing");
+}
+
+bool ExpRecoveryLoadDae::update_modes(double /*t*/, std::span<const double> z)
+{
+  const double m = std::abs(DaeContext::voltage(z, m_ctx_.bus_vars(m_d_.bus)));
+  // DaeOptions::mode_hold: within the band (root scale 1) the mode keeps
+  // its decision; 0 outside a run re-derives it from the sign
+  const double band = mode_hold_tol();
+  bool low = m < m_vlow_;
+  if (band > 0.0 && std::abs(m - m_vlow_) <= band) {
+    low = m_low_;
+  }
+  const bool changed = low != m_low_;
+  m_low_ = low;
+  return changed;
+}
+
+std::expected<void, std::string> ExpRecoveryLoadDae::initialize(
+    std::span<double> z)
+{
+  const auto& d = m_d_;
+  if (!(d.tp > 0.0) || !(d.tq > 0.0)) {
+    return std::unexpected(
+        std::format("tp = {}, tq = {} must be > 0", d.tp, d.tq));
+  }
+  if (!(d.vlow > 0.0)) {
+    return std::unexpected(std::format("vlow = {} must be > 0", d.vlow));
+  }
+  m_v0_ = std::abs(DaeContext::voltage(z, m_ctx_.bus_vars(d.bus)));
+  if (!(m_v0_ > 0.0)) {
+    return std::unexpected(std::string {"zero load-flow voltage"});
+  }
+  m_vlow_ = std::min(d.vlow, m_v0_);
+  // steady state: Ps = Pt at V0, so the recovery states start at 0
+  at(z, m_xp_) = 0.0;
+  at(z, m_xq_) = 0.0;
   (void)update_modes(0.0, z);
   return {};
 }
@@ -205,6 +477,7 @@ MotorDae::MotorDae(const DaeContext& ctx, Data d)
     : m_ctx_(ctx)
     , m_d_(std::move(d))
 {
+  set_operating_power(m_d_.s0);
   const auto& p = m_d_;
   const double wb = ctx.omega_b();
   m_x0_ = p.xa + p.xm;
@@ -217,6 +490,14 @@ MotorDae::MotorDae(const DaeContext& ctx, Data d)
     m_t2_ = (p.x2 + (p.x1 * p.xm / (p.x1 + p.xm))) / (wb * p.r2);
   } else {
     m_xpp_ = m_xp_;
+  }
+}
+
+void MotorDae::set_operating_power(Complex s0)
+{
+  m_d_.s0 = s0;
+  if (m_d_.mbase_per_p > 0.0) {
+    m_d_.mbase = m_d_.mbase_per_p * s0.real() * m_ctx_.s_base;
   }
 }
 
@@ -341,33 +622,33 @@ void MotorDae::jacobian(double /*t*/,
     const Complex di = (c.dv - c.de2) / zs;
     const Complex df1 =
         (-k_j * wb * e.s * c.de1) - ((c.de1 - (k_j * a * di)) / m_t1_);
-    jac.add(eq_of(m_e1r_), c.var, -df1.real());
-    jac.add(eq_of(m_e1i_), c.var, -df1.imag());
+    jac.add_unsymmetric(eq_of(m_e1r_), c.var, -df1.real());
+    jac.add_unsymmetric(eq_of(m_e1i_), c.var, -df1.imag());
     if (dbl) {
       const Complex df2 = (-k_j * wb * e.s * c.de2)
           - ((c.de1 - (k_j * a * di)) / m_t1_)
           + ((c.de1 - c.de2 + (k_j * b * di)) / m_t2_);
-      jac.add(eq_of(m_e2r_), c.var, -df2.real());
-      jac.add(eq_of(m_e2i_), c.var, -df2.imag());
+      jac.add_unsymmetric(eq_of(m_e2r_), c.var, -df2.real());
+      jac.add_unsymmetric(eq_of(m_e2i_), c.var, -df2.imag());
     }
     const double dte =
         ((c.de2 * std::conj(e.i)) + (e.e2 * std::conj(di))).real();
-    jac.add(eq_of(m_s_), c.var, kt * dte);
+    jac.add_unsymmetric(eq_of(m_s_), c.var, kt * dte);
     // consumed current k I + j b_c V (b_c > 0 capacitive)
     inject_jac(
         jac, bv, c.var, -((k * di) + (Complex {0.0, m_scale_ * m_bc_} * c.dv)));
   }
   // slip column
   const Complex df1_ds = -k_j * wb * e.e1;
-  jac.add(eq_of(m_e1r_), m_s_, -df1_ds.real());
-  jac.add(eq_of(m_e1i_), m_s_, -df1_ds.imag());
+  jac.add_unsymmetric(eq_of(m_e1r_), m_s_, -df1_ds.real());
+  jac.add_unsymmetric(eq_of(m_e1i_), m_s_, -df1_ds.imag());
   if (dbl) {
     const Complex df2_ds = -k_j * wb * e.e2;
-    jac.add(eq_of(m_e2r_), m_s_, -df2_ds.real());
-    jac.add(eq_of(m_e2i_), m_s_, -df2_ds.imag());
+    jac.add_unsymmetric(eq_of(m_e2r_), m_s_, -df2_ds.real());
+    jac.add_unsymmetric(eq_of(m_e2i_), m_s_, -df2_ds.imag());
   }
   // Te − Tm(1 − s): d/ds = + dTm/dω
-  jac.add(eq_of(m_s_), m_s_, kt * load_torque(1.0 - e.s).second);
+  jac.add_unsymmetric(eq_of(m_s_), m_s_, kt * load_torque(1.0 - e.s).second);
 }
 
 double MotorDae::standstill_torque() const noexcept
@@ -399,11 +680,27 @@ bool MotorDae::on_root(int /*k*/, double /*t*/, std::span<double> z)
 
 bool MotorDae::update_modes(double /*t*/, std::span<const double> z)
 {
+  // locked, the release decided at Te = Tm(0+) stands within the band
+  const double band = m_locked_ ? mode_hold_tol() : 0.0;
   const bool locked = at(z, m_s_) >= 1.0 && standstill_torque() > 0.0
-      && te(z) < standstill_torque();
+      && te(z) - standstill_torque() < band;
   const bool changed = locked != m_locked_;
   m_locked_ = locked;
   return changed;
+}
+
+int MotorDae::root_hold_sign(int /*k*/) const
+{
+  // locked: Te − Tm(0+) < 0 while it holds; free: the speed root guards
+  // ω = 1 − s itself (sign 0, never masked)
+  return m_locked_ ? -1 : 0;
+}
+
+RootPolicy MotorDae::root_policy(int /*k*/) const
+{
+  return RootPolicy::held(
+      "locked rotor: Te - Tm(0+) held while locked; free: omega = 1 - s "
+      "reaching 0 guards the state itself (sign 0)");
 }
 
 Complex MotorDae::steady_current(double s, Complex v) const

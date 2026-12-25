@@ -1,0 +1,762 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "uel2c",
+      "reference": "IEEE 421.5-2016 UEL2C; Dynawo Uel2c (RTE, MPL-2.0)",
+      "inputs": [
+        {
+          "id": "vt",
+          "label": "|Vt|",
+          "unit": "p.u.",
+          "endpoint": "machine.vt"
+        },
+        {
+          "id": "pe",
+          "label": "P",
+          "unit": "p.u.",
+          "endpoint": "machine.pe"
+        },
+        {
+          "id": "qe",
+          "label": "Q",
+          "unit": "p.u.",
+          "endpoint": "machine.qe"
+        },
+        {
+          "id": "one",
+          "label": "1",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": 1
+        },
+        {
+          "id": "kfix_c",
+          "label": "KFIX",
+          "endpoint": "const",
+          "param": "kfix"
+        },
+        {
+          "id": "sw1_c",
+          "label": "SW1",
+          "endpoint": "const",
+          "param": "sw1"
+        },
+        {
+          "id": "q4_c",
+          "label": "q4",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "q4"
+        },
+        {
+          "id": "g_off",
+          "label": "gate off",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "g_off"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vuel",
+          "label": "VUEL",
+          "unit": "p.u.",
+          "endpoint": "slot.exciter.vuel"
+        },
+        {
+          "id": "vuel_g",
+          "label": "VUEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.exciter.vuel_g"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "uf",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tuv"
+          },
+          "state": "uf"
+        },
+        {
+          "id": "g_ivb",
+          "kernel": "gain",
+          "params": {
+            "k": "=if(vbias>0,1/vbias,0)"
+          }
+        },
+        {
+          "id": "vb_lo",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "vbias"
+          }
+        },
+        {
+          "id": "vb",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 1
+          }
+        },
+        {
+          "id": "pk1",
+          "kernel": "power",
+          "params": {
+            "n": "k1"
+          }
+        },
+        {
+          "id": "pn",
+          "kernel": "divide",
+          "params": {}
+        },
+        {
+          "id": "pf",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tup"
+          },
+          "state": "pf"
+        },
+        {
+          "id": "t1",
+          "kernel": "table",
+          "params": {
+            "x1": "p1",
+            "y1": "q1",
+            "x2": "p2",
+            "y2": "q2",
+            "x3": "p3",
+            "y3": "q3",
+            "x4": "p4",
+            "y4": "q4"
+          }
+        },
+        {
+          "id": "t2",
+          "kernel": "table",
+          "params": {
+            "x1": "p4",
+            "y1": "q4",
+            "x2": "p5",
+            "y2": "q5",
+            "x3": "p6",
+            "y3": "q6",
+            "x4": "p7",
+            "y4": "q7"
+          }
+        },
+        {
+          "id": "f",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++-"
+        },
+        {
+          "id": "pk2",
+          "kernel": "power",
+          "params": {
+            "n": "k2"
+          }
+        },
+        {
+          "id": "fq",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "qref",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tqref"
+          },
+          "state": "qref"
+        },
+        {
+          "id": "qf",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tuq"
+          },
+          "state": "qf"
+        },
+        {
+          "id": "e",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "u2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "g_ixq",
+          "kernel": "gain",
+          "params": {
+            "k": "=1/xq"
+          }
+        },
+        {
+          "id": "a",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "a2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "p2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "s2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "r",
+          "kernel": "sqrt",
+          "params": {},
+          "label": "√"
+        },
+        {
+          "id": "kadj",
+          "kernel": "divide",
+          "params": {}
+        },
+        {
+          "id": "kadj_f",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tadj"
+          },
+          "limit": "nonwindup",
+          "lim_min": 0.1,
+          "lim_max": 1,
+          "state": "kadj"
+        },
+        {
+          "id": "mult",
+          "kernel": "select_switch",
+          "params": {
+            "thr": 0.5
+          }
+        },
+        {
+          "id": "x",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "pi",
+          "kernel": "pi",
+          "params": {
+            "kp": "kul",
+            "ki": "kui"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vuimin",
+          "lim_max": "vuimax",
+          "state": "pi",
+          "init_state": "=if(kui>0,vuimin,0)"
+        },
+        {
+          "id": "ll1",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tu1",
+            "t2": "tu2",
+            "ratio": "=if(tu2>0,tu1/tu2,1)"
+          },
+          "state": "x1"
+        },
+        {
+          "id": "v2",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vuelmin2",
+          "lim_max": "vuelmax2",
+          "state": "v2"
+        },
+        {
+          "id": "ll2",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tu3",
+            "t2": "tu4",
+            "ratio": "=if(tu4>0,tu3/tu4,1)"
+          },
+          "state": "x2"
+        },
+        {
+          "id": "v1",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vuelmin1",
+          "lim_max": "vuelmax1",
+          "state": "v1"
+        },
+        {
+          "id": "g_s",
+          "kernel": "gain",
+          "params": {
+            "k": "=position<2"
+          }
+        },
+        {
+          "id": "o_s",
+          "kernel": "sum",
+          "params": {},
+          "state": "vuel",
+          "signs": "+"
+        },
+        {
+          "id": "o_g",
+          "kernel": "sum",
+          "params": {},
+          "state": "vuel_g",
+          "signs": "++"
+        }
+      ],
+      "edges": [
+        {
+          "from": "vt",
+          "to": "uf.in"
+        },
+        {
+          "from": "uf.out",
+          "to": "g_ivb.in"
+        },
+        {
+          "from": "one",
+          "to": "vb_lo.in"
+        },
+        {
+          "from": "g_ivb.out",
+          "to": "vb_lo.in2"
+        },
+        {
+          "from": "uf.out",
+          "to": "vb_lo.in3"
+        },
+        {
+          "from": "uf.out",
+          "to": "vb.in"
+        },
+        {
+          "from": "vb_lo.out",
+          "to": "vb.in2"
+        },
+        {
+          "from": "uf.out",
+          "to": "vb.in3"
+        },
+        {
+          "from": "vb.out",
+          "to": "pk1.in"
+        },
+        {
+          "from": "pe",
+          "to": "pn.in"
+        },
+        {
+          "from": "pk1.out",
+          "to": "pn.in2"
+        },
+        {
+          "from": "pn.out",
+          "to": "pf.in"
+        },
+        {
+          "from": "pf.out",
+          "to": "t1.in"
+        },
+        {
+          "from": "pf.out",
+          "to": "t2.in"
+        },
+        {
+          "from": "t1.out",
+          "to": "f.in"
+        },
+        {
+          "from": "t2.out",
+          "to": "f.in2"
+        },
+        {
+          "from": "q4_c",
+          "to": "f.in3"
+        },
+        {
+          "from": "vb.out",
+          "to": "pk2.in"
+        },
+        {
+          "from": "f.out",
+          "to": "fq.in"
+        },
+        {
+          "from": "pk2.out",
+          "to": "fq.in2"
+        },
+        {
+          "from": "fq.out",
+          "to": "qref.in"
+        },
+        {
+          "from": "qe",
+          "to": "qf.in"
+        },
+        {
+          "from": "qref.out",
+          "to": "e.in"
+        },
+        {
+          "from": "qf.out",
+          "to": "e.in2"
+        },
+        {
+          "from": "vt",
+          "to": "u2.in"
+        },
+        {
+          "from": "vt",
+          "to": "u2.in2"
+        },
+        {
+          "from": "u2.out",
+          "to": "g_ixq.in"
+        },
+        {
+          "from": "g_ixq.out",
+          "to": "a.in"
+        },
+        {
+          "from": "qe",
+          "to": "a.in2"
+        },
+        {
+          "from": "a.out",
+          "to": "a2.in"
+        },
+        {
+          "from": "a.out",
+          "to": "a2.in2"
+        },
+        {
+          "from": "pe",
+          "to": "p2.in"
+        },
+        {
+          "from": "pe",
+          "to": "p2.in2"
+        },
+        {
+          "from": "a2.out",
+          "to": "s2.in"
+        },
+        {
+          "from": "p2.out",
+          "to": "s2.in2"
+        },
+        {
+          "from": "s2.out",
+          "to": "r.in"
+        },
+        {
+          "from": "a.out",
+          "to": "kadj.in"
+        },
+        {
+          "from": "r.out",
+          "to": "kadj.in2"
+        },
+        {
+          "from": "kadj.out",
+          "to": "kadj_f.in"
+        },
+        {
+          "from": "kfix_c",
+          "to": "mult.in"
+        },
+        {
+          "from": "kadj_f.out",
+          "to": "mult.in2"
+        },
+        {
+          "from": "sw1_c",
+          "to": "mult.in3"
+        },
+        {
+          "from": "e.out",
+          "to": "x.in"
+        },
+        {
+          "from": "mult.out",
+          "to": "x.in2"
+        },
+        {
+          "from": "x.out",
+          "to": "pi.in"
+        },
+        {
+          "from": "pi.out",
+          "to": "ll1.in"
+        },
+        {
+          "from": "ll1.out",
+          "to": "v2.in"
+        },
+        {
+          "from": "v2.out",
+          "to": "ll2.in"
+        },
+        {
+          "from": "ll2.out",
+          "to": "v1.in"
+        },
+        {
+          "from": "v1.out",
+          "to": "g_s.in"
+        },
+        {
+          "from": "g_s.out",
+          "to": "o_s.in"
+        },
+        {
+          "from": "v1.out",
+          "to": "o_g.in"
+        },
+        {
+          "from": "g_off",
+          "to": "o_g.in2"
+        },
+        {
+          "from": "o_s.out",
+          "to": "vuel"
+        },
+        {
+          "from": "o_g.out",
+          "to": "vuel_g"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "IEEE 421.5-2016 UEL2C P-Q under-excitation limiter",
+        "references": [
+          {
+            "title": "IEEE 421.5-2016 UEL2C; Dynawo Uel2c (RTE, MPL-2.0)"
+          },
+          {
+            "title": "IEEE Std 421.5-2016",
+            "url": "https://standards.ieee.org/ieee/421.5/6713/"
+          },
+          {
+            "title": "Dynawo (RTE, MPL-2.0)",
+            "url": "https://github.com/dynawo/dynawo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "no external reference yet"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "uf",
+            "x": 110.0,
+            "y": 70.0
+          },
+          {
+            "id": "g_ivb",
+            "x": 204.0,
+            "y": 130.0
+          },
+          {
+            "id": "vb_lo",
+            "x": 400.0,
+            "y": 120.0
+          },
+          {
+            "id": "vb",
+            "x": 520.0,
+            "y": 108.0
+          },
+          {
+            "id": "pk1",
+            "x": 614.0,
+            "y": 176.0
+          },
+          {
+            "id": "pn",
+            "x": 702.0,
+            "y": 208.0
+          },
+          {
+            "id": "pf",
+            "x": 790.0,
+            "y": 208.0
+          },
+          {
+            "id": "t1",
+            "x": 890.0,
+            "y": 236.0
+          },
+          {
+            "id": "t2",
+            "x": 890.0,
+            "y": 168.0
+          },
+          {
+            "id": "f",
+            "x": 1008.0,
+            "y": 244.0
+          },
+          {
+            "id": "pk2",
+            "x": 702.0,
+            "y": 108.0
+          },
+          {
+            "id": "fq",
+            "x": 1096.0,
+            "y": 236.0
+          },
+          {
+            "id": "qref",
+            "x": 1186.0,
+            "y": 268.0
+          },
+          {
+            "id": "qf",
+            "x": 1092.0,
+            "y": 412.0
+          },
+          {
+            "id": "e",
+            "x": 1294.0,
+            "y": 420.0
+          },
+          {
+            "id": "u2",
+            "x": 112.0,
+            "y": 302.0
+          },
+          {
+            "id": "g_ixq",
+            "x": 260.0,
+            "y": 302.0
+          },
+          {
+            "id": "a",
+            "x": 430.0,
+            "y": 520.0
+          },
+          {
+            "id": "a2",
+            "x": 524.0,
+            "y": 524.0
+          },
+          {
+            "id": "p2",
+            "x": 112.0,
+            "y": 574.0
+          },
+          {
+            "id": "s2",
+            "x": 628.0,
+            "y": 544.0
+          },
+          {
+            "id": "r",
+            "x": 702.0,
+            "y": 536.0
+          },
+          {
+            "id": "kadj",
+            "x": 794.0,
+            "y": 536.0
+          },
+          {
+            "id": "kadj_f",
+            "x": 884.0,
+            "y": 548.0
+          },
+          {
+            "id": "mult",
+            "x": 984.0,
+            "y": 634.0
+          },
+          {
+            "id": "x",
+            "x": 1356.0,
+            "y": 634.0
+          },
+          {
+            "id": "pi",
+            "x": 1444.0,
+            "y": 636.0
+          },
+          {
+            "id": "ll1",
+            "x": 1564.0,
+            "y": 640.0
+          },
+          {
+            "id": "v2",
+            "x": 1658.0,
+            "y": 642.0
+          },
+          {
+            "id": "ll2",
+            "x": 1746.0,
+            "y": 644.0
+          },
+          {
+            "id": "v1",
+            "x": 1840.0,
+            "y": 644.0
+          },
+          {
+            "id": "g_s",
+            "x": 1928.0,
+            "y": 644.0
+          },
+          {
+            "id": "o_s",
+            "x": 2052.0,
+            "y": 652.0
+          },
+          {
+            "id": "o_g",
+            "x": 1960.0,
+            "y": 724.0
+          }
+        ],
+        "canvas": {
+          "w": 2172.0,
+          "h": 794.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

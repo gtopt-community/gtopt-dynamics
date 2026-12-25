@@ -40,8 +40,8 @@ that the compiled tables produce (`GraphDecl<P>` in
 Closed vocabularies (error with the model name and the reason): kernels
 in `kernel_from_name` (`runtime_graph.hpp`), limits
 `windup | nonwindup | output`, source/sink endpoints according to
-`target`.  Hard limits of the loader: 64 blocks (`k_graph_max_blocks`),
-16 signals per side (`k_model_max_signals`).  The structural rules of
+`target`.  Hard limits of the loader: 96 blocks (`k_graph_max_blocks`),
+32 signals per side (`k_model_max_signals`).  The structural rules of
 the graph are `visit_runtime_graph_problems` (the runtime mirror of
 `static_assert(graph_ok(...))`).
 
@@ -377,12 +377,60 @@ The complete file (with the layout of each submodel and the instance
 boxes) is in the repo, with its collapsed (`unit_andina.svg`) and
 expanded (`unit_andina_expanded.svg`, `--expand-all`) reference SVGs.
 
+## Loading and validation
+
+A models.json is untrusted input, like a dyn.json: `ModelLoader`
+(`include/gtopt_stability/models/model_loader.hpp`) checks all of it
+before anything reaches the engine, and every error names the file, the
+model and the reason.  The steps, in order:
+
+1. **File layer**: read through gtopt's file layer (the path sandbox;
+   `.json.gz` / `.json.zst` are decompressed in memory).  `format` must
+   be `gtopt-stab-models/1`; any other value is rejected.
+2. **Schema check**: closed vocabularies (block kernels, limit kinds,
+   `target` = `machine` | `converter`), the limits in the table below,
+   and `meta` sizes (description, references, an ISO `updated` date).
+3. **Names**: a model name that the loader already holds, **from any
+   file**, is a load error.  Nothing shadows anything; the error names
+   both definitions.  The bundled library (`library/models`, or
+   `GTOPT_STAB_LIBRARY`) applies the same rule across its package
+   files.
+4. **Derivation and composition**: `base` and `instances` resolve
+   against models from the same file or from files loaded earlier.
+   Cycles, unknown bases, depth past 32, override blocks that do not
+   exist, and empty or dotted instance ids are errors.
+5. **Graph validation**: `visit_runtime_graph_problems`, the runtime
+   twin of the compile-time `graph_ok`.  It catches dangling edges
+   (an edge from or to a block or port that does not exist), ports and
+   outputs not wired exactly once, unused blocks and inputs, algebraic
+   loops (a cycle with no state), duplicate block, state or signal ids,
+   unknown kernel parameters, and unknown source or sink endpoints for
+   the `target`.
+6. **Compile and cache**: the compiled graph is cached by (format,
+   resolved-content fingerprint).  A derived model and its explicit
+   twin share one entry, and so do a composed model and its
+   hand-flattened twin.
+
+### Where models.json files come from
+
+| Caller | Files | Order |
+|---|---|---|
+| bundled library | every `*.json` under `library/models` (or `$GTOPT_STAB_LIBRARY`), recursively | path order |
+| oracle request (`gtopt-stab-oracle/1`) | `models_file`, relative to the request | one file |
+
+Several files merge with a hard collision: two files that define the
+same model name fail the load.  Per-file `schema_version` and the
+gtopt-side `stability.models_files` array with a per-check
+`models_file`  are **not implemented yet**.  Until
+they are, a calibrated variant of a library model needs a new name,
+for example a derived model with `base` and `param_overrides`.
+
 ## Limits
 
 | Limit | Value |
 |---|---|
-| blocks per model | 64 (`k_graph_max_blocks`), counted after flattening |
-| signals per side | 16 (`k_model_max_signals`) |
+| blocks per model | 96 (`k_graph_max_blocks`), counted after flattening |
+| signals per side | 32 (`k_model_max_signals`) |
 | derivation chain depth | 32 (`k_max_model_derivation_depth`) |
 | instance nesting depth | 32 (`k_max_model_instantiation_depth`) |
 | coordinate / waypoint | finite, `|v| <= 1e6` (`k_layout_coord_max`) |

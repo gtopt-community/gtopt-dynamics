@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <charconv>
 #include <cmath>
 #include <expected>
@@ -24,6 +25,7 @@
 #include <ranges>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -65,20 +67,49 @@ BdVmag bd_vmag(std::span<const double> z, const BusVars& bv)
   return {.m = m, .dr = vr / m, .di = vi / m};
 }
 
+/// The limits of `cb` for a message: "[VMIN, VMAX] = [0, 1]" when a
+/// limit is a field (named as the standards and PSS/E do, upper case),
+/// else "[lo, hi]".
+std::string bd_limits_text(const CompiledBlock& cb)
+{
+  const auto named = [](std::string_view t)
+  { return !t.empty() && !t.starts_with('='); };
+  if (!named(cb.vmin_text) && !named(cb.vmax_text)) {
+    return std::format("[{}, {}]", cb.vmin, cb.vmax);
+  }
+  const auto name = [&](std::string_view t, double v)
+  {
+    if (!named(t)) {
+      return std::format("{}", v);
+    }
+    std::string u {t};
+    std::ranges::transform(u,
+                           u.begin(),
+                           [](unsigned char c)
+                           { return static_cast<char>(std::toupper(c)); });
+    return u;
+  };
+  return std::format("[{}, {}] = [{}, {}]",
+                     name(cb.vmin_text, cb.vmin),
+                     name(cb.vmax_text, cb.vmax),
+                     cb.vmin,
+                     cb.vmax);
+}
+
 /// NaN (a parameter not given) reads as `dflt`.
 /// A non-windup state's initial value within its limits: a value
 /// beyond a limit by round-off only (the load flow's last digits, e.g. a
 /// valve at 0 computed as -1e-16) sits on the limit; further out it is
 /// an error (the point is not a steady state of the device).
-template<class Block>
-std::expected<double, std::string> bd_init_in_limits(const Block& cb, double v)
+std::expected<double, std::string> bd_init_in_limits(const CompiledBlock& cb,
+                                                     double v)
 {
   constexpr double rel = 1e-9;
   const double tol =
       rel * std::max({1.0, std::abs(cb.vmin), std::abs(cb.vmax)});
   if (v > cb.vmax + tol || v < cb.vmin - tol) {
     return std::unexpected(std::format(
-        "initial {} {} outside [{}, {}]", cb.state, v, cb.vmin, cb.vmax));
+        "initial {} {} outside {}", cb.state, v, bd_limits_text(cb)));
   }
   return cb.vmin <= cb.vmax ? std::clamp(v, cb.vmin, cb.vmax) : v;
 }
@@ -393,7 +424,9 @@ BlockDiagramDae::BlockDiagramDae(const DaeContext& ctx,
       // bound later: the bus voltage in declare, a slot in connect_input;
       // a const with a value (.param) is that value
       in.kind = InputKind::zero;
-      if (ep == "const" && !std::isnan(m_g_.input_param[i])) {
+      if ((ep == "const" || ep.starts_with("slot."))
+          && !std::isnan(m_g_.input_param[i]))
+      {
         in.value = m_g_.input_param[i];
       }
     } else if (ep == "system.sbase") {
@@ -524,7 +557,14 @@ bool BlockDiagramDae::limited(int b) const noexcept
 double BlockDiagramDae::lead_ratio(int b) const noexcept
 {
   const auto& p = m_g_.blocks[static_cast<std::size_t>(b)].par;
-  return std::isnan(p[k_par_ratio]) ? p[0] / p[1] : p[k_par_ratio];
+  if (!std::isnan(p[k_par_ratio])) {
+    return p[k_par_ratio];
+  }
+  // T2 = 0 (an algebraic state, x = in): the lead-lag is absent (T1 = T2
+  // = 0, PSS/E's "no lead-lag", e.g. ESST1A TC1 = TB1 = 0), a unit gain;
+  // T1/T2 would be 0/0 = NaN.  T2 = 0 < T1 is improper and rejected by
+  // the validators.
+  return p[1] == 0.0 ? 1.0 : p[0] / p[1];
 }
 
 std::pair<double, double> BlockDiagramDae::saturation(int b,
@@ -586,6 +626,16 @@ void BlockDiagramDae::declare(DaeProblem& problem)
       m_var_[b] = problem.add_var(std::move(var), VarKind::algebraic);
     }
   }
+  // characteristic scales of the states (VarScaling::nominal)
+  const auto sc = graph_scales(m_g_);
+  for (std::size_t b = 0; b < m_g_.blocks.size(); ++b) {
+    if (m_var_[b]) {
+      problem.set_var_scale(m_var_[b].value(), sc.x1[b]);
+    }
+    if (m_var2_[b]) {
+      problem.set_var_scale(m_var2_[b].value(), sc.x2[b]);
+    }
+  }
   m_overshoot_blocks_.clear();
   m_bound_ops_.clear();
   for (std::size_t b = 0; b < m_g_.blocks.size(); ++b) {
@@ -604,7 +654,8 @@ void BlockDiagramDae::declare(DaeProblem& problem)
     if (own_limits && cb.kernel == Kernel::limiter) {
       m_bound_ops_.push_back({.var = m_var_[b].value(),
                               .lo = m_clamp_[b].vmin,
-                              .hi = m_clamp_[b].vmax});
+                              .hi = m_clamp_[b].vmax,
+                              .clamp = static_cast<int>(b)});
     } else if (own_limits) {  // non-windup
       m_bound_ops_.push_back(
           {.var = m_var_[b].value(), .lo = cb.vmin, .hi = cb.vmax});
@@ -669,7 +720,9 @@ MaybeVar BlockDiagramDae::output_var(std::string_view id) const
                                         : MaybeVar {};
 }
 
-bool BlockDiagramDae::connect_input(std::string_view id, VarIdx var)
+bool BlockDiagramDae::connect_input(std::string_view id,
+                                    VarIdx var,
+                                    const BlockDiagramDae* producer)
 {
   const int i = graph_detail::signal_index(m_g_.inputs, id);
   if (i < 0
@@ -683,7 +736,9 @@ bool BlockDiagramDae::connect_input(std::string_view id, VarIdx var)
       .kind = InputKind::var,
       .var = var,
       .solve_at_init = fallback,
+      .producer = producer,
   };
+  forget_kept_rows();
   return true;
 }
 
@@ -702,6 +757,7 @@ void BlockDiagramDae::set_input_gain(std::string_view id, double gain)
   const int i = graph_detail::signal_index(m_g_.inputs, id);
   if (i >= 0) {
     m_in_[static_cast<std::size_t>(i)].gain = gain;
+    forget_kept_rows();
   }
 }
 
@@ -808,6 +864,21 @@ double BlockDiagramDae::init_value(std::string_view id) const
   const int i = graph_detail::signal_index(m_g_.inputs, id);
   return i < 0 ? std::numeric_limits<double>::quiet_NaN()
                : m_in_[static_cast<std::size_t>(i)].value;
+}
+
+double BlockDiagramDae::block_input(std::span<const double> z,
+                                    std::string_view block,
+                                    int port) const
+{
+  for (std::size_t b = 0; b < m_g_.blocks.size(); ++b) {
+    const auto& cb = m_g_.blocks[b];
+    if (cb.id == block) {
+      return port >= 0 && port < cb.nin
+          ? in_value(z, static_cast<int>(b), port)
+          : std::numeric_limits<double>::quiet_NaN();
+    }
+  }
+  return std::numeric_limits<double>::quiet_NaN();
 }
 
 std::optional<double> BlockDiagramDae::reference(std::string_view ref) const
@@ -919,10 +990,12 @@ double BlockDiagramDae::input_value(std::span<const double> z, int i) const
       return bd_vmag(z, m_ctx_.bus_vars(in.bus)).m;
     case InputKind::var:
       // a slot signal (another device's output) is 0 at the steady state
-      // being initialised: that device is initialised later
+      // being initialised: that device is initialised later -- unless it
+      // is initialised already (an excitation limiter, built first)
       if (m_initializing_
           && m_g_.inputs[static_cast<std::size_t>(i)].endpoint.starts_with(
-              "slot."))
+              "slot.")
+          && (in.producer == nullptr || !in.producer->initialized()))
       {
         return 0.0;
       }
@@ -1164,7 +1237,7 @@ void BlockDiagramDae::vl_jacobian(std::span<const double> z,
     reverse_source(z, cb.in[1], up_live ? -1.0 : 0.0, row, adj_out, touched);
     propagate(z, adj_out, touched, row);
     for (std::size_t i = 0; i < row.n; ++i) {
-      jac.add(eq_of(x), row.col[i], row.val[i]);
+      jac.add_unsymmetric(eq_of(x), row.col[i], row.val[i]);
     }
   }
   // the s row: (KE + SE(s)) s − in (free) or κ TE (s − bound) (clamped)
@@ -1183,7 +1256,7 @@ void BlockDiagramDae::vl_jacobian(std::span<const double> z,
     reverse_source(z, cb.in[1], up_live ? -kap : 0.0, row, adj_out, touched);
     propagate(z, adj_out, touched, row);
     for (std::size_t i = 0; i < row.n; ++i) {
-      jac.add(eq_of(sv), row.col[i], row.val[i]);
+      jac.add_unsymmetric(eq_of(sv), row.col[i], row.val[i]);
     }
   }
 }
@@ -1218,6 +1291,7 @@ private:
 
 void BlockDiagramDae::build_program()
 {
+  forget_kept_rows();
   m_prog_.clear();
   m_prog_in_.clear();
   const std::size_t ni = m_g_.inputs.size();
@@ -1917,47 +1991,267 @@ void BlockDiagramDae::tangent_of_block(std::span<const double> z,
   }
 }
 
+void BlockDiagramDae::jacobian_row(std::span<const double> z,
+                                   int b,
+                                   int r,
+                                   Lin& row) const
+{
+  const auto bi = static_cast<std::size_t>(b);
+  const auto& cb = m_g_.blocks[bi];
+  if (generic(cb.kernel)) {
+    gen_jacobian_row(z, b, r, row);
+    return;
+  }
+  if (bd_dynamic(cb.kernel)) {
+    reverse_row(z, b, row);
+    if (limited(b)) {  // x' = 0: the row is empty (same pattern)
+      std::fill_n(row.val.begin(), row.n, 0.0);
+    }
+    return;
+  }
+  Lin tan {};
+  if (cb.kernel == Kernel::sum) {
+    tangent_of_block(z, b, tan);
+  } else {
+    tangent_of_source(z, cb.in[0], tan);
+  }
+  const bool on = cb.kernel != Kernel::limiter
+      || m_clamp_[bi].passes(source_value(z, cb.in[0]));
+  row.add(var_of(bi), 1.0);
+  for (std::size_t i = 0; i < tan.n; ++i) {
+    row.add(tan.col[i], on ? -tan.val[i] : 0.0);
+  }
+}
+
+namespace
+{
+
+/// A clip: linear, with a slope that also depends on where its input is
+/// (`clip_slopes`).
+bool bd_clip(Kernel k) noexcept
+{
+  switch (k) {
+    case Kernel::limiter:
+    case Kernel::var_clamp:
+    case Kernel::pi:
+    case Kernel::pi_vl:
+    case Kernel::rate_limiter:
+    case Kernel::rate_integrator:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/// The partials of a feedthrough block depend on its parameters, its mode
+/// and, for a clip, its slope only (gen_out, propagate, tangent_of_block).
+bool bd_linear_output(Kernel k) noexcept
+{
+  switch (k) {
+    case Kernel::sum:
+    case Kernel::gain:
+    case Kernel::gain_inv:
+    case Kernel::lead_lag:
+    case Kernel::lead_lag_inc:
+    case Kernel::washout:
+    case Kernel::washout_ff:
+    case Kernel::max_gate:
+    case Kernel::min_gate:
+    case Kernel::select_switch:
+    case Kernel::deadband:
+    case Kernel::table:
+    case Kernel::lead_lag2:
+    case Kernel::var_clamp:
+    case Kernel::pi:
+    case Kernel::pi_vl:
+      return true;
+    default:  // products, quotients, powers, saturation
+      return false;
+  }
+}
+
+/// The same for the rows of a block with an unknown (reverse_row,
+/// gen_row).
+bool bd_linear_row(Kernel k) noexcept
+{
+  switch (k) {
+    case Kernel::sum:
+    case Kernel::lag:
+    case Kernel::integrator:
+    case Kernel::lead_lag:
+    case Kernel::lead_lag_inc:
+    case Kernel::washout:
+    case Kernel::washout_ff:
+    case Kernel::pi:
+    case Kernel::freeze_integrator:
+    case Kernel::timer:
+    case Kernel::lag_freeze:
+    case Kernel::lead_lag2:
+    case Kernel::limiter:
+    case Kernel::pi_vl:
+    case Kernel::rate_limiter:
+    case Kernel::rate_integrator:
+      return true;
+    default:
+      return false;
+  }
+}
+
+}  // namespace
+
+BlockDiagramDae::ClipSlopes BlockDiagramDae::clip_slopes(
+    std::span<const double> z, int b) const
+{
+  const auto bi = static_cast<std::size_t>(b);
+  const auto& cb = m_g_.blocks[bi];
+  ClipSlopes s {};
+  if (cb.kernel == Kernel::limiter) {
+    s[0] = m_clamp_[bi].passes(source_value(z, cb.in[0])) ? 1.0 : 0.0;
+    return s;
+  }
+  const auto store = [&](std::size_t at, const Partials& d)
+  {
+    s[at] = d.in[0];
+    s[at + 1] = d.in[1];
+    s[at + 2] = d.in[2];
+    s[at + 3] = d.x1;
+  };
+  if (bd_linear_output(cb.kernel)) {
+    Partials d {};
+    (void)gen_out(z, b, &d);
+    store(0, d);
+  }
+  if (m_var_[bi] && bd_linear_row(cb.kernel)) {
+    Partials d {};
+    (void)gen_row(z, b, 0, &d);
+    store(4, d);
+  }
+  return s;
+}
+
+void BlockDiagramDae::linear_rows(std::vector<std::uint8_t>& linear,
+                                  std::vector<int>& clips) const
+{
+  const std::size_t nb = m_g_.blocks.size();
+  std::array<std::uint8_t, k_graph_max_blocks> out {};  // a linear output
+  const auto source_linear = [&](const GraphSource& s)
+  {
+    const auto i = static_cast<std::size_t>(s.index);
+    if (s.kind == GraphSource::Kind::block) {
+      return out[i] != 0;
+    }
+    const auto kind = m_in_[i].kind;
+    return kind == InputKind::var || kind == InputKind::init
+        || kind == InputKind::zero;
+  };
+  const auto inputs_linear = [&](const CompiledBlock& cb)
+  {
+    return std::ranges::all_of(
+        std::span {cb.in}.first(static_cast<std::size_t>(cb.nin)),
+        source_linear);
+  };
+  for (std::size_t b = 0; b < nb; ++b) {
+    out[b] = output_is_unknown(static_cast<int>(b)) ? 1 : 0;
+  }
+  for (const int b : m_g_.topo) {
+    const auto bi = static_cast<std::size_t>(b);
+    const auto& cb = m_g_.blocks[bi];
+    if (out[bi] == 0 && bd_linear_output(cb.kernel) && inputs_linear(cb)) {
+      out[bi] = 1;
+    }
+  }
+  linear.assign(nb, 0);
+  clips.clear();
+  for (std::size_t b = 0; b < nb; ++b) {
+    const auto& cb = m_g_.blocks[b];
+    const bool in = inputs_linear(cb);
+    linear[b] = m_var_[b] && bd_linear_row(cb.kernel) && in ? 1 : 0;
+    if (bd_clip(cb.kernel) && in) {
+      clips.push_back(static_cast<int>(b));
+    }
+  }
+}
+
+void BlockDiagramDae::refresh_kept_rows(std::span<const double> z) const
+{
+  auto& kept = m_kept_;
+  const std::size_t nb = m_g_.blocks.size();
+  bool same = kept.valid;
+  kept.valid = false;  // stays so if an evaluation throws
+  if (!same) {
+    linear_rows(kept.linear, kept.clips);
+    kept.modes.assign(nb, {});
+    kept.slopes.assign(kept.clips.size(), {});
+  }
+  for (std::size_t b = 0; b < nb; ++b) {
+    const std::array now {m_mode_[b][0], m_mode_[b][1], m_nonwindup_[b].mode};
+    same = same && kept.modes[b] == now;
+    kept.modes[b] = now;
+  }
+  for (std::size_t k = 0; k < kept.clips.size(); ++k) {
+    const auto now = clip_slopes(z, kept.clips[k]);
+    same = same && kept.slopes[k] == now;
+    kept.slopes[k] = now;
+  }
+  if (same) {
+    kept.valid = true;
+    return;
+  }
+  kept.first.assign(1, 0);
+  kept.col.clear();
+  kept.val.clear();
+  for (std::size_t b = 0; b < nb; ++b) {
+    if (kept.linear[b] == 0) {
+      continue;
+    }
+    for (int r = 0; r < (m_var2_[b] ? 2 : 1); ++r) {
+      Lin row {};
+      jacobian_row(z, static_cast<int>(b), r, row);
+      const auto cols = std::span {row.col}.first(row.n);
+      const auto vals = std::span {row.val}.first(row.n);
+      kept.col.insert(kept.col.end(), cols.begin(), cols.end());
+      kept.val.insert(kept.val.end(), vals.begin(), vals.end());
+      kept.first.push_back(static_cast<std::uint32_t>(kept.col.size()));
+    }
+  }
+  kept.valid = true;
+}
+
 void BlockDiagramDae::jacobian(double /*t*/,
                                std::span<const double> z,
                                JacobianSink& jac) const
 {
+  // every signal once, as residual(): the chains below read them
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init): as residual()
+  std::array<double, k_stack_values> stack;
+  const ValueScope scope(
+      *this, z, value_array(stack), std::span {m_prog_}.first(m_prog_values_));
+  refresh_kept_rows(z);
+  std::size_t next = 0;  // kept row
   for (std::size_t bi = 0; bi < m_g_.blocks.size(); ++bi) {
     const int b = static_cast<int>(bi);
-    const MaybeVar mx = m_var_[bi];
-    if (!mx) {
+    if (!m_var_[bi]) {
       continue;
     }
-    const auto& cb = m_g_.blocks[bi];
-    if (generic(cb.kernel)) {
-      gen_jacobian(z, b, jac);
-      continue;
-    }
-    if (cb.kernel == Kernel::exciter_field_vl) {
+    if (m_g_.blocks[bi].kernel == Kernel::exciter_field_vl) {
       vl_jacobian(z, b, jac);
       continue;
     }
-    Lin row {};
-    if (bd_dynamic(cb.kernel)) {
-      reverse_row(z, b, row);
-      if (limited(b)) {  // x' = 0: the row is empty (same pattern)
-        std::fill_n(row.val.begin(), row.n, 0.0);
+    for (int r = 0; r < (m_var2_[bi] ? 2 : 1); ++r) {
+      const EqIdx eq = row_of(b, r);
+      if (m_kept_.linear[bi] != 0) {
+        const std::size_t last = m_kept_.first[next + 1];
+        for (std::size_t i = m_kept_.first[next]; i < last; ++i) {
+          jac.add_unsymmetric(eq, m_kept_.col[i], m_kept_.val[i]);
+        }
+        ++next;
+        continue;
       }
-    } else {
-      Lin tan {};
-      if (cb.kernel == Kernel::sum) {
-        tangent_of_block(z, b, tan);
-      } else {
-        tangent_of_source(z, cb.in[0], tan);
+      Lin row {};
+      jacobian_row(z, b, r, row);
+      for (std::size_t i = 0; i < row.n; ++i) {
+        jac.add_unsymmetric(eq, row.col[i], row.val[i]);
       }
-      const bool on = cb.kernel != Kernel::limiter
-          || m_clamp_[bi].passes(source_value(z, cb.in[0]));
-      row.add(mx.value(), 1.0);
-      for (std::size_t i = 0; i < tan.n; ++i) {
-        row.add(tan.col[i], on ? -tan.val[i] : 0.0);
-      }
-    }
-    for (std::size_t i = 0; i < row.n; ++i) {
-      jac.add(eq_of(mx.value()), row.col[i], row.val[i]);
     }
   }
 }
@@ -1979,6 +2273,7 @@ int BlockDiagramDae::block_roots(int b) const noexcept
     case Kernel::min_gate:
     case Kernel::select_switch:
     case Kernel::freeze_integrator:
+    case Kernel::timer:
       return 1;
     case Kernel::sqrt:
       return cb.par[0] > 0.0 ? 2 : 0;
@@ -2023,7 +2318,9 @@ void BlockDiagramDae::roots(double /*t*/,
                             rop.k,
                             bd_operand(z, v, rop.in),
                             bd_z(z, rop.var),
-                            g.subspan(rop.first, 4));
+                            g.subspan(rop.first, 4),
+                            roundoff_factor(),
+                            release_floor());
       continue;
     }
     const auto& cb = m_g_.blocks[bi];
@@ -2042,7 +2339,11 @@ void BlockDiagramDae::roots(double /*t*/,
         gi[1] = mode < 0 ? vl_release(z, b, mode) : 1.0;
       }
     } else if (cb.limit == LimitKind::nonwindup) {
-      m_nonwindup_[bi].roots(bd_z(z, var_of(bi)), lag_drive(z, b), gi);
+      m_nonwindup_[bi].roots(bd_z(z, var_of(bi)),
+                             lag_drive(z, b),
+                             gi,
+                             roundoff_factor(),
+                             release_floor());
     } else {
       m_clamp_[bi].roots(source_value(z, cb.in[0]), gi);
     }
@@ -2059,9 +2360,11 @@ bool BlockDiagramDae::on_root(int k, double t, std::span<double> z)
     const auto& cb = m_g_.blocks[bi];
     const int local = k - first;
     // which block flips, for chatter hunts (--log-level trace)
+    // (the limit modes: a non-windup state's and an output clamp's, which
+    // the block modes do not hold)
     spdlog::trace(
         "{} '{}': root {} = block '{}' root {} at t = {:.9f} s, "
-        "modes before {} {}",
+        "modes before {} {}, limit modes {} {}",
         m_g_.model,
         m_name_,
         k,
@@ -2069,7 +2372,9 @@ bool BlockDiagramDae::on_root(int k, double t, std::span<double> z)
         local,
         t,
         m_mode_[bi][0],
-        m_mode_[bi][1]);
+        m_mode_[bi][1],
+        m_nonwindup_[bi].mode,
+        m_clamp_[bi].mode);
     if (generic(cb.kernel)) {
       return gen_on_root(b, local, z);
     }
@@ -2091,11 +2396,68 @@ bool BlockDiagramDae::on_root(int k, double t, std::span<double> z)
       return false;
     }
     if (cb.limit == LimitKind::nonwindup) {
-      return m_nonwindup_[bi].on_root(local, bd_zr(z, var_of(bi)));
+      const double f = lag_drive(z, b);  // the drive of update_modes
+      return m_nonwindup_[bi].on_root(local,
+                                      bd_zr(z, var_of(bi)),
+                                      f,
+                                      mode_hold_tol(),
+                                      roundoff_factor(),
+                                      release_floor());
     }
     return m_clamp_[bi].on_root(local);
   }
   return false;
+}
+
+int BlockDiagramDae::root_hold_sign(int k) const
+{
+  for (const auto& [b, first] : m_root_blocks_) {
+    if (k < first || k >= first + block_roots(b)) {
+      continue;
+    }
+    const auto& cb = m_g_.blocks[static_cast<std::size_t>(b)];
+    if (generic(cb.kernel)) {
+      return gen_hold_sign(b, k - first);
+    }
+    // output clamps (OutputClamp::roots): positive while the mode holds,
+    // in every mode (free beyond a bound, the output still clips)
+    if (cb.kernel == Kernel::limiter) {
+      return 1;
+    }
+    // a limited state (non-windup, the exciter field limit): at its bound
+    // the release condition is positive while the mode holds; free, the
+    // roots guard the state itself, which nothing clips, so they keep the
+    // rule before (a mask there would let it overshoot by the band)
+    if (cb.kernel == Kernel::exciter_field_vl
+        || cb.limit == LimitKind::nonwindup)
+    {
+      return m_nonwindup_[static_cast<std::size_t>(b)].mode != 0 ? 1 : 0;
+    }
+    return 0;
+  }
+  return 0;
+}
+
+std::optional<int> BlockDiagramDae::block_mode(std::string_view id) const
+{
+  for (std::size_t bi = 0; bi < m_g_.blocks.size(); ++bi) {
+    if (m_g_.blocks[bi].id == id) {
+      return m_mode_[bi][0];
+    }
+  }
+  return std::nullopt;
+}
+
+RootPolicy BlockDiagramDae::root_policy(int k) const
+{
+  for (const auto& [b, first] : m_root_blocks_) {
+    if (k < first || k >= first + block_roots(b)) {
+      continue;
+    }
+    const auto& cb = m_g_.blocks[static_cast<std::size_t>(b)];
+    return kernel_root_policy(cb.kernel, cb.limit, k - first);
+  }
+  return {};
 }
 
 bool BlockDiagramDae::update_modes(double /*t*/, std::span<const double> z)
@@ -2130,15 +2492,21 @@ bool BlockDiagramDae::update_modes(double /*t*/, std::span<const double> z)
         } else if (x <= cb.vmin && f < 0.0) {
           nw.mode = -1;
         }
-      } else if (vl_release(z, b, nw.mode) < 0.0) {
+      } else if (vl_release(z, b, nw.mode) < -mode_hold_tol()) {
+        // the release stands decided within the mode-hold band
         nw.mode = 0;
       }
       changed = nw.mode != old || changed;
     } else if (cb.limit == LimitKind::nonwindup) {
-      changed = m_nonwindup_[bi].update(bd_z(z, var_of(bi)), lag_drive(z, b))
+      changed = m_nonwindup_[bi].update(bd_z(z, var_of(bi)),
+                                        lag_drive(z, b),
+                                        mode_hold_tol(),
+                                        roundoff_factor())
           || changed;
     } else {
-      changed = m_clamp_[bi].update(source_value(z, cb.in[0])) || changed;
+      // the root scale of block graphs is 1: the band is absolute
+      changed = m_clamp_[bi].update(source_value(z, cb.in[0]), mode_hold_tol())
+          || changed;
     }
   }
   return changed;
@@ -2162,7 +2530,11 @@ double BlockDiagramDae::limit_overshoot(std::span<const double> z) const
   // ignored by std::max in any order)
   double worst = 0.0;
   for (const auto& bo : m_bound_ops_) {
-    worst = std::max(worst, limit_overshoot_of(bd_z(z, bo.var), bo.lo, bo.hi));
+    // a limiter free and held beyond a limit: within its band
+    const double h =
+        bo.clamp >= 0 ? m_clamp_[static_cast<std::size_t>(bo.clamp)].held : 0.0;
+    worst = std::max(worst,
+                     limit_overshoot_of(bd_z(z, bo.var), bo.lo - h, bo.hi + h));
   }
   for (const int b : m_overshoot_blocks_) {
     const auto bi = static_cast<std::size_t>(b);
@@ -2193,19 +2565,25 @@ double BlockDiagramDae::limit_overshoot(std::span<const double> z) const
           limit_overshoot_of(bd_z(z, x.value()), cb.vmin, vl_bound(z, b, 1)));
     } else if (cb.kernel == Kernel::pi) {
       // the PI's limits are on its output kp·in + x (clipped), not on the
-      // integrator x, which may sit beyond them while the output is free
+      // integrator x, which may sit beyond them while the output is free;
+      // free and held beyond a limit: within its band
+      const double h = m_clamp_[bi].held;
       worst = std::max(
-          worst, limit_overshoot_of(gen_out(z, b, nullptr), cb.vmin, cb.vmax));
+          worst,
+          limit_overshoot_of(gen_out(z, b, nullptr), cb.vmin - h, cb.vmax + h));
     } else if (cb.kernel == Kernel::pi_vl) {
       // as pi, against its limit inputs
+      const double h = m_clamp_[bi].held;
       worst = std::max(worst,
                        limit_overshoot_of(gen_out(z, b, nullptr),
-                                          source_value(z, cb.in[1]),
-                                          source_value(z, cb.in[2])));
+                                          source_value(z, cb.in[1]) - h,
+                                          source_value(z, cb.in[2]) + h));
     } else if (cb.kernel == Kernel::limiter) {
       const auto& c = m_clamp_[bi];
-      worst = std::max(worst,
-                       limit_overshoot_of(bd_z(z, x.value()), c.vmin, c.vmax));
+      worst =
+          std::max(worst,
+                   limit_overshoot_of(
+                       bd_z(z, x.value()), c.vmin - c.held, c.vmax + c.held));
     } else if (cb.limit == LimitKind::nonwindup) {
       worst = std::max(
           worst, limit_overshoot_of(bd_z(z, x.value()), cb.vmin, cb.vmax));
@@ -2832,12 +3210,11 @@ std::expected<void, std::string> BlockDiagramDae::init_newton(
     }
     if (v < cb.vmin - k_lim_tol || v > cb.vmax + k_lim_tol) {
       return fail(
-          std::format("block '{}' at {} outside its limits [{}, {}] "
+          std::format("block '{}' at {} outside its limits {} "
                       "at the steady state",
                       cb.id,
                       v,
-                      cb.vmin,
-                      cb.vmax));
+                      bd_limits_text(cb)));
     }
   }
   // the Newton ran with every mode at its initial value: it must hold
@@ -2953,6 +3330,7 @@ std::expected<void, std::string> BlockDiagramDae::run_init_finish(
 std::expected<void, std::string> BlockDiagramDae::initialize(
     std::span<double> z)
 {
+  forget_kept_rows();
   m_initializing_ = true;
   // driven init_fallback slots: solved here as init inputs, then read
   // the producer (initialised later, to these values)
@@ -2971,8 +3349,15 @@ std::expected<void, std::string> BlockDiagramDae::initialize(
       }
     }
     if (r && m_g_.init_finish) {
-      return run_init_finish(z);
+      r = run_init_finish(z);
     }
+    // the modes of the steady state (a non-windup integrator held at its
+    // bound, e.g. an OEL2C reference at IINST) are set by
+    // Simulation::initial_point once every device is initialised: here,
+    // inputs of devices initialised later (a bus frequency, a slot)
+    // still read 0
+    m_initialized_ = r.has_value();
+    forget_kept_rows();  // rows taken while it was being initialised
     return r;
   };
   if (auto targets = consumer_targets(); !targets) {
@@ -3000,7 +3385,33 @@ std::expected<void, std::string> BlockDiagramDae::initialize(
       continue;
     }
     const double v = m_src_.sink_initial(m_sink_[o]);
-    if (const auto r = init_backward(z, m_g_.output_block[o], v); !r) {
+    const int ob = m_g_.output_block[o];
+    const bool driven =
+        reaches_init({.kind = GraphSource::Kind::block, .index = ob});
+    // saved into a kept buffer: a reset / rebound point initialises
+    // again without allocating
+    m_done_save_.assign(m_done_.begin(), m_done_.end());
+    if (const auto r = init_backward(z, ob, v); !r && !driven) {
+      // an output that no init input drives (a status flag such as the
+      // REEC_D current block): forward from the measurements, and it
+      // must agree with the device's steady state
+      std::ranges::copy(m_done_save_, m_done_.begin());
+      if (auto f = init_forward(z, ob); !f) {
+        return done(std::move(f));
+      }
+      const double got = at(z, var_of(static_cast<std::size_t>(ob)));
+      if (std::abs(got - v) > 1e-9 * std::max(1.0, std::abs(v))) {
+        return done(std::unexpected(std::format(
+            "{} '{}': output {} starts at {} but the {} '{}' rests at {}",
+            m_g_.model,
+            m_name_,
+            m_g_.outputs[o].id,
+            got,
+            m_src_.signal_scope(),
+            m_src_.signal_name(),
+            v)));
+      }
+    } else if (!r) {
       // the steady state does not solve backward (a loop through a
       // product, several paths that are not linear chains): solve the
       // whole graph's steady state by Newton instead

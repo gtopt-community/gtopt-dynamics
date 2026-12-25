@@ -108,7 +108,7 @@ public:
                 std::span<const double> /*z*/,
                 JacobianSink& jac) const override
   {
-    jac.add(eq_of(m_x_), m_x_, 0.0);
+    jac.add_unsymmetric(eq_of(m_x_), m_x_, 0.0);
   }
   [[nodiscard]] std::expected<void, std::string> initialize(
       std::span<double> z) override

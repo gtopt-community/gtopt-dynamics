@@ -17,7 +17,7 @@
 #include <system_error>
 #include <vector>
 
-#include <unistd.h>
+#include <gtopt/platform/process.hpp>
 
 namespace gtopt::stab::fuzz
 {
@@ -57,9 +57,10 @@ inline const std::filesystem::path& scratch_root()
     std::filesystem::path path;
     Root()
     {
-      const char* t = std::getenv("TMPDIR");
-      const auto base = std::filesystem::path {t != nullptr ? t : "/tmp"};
-      path = base / ("gtopt-stab-fuzz-" + std::to_string(::getpid()));
+      // $TMPDIR on POSIX, GetTempPathW on Windows (never a fixed /tmp)
+      path = std::filesystem::temp_directory_path()
+          / ("gtopt-stab-fuzz-"
+             + std::to_string(gtopt::platform::current_pid()));
       std::filesystem::create_directories(path);
     }
     Root(const Root&) = delete;

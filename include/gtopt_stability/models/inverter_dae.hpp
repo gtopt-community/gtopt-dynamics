@@ -111,6 +111,14 @@ public:
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
   bool update_modes(double t, std::span<const double> z) override;
+  /// Held (`RootPolicy::held`): the threshold roots that are one
+  /// function on both sides of their crossing, mode active while > 0
+  /// (zerox, brkpt, the Iq rates, lvpnt0 / lvpnt1, volim, iolim); their
+  /// hold sign is the mode's (+1 active, −1 not) and `update_modes` keeps
+  /// a mode within `mode_hold_tol` of the surface.  Not held: ip_lim and
+  /// ip_rate, redefined at each switch and re-settled from the state.
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
+  [[nodiscard]] int root_hold_sign(int k) const override;
 
   // ---- ports ---------------------------------------------------------
   void connect_ipcmd(VarIdx var) noexcept { m_ipcmd_var_ = var; }
@@ -155,6 +163,10 @@ public:
   {
     k_sink_ipcmd,
     k_sink_iqcmd,
+    /// the REEC_D current block: EPRI 3002027129 defines it for REGC_B /
+    /// REGC_C only, so REGC_A accepts the link and ignores it (REEC_D
+    /// also zeroes Ipcmd / Iqcmd itself)
+    k_sink_block,
   };
   [[nodiscard]] std::string_view signal_scope() const noexcept override
   {
@@ -190,8 +202,14 @@ private:
   [[nodiscard]] Eval eval(std::span<const double> z) const;
   void root_values(const Eval& e, std::span<double> g) const;
   /// Ip channel mode (free / rate / at the LVPL limit) after a change of
-  /// the LVPL region; `from_scratch`: from the state alone (no reset).
-  void settle_ip(std::span<double> z, bool from_scratch);
+  /// the LVPL region; resets Ip onto a limit that stepped below it.
+  void settle_ip(std::span<double> z);
+  /// The same mode from the state alone (`e`: the evaluation at it, which
+  /// does not depend on this mode); reads only, never resets Ip.
+  void settle_ip_mode(const Eval& e);
+  /// The rate mode after the limit mode: a limit that outruns Rrpwr hands
+  /// over to the rate limit.
+  void settle_ip_rate(const Eval& e);
 
 public:
   [[nodiscard]] bool accepts_operating_power(Complex /*s0*/) const override
@@ -218,6 +236,17 @@ private:
   [[nodiscard]] double rrpwr() const noexcept
   {
     return m_p_.rrpwr * m_rate_scale_;
+  }
+  /// The Iq rate limits act on the recovery of reactive power: the upward
+  /// one for Qgen0 > 0, the downward one for Qgen0 < 0, none for Qgen0 = 0
+  /// (REGC_A diagram of the WECC specification, SAND2013-8876 App. A).
+  [[nodiscard]] bool iq_up_limited() const noexcept
+  {
+    return m_s0_.imag() > 0.0;
+  }
+  [[nodiscard]] bool iq_down_limited() const noexcept
+  {
+    return m_s0_.imag() < 0.0;
   }
   [[nodiscard]] double iqrmax() const noexcept
   {

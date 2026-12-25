@@ -14,9 +14,11 @@
 #include <print>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <doctest/doctest.h>
+#include <gtopt_stability/models/machine_dae.hpp>
 #include <gtopt_stability/validate_case.hpp>
 
 #include "error_of.hpp"
@@ -175,8 +177,10 @@ TEST_CASE(
     opts.output_dt = 0.1;
     Trajectory ta;
     Trajectory tb;
-    REQUIRE(cut->run(opts, ta).has_value());
-    REQUIRE(none->run(opts, tb).has_value());
+    const auto ra = cut->run(opts, ta);
+    REQUIRE_MESSAGE(ra.has_value(), gtopt::stab::test::error_of(ra));
+    const auto rb = none->run(opts, tb);
+    REQUIRE_MESSAGE(rb.has_value(), gtopt::stab::test::error_of(rb));
     const int ca = ta.column("SEXS 102.efd");
     const int cb = tb.column("SEXS 102.efd");
     REQUIRE((ca >= 0 && cb >= 0));
@@ -198,6 +202,43 @@ TEST_CASE(
   }
 }
 
+TEST_CASE("IEEEST: the accelerating power is zero after a runback")  // NOLINT
+{
+  // 30 % of G102's mechanical power tripped at 1 s: the machine settles
+  // at Pe = 0.7 Pm0, so the ICS = 4 input (Pm - Pe) goes back to zero.
+  auto c = ieeest_case("filt");
+  c.dyn.ieeest_array[0].ics = 4;
+  c.dyn.event_array = {
+      Event {.uid = 1,
+             .name = "runback",
+             .time = 1.0,
+             .type = "generation_reduce",
+             .generator = 2,
+             .fraction = 0.3},
+  };
+  auto sim = build(c);
+  SimulationOptions opts;
+  opts.t_end = 40.0;
+  opts.output_dt = 0.1;
+  Trajectory traj;
+  const auto rep = sim->run(opts, traj);
+  REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
+  const auto& z = traj.z.back();
+  CHECK(std::abs(get(*sim, z, "IEEEST 102.f1")) < 1e-6);
+  const MachineDae* g102 = nullptr;
+  for (const auto& d : sim->problem().devices()) {
+    const auto* m = dynamic_cast<const MachineDae*>(d.get());
+    if (m != nullptr
+        && std::cmp_equal(m->var_delta().pos(), sim->var_index("G102.delta")))
+    {
+      g102 = m;
+    }
+  }
+  REQUIRE(g102 != nullptr);
+  const auto pm = g102->signal(MachineSignal::pm, z, /*initializing=*/false);
+  CHECK((pm && pm->value == doctest::Approx(g102->pm(z))));
+}
+
 TEST_CASE("IEEEST: common rotation is neutral, flat start")  // NOLINT
 {
   auto c = ieeest_case("filt");
@@ -212,7 +253,8 @@ TEST_CASE("IEEEST: common rotation is neutral, flat start")  // NOLINT
   opts.t_end = 10.0;
   opts.output_dt = 1.0;
   Trajectory traj;
-  REQUIRE(sim->run(opts, traj).has_value());
+  const auto rep = sim->run(opts, traj);
+  REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
   double drift = 0.0;
   for (const auto& zs : traj.z) {
     for (std::size_t i = 0; i < zs.size(); ++i) {

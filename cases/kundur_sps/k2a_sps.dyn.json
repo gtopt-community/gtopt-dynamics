@@ -1,0 +1,241 @@
+{
+  "sixth_array": [
+    {
+      "uid": 1,
+      "name": "G1.gen",
+      "generator": 1,
+      "mbase": 900,
+      "h": 6.5,
+      "d": 0.0,
+      "xd": 1.8,
+      "xq": 1.7,
+      "xdp": 0.3,
+      "xqp": 0.55,
+      "xdpp": 0.25,
+      "td0p": 8.0,
+      "tq0p": 0.4,
+      "td0pp": 0.03,
+      "tq0pp": 0.05,
+      "swing": "torque"
+    },
+    {
+      "uid": 2,
+      "name": "G2.gen",
+      "generator": 2,
+      "mbase": 900,
+      "h": 6.5,
+      "d": 0.0,
+      "xd": 1.8,
+      "xq": 1.7,
+      "xdp": 0.3,
+      "xqp": 0.55,
+      "xdpp": 0.25,
+      "td0p": 8.0,
+      "tq0p": 0.4,
+      "td0pp": 0.03,
+      "tq0pp": 0.05,
+      "swing": "torque"
+    },
+    {
+      "uid": 3,
+      "name": "G3.gen",
+      "generator": 3,
+      "mbase": 900,
+      "h": 6.175,
+      "d": 0.0,
+      "xd": 1.8,
+      "xq": 1.7,
+      "xdp": 0.3,
+      "xqp": 0.55,
+      "xdpp": 0.25,
+      "td0p": 8.0,
+      "tq0p": 0.4,
+      "td0pp": 0.03,
+      "tq0pp": 0.05,
+      "swing": "torque"
+    },
+    {
+      "uid": 4,
+      "name": "G4.gen",
+      "generator": 4,
+      "mbase": 900,
+      "h": 6.175,
+      "d": 0.0,
+      "xd": 1.8,
+      "xq": 1.7,
+      "xdp": 0.3,
+      "xqp": 0.55,
+      "xdpp": 0.25,
+      "td0p": 8.0,
+      "tq0p": 0.4,
+      "td0pp": 0.03,
+      "tq0pp": 0.05,
+      "swing": "torque"
+    }
+  ],
+  "sexs_array": [
+    {
+      "uid": 1,
+      "name": "G1.avr",
+      "generator": 1,
+      "ta_tb": 0.2,
+      "tb": 10.0,
+      "k": 100.0,
+      "te": 0.1,
+      "emin": -3.0,
+      "emax": 3.0
+    },
+    {
+      "uid": 2,
+      "name": "G2.avr",
+      "generator": 2,
+      "ta_tb": 0.2,
+      "tb": 10.0,
+      "k": 100.0,
+      "te": 0.1,
+      "emin": -3.0,
+      "emax": 3.0
+    },
+    {
+      "uid": 3,
+      "name": "G3.avr",
+      "generator": 3,
+      "ta_tb": 0.2,
+      "tb": 10.0,
+      "k": 100.0,
+      "te": 0.1,
+      "emin": -3.0,
+      "emax": 3.0
+    },
+    {
+      "uid": 4,
+      "name": "G4.avr",
+      "generator": 4,
+      "ta_tb": 0.2,
+      "tb": 10.0,
+      "k": 100.0,
+      "te": 0.1,
+      "emin": -3.0,
+      "emax": 3.0
+    }
+  ],
+  "tgov1_array": [
+    {
+      "uid": 1,
+      "name": "G1.gov",
+      "generator": 1,
+      "r": 0.05,
+      "t1": 0.5,
+      "vmax": 1.0,
+      "vmin": 0.0,
+      "t2": 1.0,
+      "t3": 2.0,
+      "dt": 0.02
+    },
+    {
+      "uid": 2,
+      "name": "G2.gov",
+      "generator": 2,
+      "r": 0.05,
+      "t1": 0.5,
+      "vmax": 1.0,
+      "vmin": 0.0,
+      "t2": 1.0,
+      "t3": 2.0,
+      "dt": 0.02
+    },
+    {
+      "uid": 3,
+      "name": "G3.gov",
+      "generator": 3,
+      "r": 0.05,
+      "t1": 0.5,
+      "vmax": 1.0,
+      "vmin": 0.0,
+      "t2": 1.0,
+      "t3": 2.0,
+      "dt": 0.02
+    },
+    {
+      "uid": 4,
+      "name": "G4.gov",
+      "generator": 4,
+      "r": 0.05,
+      "t1": 0.5,
+      "vmax": 1.0,
+      "vmin": 0.0,
+      "t2": 1.0,
+      "t3": 2.0,
+      "dt": 0.02
+    }
+  ],
+  "stab1_array": [
+    {
+      "uid": 1,
+      "name": "G1.pss",
+      "generator": 1,
+      "k_t": 5.0,
+      "t": 10.0,
+      "t1_t3": 10.0,
+      "t3": 0.05,
+      "t2_t4": 10.0,
+      "t4": 0.05,
+      "hlim": 0.03
+    },
+    {
+      "uid": 2,
+      "name": "G2.pss",
+      "generator": 2,
+      "k_t": 5.0,
+      "t": 10.0,
+      "t1_t3": 10.0,
+      "t3": 0.05,
+      "t2_t4": 10.0,
+      "t4": 0.05,
+      "hlim": 0.03
+    },
+    {
+      "uid": 3,
+      "name": "G3.pss",
+      "generator": 3,
+      "k_t": 5.0,
+      "t": 10.0,
+      "t1_t3": 10.0,
+      "t3": 0.05,
+      "t2_t4": 10.0,
+      "t4": 0.05,
+      "hlim": 0.03
+    },
+    {
+      "uid": 4,
+      "name": "G4.pss",
+      "generator": 4,
+      "k_t": 5.0,
+      "t": 10.0,
+      "t1_t3": 10.0,
+      "t3": 0.05,
+      "t2_t4": 10.0,
+      "t4": 0.05,
+      "hlim": 0.03
+    }
+  ],
+  "event_array": [
+    {
+      "uid": 1,
+      "name": "trip_L7-8-1",
+      "time": 1.0,
+      "type": "line_trip",
+      "line": 3
+    },
+    {
+      "uid": 2,
+      "name": "reclose_L7-8-1",
+      "time": 1.6,
+      "type": "line_close",
+      "line": 3
+    }
+  ],
+  "protection_files": [
+    "sps.json"
+  ]
+}

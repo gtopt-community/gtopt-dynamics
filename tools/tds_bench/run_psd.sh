@@ -1,6 +1,6 @@
 #!/bin/bash
 # PowerSimulationsDynamics.jl timing, core $CORE; rep 1 of each process = JIT
-R=${BENCH_DIR:-$HOME/tmp/stab-bench}; cd $R
+R=${BENCH_DIR:-$PWD/bench}; cd $R
 J=$HOME/.julia/juliaup/julia-1.11.9+0.x64.linux.gnu/bin/julia
 CORE=${CORE:-37}; REPS=${REPS:-6}; TAG=${TAG:-main}
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1

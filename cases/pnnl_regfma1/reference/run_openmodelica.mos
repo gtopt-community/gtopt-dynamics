@@ -1,0 +1,17 @@
+// OpenIPSL's seven PNNL REGFM_A1 validation tests (clamp limiter), and
+// the fault tests with the virtual resistor and with no limiter
+// (PNNL_Limiters.mo), each into <case>_res.csv (tolerance 1e-9, 1 ms).
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("PNNL_Limiters.mo"); getErrorString();
+simulate(OpenIPSL.Tests.GFCs.GFMs.REGFMA1.PNNL.VoltStepDown, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltStepDown", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(OpenIPSL.Tests.GFCs.GFMs.REGFMA1.PNNL.VoltStepUp, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="VoltStepUp", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(OpenIPSL.Tests.GFCs.GFMs.REGFMA1.PNNL.FreqStepDown, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="FreqStepDown", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(OpenIPSL.Tests.GFCs.GFMs.REGFMA1.PNNL.FreqStepUp, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="FreqStepUp", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(OpenIPSL.Tests.GFCs.GFMs.REGFMA1.PNNL.Fault01s, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="Fault01s", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(OpenIPSL.Tests.GFCs.GFMs.REGFMA1.PNNL.Fault05s, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="Fault05s", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(OpenIPSL.Tests.GFCs.GFMs.REGFMA1.PNNL.Fault05sHI, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="Fault05sHI", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(PNNL_Limiters.Fault01sVR, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="Fault01sVR", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(PNNL_Limiters.Fault05sVR, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="Fault05sVR", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(PNNL_Limiters.Fault05sHIVR, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="Fault05sHIVR", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();
+simulate(PNNL_Limiters.Fault05sHINoLimit, stopTime=10, numberOfIntervals=10000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="Fault05sHINoLimit", variableFilter="time|B401\\.v|B401\\.angle|GFC\\.p\\..*|GFC\\.omega_dev|Imag\\.y"); getErrorString();

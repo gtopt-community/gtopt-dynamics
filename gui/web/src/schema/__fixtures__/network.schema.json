@@ -60,6 +60,14 @@
      "description": "nominal frequency (default 50)",
      "x-unit": "Hz",
      "minimum": 0.0
+    },
+    "zero_impedance": {
+     "type": "string",
+     "description": "a line with zero series impedance: floor (x = 1e-9 p.u.) or open (out); unset: an error",
+     "enum": [
+      "floor",
+      "open"
+     ]
     }
    },
    "required": [],
@@ -107,6 +115,17 @@
      "type": "number",
      "description": "shunt susceptance at 1 p.u. (capacitive > 0)",
      "x-unit": "MVAr"
+    },
+    "vm": {
+     "type": "number",
+     "description": "operating-point |V| (with va_deg): the load flow's initial point, repaired by it",
+     "x-unit": "p.u.",
+     "minimum": 0.0
+    },
+    "va_deg": {
+     "type": "number",
+     "description": "operating-point angle (with vm)",
+     "x-unit": "deg"
     }
    },
    "required": [
@@ -209,6 +228,10 @@
      "description": "element name",
      "default": ""
     },
+    "active": {
+     "type": "boolean",
+     "description": "in service (default true); false: off the load flow and its machine tripped at t = 0"
+    },
     "bus": {
      "type": "integer",
      "description": "uid of the bus",
@@ -231,6 +254,16 @@
      "description": "voltage set-point (PV / slack)",
      "x-unit": "p.u.",
      "minimum": 0.0
+    },
+    "qmin": {
+     "type": "number",
+     "description": "reactive capability at the operating P (unset: unbounded); splits the bus Q (acpf::split_bus_q)",
+     "x-unit": "MVAr"
+    },
+    "qmax": {
+     "type": "number",
+     "description": "reactive capability at the operating P (unset: unbounded); splits the bus Q (acpf::split_bus_q)",
+     "x-unit": "MVAr"
     }
    },
    "required": [

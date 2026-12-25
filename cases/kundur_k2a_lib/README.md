@@ -10,3 +10,9 @@ The same system as `../kundur_k2a`, as a multi-file case:
 
 Merged by uid, it gives the same dynamic data as `kundur_k2a`
 (`gui/server/tests/test_layers.py` checks it).
+
+## Licence of the data
+
+The data derived from TOPS (<https://github.com/hallvar-h/TOPS>), MIT,
+Copyright (c) 2022-present Hallvar Haugdal, stay under that licence:
+[`LICENSE-TOPS`](LICENSE-TOPS).

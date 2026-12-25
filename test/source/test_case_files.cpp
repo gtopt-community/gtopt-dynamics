@@ -14,10 +14,10 @@
 #include <doctest/doctest.h>
 #include <gtopt/compressed_text_file.hpp>
 #include <gtopt/json_canonical.hpp>
+#include <gtopt/platform/process.hpp>
 #include <gtopt_stability/case_files.hpp>
 #include <gtopt_stability/gtopt_case.hpp>
 #include <gtopt_stability/simulation.hpp>
-#include <unistd.h>
 
 #include "error_of.hpp"
 #include "test_helpers.hpp"
@@ -33,7 +33,7 @@ namespace
 fs::path cf_test_dir(std::string_view tag)
 {
   const auto d = fs::temp_directory_path()
-      / std::format("stab-files-{}-{}", tag, ::getpid());
+      / std::format("stab-files-{}-{}", tag, gtopt::platform::current_pid());
   fs::remove_all(d);
   fs::create_directories(d);
   return d;
@@ -190,6 +190,57 @@ TEST_CASE("case files: a split case loads as the single files")  // NOLINT
     const auto r = load_network_files(bad);
     REQUIRE_FALSE(r.has_value());
     CHECK(r.error().contains("name_conflict"));
+  }
+  fs::remove_all(dir);
+}
+
+TEST_CASE("case files: repeated --dyn with repair records")  // NOLINT
+{
+  const auto dir = cf_test_dir("repair");
+  const auto put = [&](std::string_view name, std::string_view text)
+  {
+    std::ofstream(dir / name) << text;
+    return dir / name;
+  };
+  // a converter side-car: one line repaired twice (line_data + z_floor)
+  // and a bus with the uid of that line
+  const auto flat = put("flat.dyn.json", R"({
+    "network_repair_array": [
+      {"element": "line", "uid": 240, "kind": "line_data"},
+      {"element": "line", "uid": 240, "kind": "z_floor"},
+      {"element": "bus", "uid": 240, "kind": "outside_island"},
+      {"element": "bus", "kind": "outside_island", "name": "CT03"}],
+    "event_array": [
+      {"uid": 1, "name": "f", "time": 1.0, "type": "bus_fault", "bus": 3}]
+  })");
+  const auto events = put("events.dyn.json", R"({
+    "network_repair_array": [
+      {"element": "line", "uid": 240, "kind": "z_floor", "detail": "b"}],
+    "event_array": [
+      {"uid": 2, "name": "c", "time": 1.1, "type": "clear_fault", "bus": 3}]
+  })");
+  const auto clash = put("clash.dyn.json", R"({
+    "event_array": [
+      {"uid": 1, "name": "f", "time": 1.2, "type": "bus_fault", "bus": 3}]
+  })");
+
+  SUBCASE("repair records are annotations: appended, never a conflict")
+  {
+    const std::vector<fs::path> files {flat, events};
+    const auto r = load_dynamic_files(files);
+    REQUIRE_MESSAGE(r.has_value(), gtopt::stab::test::error_of(r));
+    CHECK(r->network_repair_array.size() == 5);
+    CHECK(r->event_array.size() == 2);
+  }
+  SUBCASE("a duplicate uid of a keyed array names the array, uid, files")
+  {
+    const std::vector<fs::path> files {flat, clash};
+    const auto r = load_dynamic_files(files);
+    REQUIRE_FALSE(r.has_value());
+    CHECK(r.error().contains("uid_conflict"));
+    CHECK(r.error().contains("event_array uid 1"));
+    CHECK(r.error().contains("flat.dyn.json"));
+    CHECK(r.error().contains("clash.dyn.json"));
   }
   fs::remove_all(dir);
 }

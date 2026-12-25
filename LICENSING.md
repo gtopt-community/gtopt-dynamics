@@ -26,10 +26,30 @@ its own plugin exception.
 
 - The model equations were ported from PowerSimulationsDynamics.jl
   (BSD-3-Clause) and from TOPS (MIT), with attribution in the comments.
-- The reference trajectories in `cases/*/reference/` come from
-  PowerSimulationsDynamics.jl (BSD-3-Clause) and TOPS (MIT). Each
-  directory has a `README.md` with the origin, the commit and the
-  license notice.
+- The case data and reference trajectories under `cases/` and
+  `python/tests/data/` keep the license of their source.  Each directory
+  names its origin in its `README.md` and carries the license file
+  (`LICENSE-*`) next to the data:
+
+  | source | license | directories |
+  |---|---|---|
+  | PowerSimulationsDynamics.jl | BSD-3-Clause | `cases/psd_*`, `psse_csvgn1`, `psse_hygov`, `psse_ieeest`, `psse_pss2a`, `psse_psd_wave1` |
+  | OpenIPSL | BSD-3-Clause | `cases/openipsl_*`, `python/tests/data/openipsl_flat` |
+  | PNNL REGFM_A1 results (through OpenIPSL) | BSD-3-Clause | `cases/pnnl_regfma1` |
+  | TOPS | MIT | `cases/kundur_*` |
+  | Dynawo (RTE) | MPL-2.0 | `cases/dynawo_*` |
+  | VeraGrid | MPL-2.0 | `cases/pf2gtopt_ieee39`, `pf2gtopt_wscc9`, `ieee39_reduced_projection`, `ieee39_ufls` |
+  | STEPSS Nordic test system | Apache-2.0 | `cases/stepss_nordic` |
+  | IEEE DataPort, Bangladesh 1995 | CC BY 4.0 | `cases/bangladesh_1995` |
+  | Quiroz et al. 2022 and 2023 (MDPI) | CC BY 4.0 | `cases/quiroz2022_sen_345mw`, `sen_2021_events` |
+  | NESO, system frequency | NESO Open Data Licence | `cases/gb_nemo_2019` |
+  | python-comtrade, comtrade (samples) | MIT | `python/tests/data/comtrade` |
+
+  The other cases are our own data, or numbers retyped from a cited
+  publication.
+- ANDES case files, the WECC 179- and 240-bus systems and other data
+  without a clear redistribution license are not included; the documents
+  quote only the results of comparing against them.
 - The sparse LU comes from gtopt. KLU (LGPL) and SuperLU are only loaded
   as runtime plugins; Eigen (MPL-2.0) is compiled in.
 - No GPL code (ANDES, PSAT) is linked or ported. Those tools are only

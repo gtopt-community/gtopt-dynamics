@@ -3,12 +3,14 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import stat
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -98,3 +100,14 @@ def real_engine() -> Path | None:
     """The engine for integration tests (an explicit GTOPT_DYN_BIN)."""
     p = os.environ.get("GTOPT_DYN_REAL_BIN", "")
     return Path(p) if p and Path(p).is_file() else None
+
+
+def load_tool(name: str) -> ModuleType:
+    """``tools/<name>.py`` of the checkout, imported as module *name*."""
+    path = REPO / "tools" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod

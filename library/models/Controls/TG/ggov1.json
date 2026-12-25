@@ -1,0 +1,972 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "ggov1",
+      "reference": "PSS/E GGOV1; IEEE PES TR, Dynamic Models for Turbine-Governors in Power System Studies (2013), §4.1 (OpenIPSL PSSE.TG.GGOV1, PSS/E verified)",
+      "inputs": [
+        {
+          "id": "pref",
+          "label": "Pref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "dw",
+          "label": "Δω",
+          "unit": "p.u.",
+          "endpoint": "machine.dw"
+        },
+        {
+          "id": "pe",
+          "label": "Pelec",
+          "unit": "p.u.",
+          "endpoint": "machine.pe"
+        },
+        {
+          "id": "one",
+          "label": "1",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": 1
+        },
+        {
+          "id": "wfnl_c",
+          "label": "Wfnl",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "wfnl"
+        },
+        {
+          "id": "ldref_c",
+          "label": "Ldref",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "ldref"
+        },
+        {
+          "id": "aset_c",
+          "label": "Aset",
+          "unit": "p.u./s",
+          "endpoint": "const",
+          "param": "aset"
+        },
+        {
+          "id": "mbase",
+          "label": "MBASE",
+          "unit": "MVA",
+          "endpoint": "machine.mbase"
+        },
+        {
+          "id": "trate_c",
+          "label": "Trate",
+          "unit": "MW",
+          "endpoint": "const",
+          "param": "trate"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pm",
+          "label": "PMECH",
+          "unit": "p.u.",
+          "endpoint": "machine.pm"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "g_mb",
+          "kernel": "gain",
+          "params": {
+            "k": "=1-(trate>0)"
+          }
+        },
+        {
+          "id": "tbase",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "ratio",
+          "kernel": "divide",
+          "params": {}
+        },
+        {
+          "id": "pe_t",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "tc_m",
+          "kernel": "divide",
+          "params": {}
+        },
+        {
+          "id": "dm_m",
+          "kernel": "divide",
+          "params": {}
+        },
+        {
+          "id": "pe_f",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tpelec"
+          },
+          "state": "pe_f"
+        },
+        {
+          "id": "g_pe",
+          "kernel": "gain",
+          "params": {
+            "k": "=if((rselect>0.5)*(rselect<1.5),r,0)"
+          }
+        },
+        {
+          "id": "g_fsr",
+          "kernel": "gain",
+          "params": {
+            "k": "=if((rselect<-0.5)*(rselect>-1.5),r,0)"
+          }
+        },
+        {
+          "id": "g_vs",
+          "kernel": "gain",
+          "params": {
+            "k": "=if((rselect<-1.5)*(rselect>-2.5),r,0)"
+          }
+        },
+        {
+          "id": "err",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+----+"
+        },
+        {
+          "id": "db",
+          "kernel": "deadband",
+          "params": {
+            "lo": "=-db",
+            "hi": "db"
+          }
+        },
+        {
+          "id": "elim",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "minerr",
+          "lim_max": "maxerr",
+          "state": "err"
+        },
+        {
+          "id": "gov",
+          "kernel": "pi",
+          "params": {
+            "kp": "kpgov",
+            "ki": "kigov"
+          },
+          "limit": "nonwindup",
+          "lim_min": -1000,
+          "lim_max": 1000,
+          "state": "gov"
+        },
+        {
+          "id": "deriv",
+          "kernel": "washout",
+          "params": {
+            "k": "kdgov",
+            "t": "tdgov"
+          },
+          "state": "deriv"
+        },
+        {
+          "id": "fsrn",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "pmw",
+          "kernel": "integrator",
+          "params": {
+            "k": 0,
+            "t": 1
+          },
+          "state": "pmwset",
+          "init_state": 0,
+          "init_from": "pe_f"
+        },
+        {
+          "id": "mw_err",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "s7",
+          "kernel": "integrator",
+          "params": {
+            "k": "kimw",
+            "t": 1
+          },
+          "limit": "nonwindup",
+          "lim_min": "=-if(r>0.000001,1.1*r,1000)",
+          "lim_max": "=if(r>0.000001,1.1*r,1000)",
+          "state": "s7",
+          "init_state": 0
+        },
+        {
+          "id": "acc",
+          "kernel": "washout",
+          "params": {
+            "k": 1,
+            "t": "ta"
+          },
+          "state": "acc"
+        },
+        {
+          "id": "fsrp",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "delt"
+          },
+          "state": "fsrp"
+        },
+        {
+          "id": "sum_a",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "g_a",
+          "kernel": "gain",
+          "params": {
+            "k": "=ka*delt"
+          }
+        },
+        {
+          "id": "fsra",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "min1",
+          "kernel": "min_gate",
+          "params": {}
+        },
+        {
+          "id": "min2",
+          "kernel": "min_gate",
+          "params": {}
+        },
+        {
+          "id": "vlim",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vmin",
+          "lim_max": "vmax",
+          "state": "fsr"
+        },
+        {
+          "id": "vs_err",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "valve",
+          "kernel": "rate_integrator",
+          "params": {
+            "k": "=1/tact",
+            "t": 1,
+            "rmin": "rclose",
+            "rmax": "ropen"
+          },
+          "limit": "nonwindup",
+          "lim_min": -1000,
+          "lim_max": 1000,
+          "state": "valve"
+        },
+        {
+          "id": "stroke",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vmin",
+          "lim_max": "vmax",
+          "state": "vstroke"
+        },
+        {
+          "id": "g_flag",
+          "kernel": "gain",
+          "params": {
+            "k": "flag"
+          }
+        },
+        {
+          "id": "wflag",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "wf",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "wfn",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "kt",
+          "kernel": "gain",
+          "params": {
+            "k": "kturb"
+          }
+        },
+        {
+          "id": "tctb",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tc",
+            "t2": "tb"
+          },
+          "state": "tctb"
+        },
+        {
+          "id": "omega",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "g_dm",
+          "kernel": "gain",
+          "params": {
+            "k": "dm"
+          }
+        },
+        {
+          "id": "pmech",
+          "kernel": "sum",
+          "params": {},
+          "state": "pm",
+          "signs": "+-"
+        },
+        {
+          "id": "wft",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "tsab",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tsa",
+            "t2": "tsb"
+          },
+          "state": "tsab"
+        },
+        {
+          "id": "tfl",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tfload"
+          },
+          "state": "texm"
+        },
+        {
+          "id": "g_ld",
+          "kernel": "gain",
+          "params": {
+            "k": "=1/kturb"
+          }
+        },
+        {
+          "id": "ll_err",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++-"
+        },
+        {
+          "id": "ll",
+          "kernel": "pi",
+          "params": {
+            "kp": "kpload",
+            "ki": "kiload"
+          },
+          "limit": "nonwindup",
+          "lim_min": -1000,
+          "lim_max": "=1000-999*load_limiter",
+          "state": "ll",
+          "init_from": "vlim"
+        },
+        {
+          "id": "fsrt",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": -1000,
+          "lim_max": 1,
+          "state": "fsrt"
+        }
+      ],
+      "edges": [
+        {
+          "from": "mbase",
+          "to": "g_mb.in"
+        },
+        {
+          "from": "trate_c",
+          "to": "tbase.in"
+        },
+        {
+          "from": "g_mb.out",
+          "to": "tbase.in2"
+        },
+        {
+          "from": "mbase",
+          "to": "ratio.in"
+        },
+        {
+          "from": "tbase.out",
+          "to": "ratio.in2"
+        },
+        {
+          "from": "pe",
+          "to": "pe_t.in"
+        },
+        {
+          "from": "ratio.out",
+          "to": "pe_t.in2"
+        },
+        {
+          "from": "pe_t.out",
+          "to": "pe_f.in"
+        },
+        {
+          "from": "pe_f.out",
+          "to": "g_pe.in"
+        },
+        {
+          "from": "vlim.out",
+          "to": "g_fsr.in"
+        },
+        {
+          "from": "stroke.out",
+          "to": "g_vs.in"
+        },
+        {
+          "from": "pref",
+          "to": "err.in"
+        },
+        {
+          "from": "dw",
+          "to": "err.in2"
+        },
+        {
+          "from": "g_pe.out",
+          "to": "err.in3"
+        },
+        {
+          "from": "g_fsr.out",
+          "to": "err.in4"
+        },
+        {
+          "from": "g_vs.out",
+          "to": "err.in5"
+        },
+        {
+          "from": "s7.out",
+          "to": "err.in6"
+        },
+        {
+          "from": "pe_f.out",
+          "to": "pmw.in"
+        },
+        {
+          "from": "pmw.out",
+          "to": "mw_err.in"
+        },
+        {
+          "from": "pe_f.out",
+          "to": "mw_err.in2"
+        },
+        {
+          "from": "mw_err.out",
+          "to": "s7.in"
+        },
+        {
+          "from": "elim.out",
+          "to": "deriv.in"
+        },
+        {
+          "from": "gov.out",
+          "to": "fsrn.in"
+        },
+        {
+          "from": "deriv.out",
+          "to": "fsrn.in2"
+        },
+        {
+          "from": "err.out",
+          "to": "db.in"
+        },
+        {
+          "from": "db.out",
+          "to": "elim.in"
+        },
+        {
+          "from": "elim.out",
+          "to": "gov.in"
+        },
+        {
+          "from": "dw",
+          "to": "acc.in"
+        },
+        {
+          "from": "vlim.out",
+          "to": "fsrp.in"
+        },
+        {
+          "from": "aset_c",
+          "to": "sum_a.in"
+        },
+        {
+          "from": "acc.out",
+          "to": "sum_a.in2"
+        },
+        {
+          "from": "sum_a.out",
+          "to": "g_a.in"
+        },
+        {
+          "from": "fsrp.out",
+          "to": "fsra.in"
+        },
+        {
+          "from": "g_a.out",
+          "to": "fsra.in2"
+        },
+        {
+          "from": "fsrn.out",
+          "to": "min1.in"
+        },
+        {
+          "from": "fsrt.out",
+          "to": "min1.in2"
+        },
+        {
+          "from": "min1.out",
+          "to": "min2.in"
+        },
+        {
+          "from": "fsra.out",
+          "to": "min2.in2"
+        },
+        {
+          "from": "min2.out",
+          "to": "vlim.in"
+        },
+        {
+          "from": "vlim.out",
+          "to": "vs_err.in"
+        },
+        {
+          "from": "stroke.out",
+          "to": "vs_err.in2"
+        },
+        {
+          "from": "vs_err.out",
+          "to": "valve.in"
+        },
+        {
+          "from": "valve.out",
+          "to": "stroke.in"
+        },
+        {
+          "from": "dw",
+          "to": "g_flag.in"
+        },
+        {
+          "from": "one",
+          "to": "wflag.in"
+        },
+        {
+          "from": "g_flag.out",
+          "to": "wflag.in2"
+        },
+        {
+          "from": "stroke.out",
+          "to": "wf.in"
+        },
+        {
+          "from": "wflag.out",
+          "to": "wf.in2"
+        },
+        {
+          "from": "wf.out",
+          "to": "wfn.in"
+        },
+        {
+          "from": "wfnl_c",
+          "to": "wfn.in2"
+        },
+        {
+          "from": "wfn.out",
+          "to": "kt.in"
+        },
+        {
+          "from": "kt.out",
+          "to": "tctb.in"
+        },
+        {
+          "from": "one",
+          "to": "omega.in"
+        },
+        {
+          "from": "dw",
+          "to": "omega.in2"
+        },
+        {
+          "from": "omega.out",
+          "to": "g_dm.in"
+        },
+        {
+          "from": "tctb.out",
+          "to": "tc_m.in"
+        },
+        {
+          "from": "ratio.out",
+          "to": "tc_m.in2"
+        },
+        {
+          "from": "g_dm.out",
+          "to": "dm_m.in"
+        },
+        {
+          "from": "ratio.out",
+          "to": "dm_m.in2"
+        },
+        {
+          "from": "tc_m.out",
+          "to": "pmech.in"
+        },
+        {
+          "from": "dm_m.out",
+          "to": "pmech.in2"
+        },
+        {
+          "from": "pmech.out",
+          "to": "pm"
+        },
+        {
+          "from": "wf.out",
+          "to": "wft.in"
+        },
+        {
+          "from": "omega.out",
+          "to": "wft.in2"
+        },
+        {
+          "from": "wft.out",
+          "to": "tsab.in"
+        },
+        {
+          "from": "tsab.out",
+          "to": "tfl.in"
+        },
+        {
+          "from": "ldref_c",
+          "to": "g_ld.in"
+        },
+        {
+          "from": "wfnl_c",
+          "to": "ll_err.in"
+        },
+        {
+          "from": "g_ld.out",
+          "to": "ll_err.in2"
+        },
+        {
+          "from": "tfl.out",
+          "to": "ll_err.in3"
+        },
+        {
+          "from": "ll_err.out",
+          "to": "ll.in"
+        },
+        {
+          "from": "ll.out",
+          "to": "fsrt.in"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E GGOV1 general governor-turbine (GE)",
+        "references": [
+          {
+            "title": "PSS/E GGOV1; IEEE PES TR, Dynamic Models for Turbine-Governors in Power System Studies (2013), §4.1 (OpenIPSL PSSE.TG.GGOV1, PSS/E verified)"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/TG/GGOV1.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "openipsl-verified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "g_mb",
+            "x": 110.0,
+            "y": 70.0
+          },
+          {
+            "id": "tbase",
+            "x": 240.0,
+            "y": 104.0
+          },
+          {
+            "id": "ratio",
+            "x": 302.0,
+            "y": 96.0
+          },
+          {
+            "id": "pe_t",
+            "x": 390.0,
+            "y": 152.0
+          },
+          {
+            "id": "tc_m",
+            "x": 2906.0,
+            "y": 600.0
+          },
+          {
+            "id": "dm_m",
+            "x": 390.0,
+            "y": 322.0
+          },
+          {
+            "id": "pe_f",
+            "x": 478.0,
+            "y": 152.0
+          },
+          {
+            "id": "g_pe",
+            "x": 784.0,
+            "y": 202.0
+          },
+          {
+            "id": "g_fsr",
+            "x": 1818.0,
+            "y": 204.0
+          },
+          {
+            "id": "g_vs",
+            "x": 2308.0,
+            "y": 174.0
+          },
+          {
+            "id": "err",
+            "x": 1074.0,
+            "y": 210.0
+          },
+          {
+            "id": "db",
+            "x": 1136.0,
+            "y": 274.0
+          },
+          {
+            "id": "elim",
+            "x": 1256.0,
+            "y": 286.0
+          },
+          {
+            "id": "gov",
+            "x": 1344.0,
+            "y": 356.0
+          },
+          {
+            "id": "deriv",
+            "x": 1364.0,
+            "y": 286.0
+          },
+          {
+            "id": "fsrn",
+            "x": 1492.0,
+            "y": 362.0
+          },
+          {
+            "id": "pmw",
+            "x": 592.0,
+            "y": 152.0
+          },
+          {
+            "id": "mw_err",
+            "x": 702.0,
+            "y": 140.0
+          },
+          {
+            "id": "s7",
+            "x": 886.0,
+            "y": 132.0
+          },
+          {
+            "id": "acc",
+            "x": 132.0,
+            "y": 492.0
+          },
+          {
+            "id": "fsrp",
+            "x": 1918.0,
+            "y": 328.0
+          },
+          {
+            "id": "sum_a",
+            "x": 240.0,
+            "y": 496.0
+          },
+          {
+            "id": "g_a",
+            "x": 680.0,
+            "y": 498.0
+          },
+          {
+            "id": "fsra",
+            "x": 2140.0,
+            "y": 392.0
+          },
+          {
+            "id": "min1",
+            "x": 1554.0,
+            "y": 368.0
+          },
+          {
+            "id": "min2",
+            "x": 1642.0,
+            "y": 368.0
+          },
+          {
+            "id": "vlim",
+            "x": 1730.0,
+            "y": 296.0
+          },
+          {
+            "id": "vs_err",
+            "x": 1938.0,
+            "y": 272.0
+          },
+          {
+            "id": "valve",
+            "x": 2120.0,
+            "y": 236.0
+          },
+          {
+            "id": "stroke",
+            "x": 2220.0,
+            "y": 264.0
+          },
+          {
+            "id": "g_flag",
+            "x": 134.0,
+            "y": 616.0
+          },
+          {
+            "id": "wflag",
+            "x": 240.0,
+            "y": 654.0
+          },
+          {
+            "id": "wf",
+            "x": 2416.0,
+            "y": 604.0
+          },
+          {
+            "id": "wfn",
+            "x": 2624.0,
+            "y": 612.0
+          },
+          {
+            "id": "kt",
+            "x": 2700.0,
+            "y": 604.0
+          },
+          {
+            "id": "tctb",
+            "x": 2806.0,
+            "y": 602.0
+          },
+          {
+            "id": "omega",
+            "x": 144.0,
+            "y": 562.0
+          },
+          {
+            "id": "g_dm",
+            "x": 306.0,
+            "y": 322.0
+          },
+          {
+            "id": "pmech",
+            "x": 3044.0,
+            "y": 576.0
+          },
+          {
+            "id": "wft",
+            "x": 2610.0,
+            "y": 716.0
+          },
+          {
+            "id": "tsab",
+            "x": 2698.0,
+            "y": 716.0
+          },
+          {
+            "id": "tfl",
+            "x": 2792.0,
+            "y": 718.0
+          },
+          {
+            "id": "g_ld",
+            "x": 484.0,
+            "y": 840.0
+          },
+          {
+            "id": "ll_err",
+            "x": 2920.0,
+            "y": 760.0
+          },
+          {
+            "id": "ll",
+            "x": 2994.0,
+            "y": 672.0
+          },
+          {
+            "id": "fsrt",
+            "x": 3154.0,
+            "y": 632.0
+          }
+        ],
+        "canvas": {
+          "w": 3300.0,
+          "h": 924.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

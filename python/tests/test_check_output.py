@@ -10,11 +10,13 @@ from pathlib import Path
 import numpy as np
 import pyarrow as pa
 import pyarrow.csv as pacsv
+import pyarrow.parquet as pq
 import pytest
 from conftest import write_json
 from gtopt_shared.checks import Severity
 
 from gtopt_stability_checks import check_output
+from gtopt_stability_checks._common import Report
 from gtopt_stability_checks._io import longest_run
 
 
@@ -67,7 +69,7 @@ def _metrics(dirpath: Path, nadir: float, rocof: float) -> Path:
     return dirpath
 
 
-def _ids(rep: check_output.Report) -> list[tuple[str, str]]:
+def _ids(rep: Report) -> list[tuple[str, str]]:
     return [(f.check_id, f.severity.value) for f in rep.findings]
 
 
@@ -80,6 +82,19 @@ def test_clean_generic(tmp_path: Path) -> None:
     doc = json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))
     assert doc["ok"] is True and doc["context"]["profile"] == "generic"
     assert check_output.main(["--trajectory", str(traj)]) == 0
+
+
+def test_parquet_trajectory(tmp_path: Path) -> None:
+    traj = _traj(tmp_path / "t.csv", spread_deg=200.0, dw_end=0.01, nan=True)
+    # typed as the engine writes it: float64, no nulls
+    table = pacsv.read_csv(
+        traj, convert_options=pacsv.ConvertOptions(null_values=[])
+    ).cast(pa.schema([(n, pa.float64()) for n in pacsv.read_csv(traj).column_names]))
+    pq.write_table(table, tmp_path / "t.parquet")
+    csv_rep = check_output.run(["--trajectory", str(traj)])
+    parquet_rep = check_output.run(["--trajectory", str(tmp_path / "t.parquet")])
+    assert _ids(csv_rep) == _ids(parquet_rep)
+    assert ("angle_separation", "CRITICAL") in _ids(parquet_rep)
 
 
 def test_physical_checks(tmp_path: Path) -> None:
@@ -97,6 +112,7 @@ def test_physical_checks(tmp_path: Path) -> None:
     assert rep.exit_code() == 1
 
 
+@pytest.mark.filterwarnings("ignore::FutureWarning")
 def test_cen_profile(tmp_path: Path) -> None:
     traj = _traj(tmp_path / "t.csv", vdip=0.6, dip_s=(1.0, 2.5))
     mdir = _metrics(tmp_path / "prot", nadir=48.0, rocof=-2.5)
@@ -110,6 +126,8 @@ def test_cen_profile(tmp_path: Path) -> None:
             "cen",
             "--t-clear",
             "1.1",
+            "--voltage-check",
+            "legacy",
         ]
     )
     msgs = [f.message for f in rep.findings]
@@ -121,9 +139,12 @@ def test_cen_profile(tmp_path: Path) -> None:
     assert rep.exit_code() == 1
 
 
+@pytest.mark.filterwarnings("ignore::FutureWarning")
 def test_cen_without_inputs(tmp_path: Path) -> None:
     traj = _traj(tmp_path / "t.csv")
-    rep = check_output.run(["--trajectory", str(traj), "--profile", "cen"])
+    rep = check_output.run(
+        ["--trajectory", str(traj), "--profile", "cen", "--voltage-check", "legacy"]
+    )
     notes = [f.message for f in rep.findings if f.severity is Severity.NOTE]
     assert any("--protection-out" in m for m in notes)
     assert any("--t-clear" in m for m in notes)
@@ -140,6 +161,7 @@ def test_cen_without_inputs(tmp_path: Path) -> None:
     assert any("frequency_metrics.csv" in f.message for f in rep.findings)
 
 
+@pytest.mark.filterwarnings("ignore::FutureWarning")
 def test_voltage_settle_band(tmp_path: Path) -> None:
     traj = _traj(tmp_path / "t.csv", t_end=25.0, vdip=0.85, dip_s=(1.0, 22.0))
     rep = check_output.run(
@@ -152,6 +174,8 @@ def test_voltage_settle_band(tmp_path: Path) -> None:
             "1.1",
             "--check",
             "voltage",
+            "--voltage-check",
+            "legacy",
         ]
     )
     assert any("band +-10 %" in f.message for f in rep.findings)
@@ -166,6 +190,8 @@ def test_voltage_settle_band(tmp_path: Path) -> None:
             "1.1",
             "--check",
             "voltage",
+            "--voltage-check",
+            "legacy",
         ]
     )
     assert not rep.findings

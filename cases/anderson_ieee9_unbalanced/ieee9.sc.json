@@ -1,0 +1,101 @@
+{
+ "sc_machine_array": [
+  {
+   "uid": 1,
+   "name": "G1.sc",
+   "generator": 1,
+   "kind": "synchronous",
+   "sn_mva": 100.0,
+   "xdpp": 0.0608,
+   "x2": 0.0608,
+   "ra": 0.0
+  },
+  {
+   "uid": 2,
+   "name": "G2.sc",
+   "generator": 2,
+   "kind": "synchronous",
+   "sn_mva": 100.0,
+   "xdpp": 0.1198,
+   "x2": 0.1198,
+   "ra": 0.0
+  },
+  {
+   "uid": 3,
+   "name": "G3.sc",
+   "generator": 3,
+   "kind": "synchronous",
+   "sn_mva": 100.0,
+   "xdpp": 0.1813,
+   "x2": 0.1813,
+   "ra": 0.0
+  }
+ ],
+ "sc_transformer_array": [
+  {
+   "uid": 1,
+   "name": "T1-4.sc",
+   "line": 1,
+   "vector_group": "Dyn",
+   "sn_mva": 100.0
+  },
+  {
+   "uid": 2,
+   "name": "T2-7.sc",
+   "line": 2,
+   "vector_group": "Dyn",
+   "sn_mva": 100.0
+  },
+  {
+   "uid": 3,
+   "name": "T3-9.sc",
+   "line": 3,
+   "vector_group": "Dyn",
+   "sn_mva": 100.0
+  }
+ ],
+ "sc_line_array": [
+  {
+   "uid": 4,
+   "name": "L4-5.sc",
+   "line": 4,
+   "r0": 0.03,
+   "x0": 0.255
+  },
+  {
+   "uid": 5,
+   "name": "L4-6.sc",
+   "line": 5,
+   "r0": 0.051,
+   "x0": 0.276
+  },
+  {
+   "uid": 6,
+   "name": "L5-7.sc",
+   "line": 6,
+   "r0": 0.096,
+   "x0": 0.483
+  },
+  {
+   "uid": 7,
+   "name": "L6-9.sc",
+   "line": 7,
+   "r0": 0.117,
+   "x0": 0.51
+  },
+  {
+   "uid": 8,
+   "name": "L7-8.sc",
+   "line": 8,
+   "r0": 0.0255,
+   "x0": 0.216
+  },
+  {
+   "uid": 9,
+   "name": "L8-9.sc",
+   "line": 9,
+   "r0": 0.0357,
+   "x0": 0.3024
+  }
+ ]
+}

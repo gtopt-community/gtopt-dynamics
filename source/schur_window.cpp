@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <format>
 #include <ranges>
+#include <span>
+#include <vector>
 
 #include <gtopt_stability/schur_window.hpp>
 
@@ -23,7 +25,8 @@ std::expected<void, std::string> SchurWindowLu::setup(
     std::span<const double> d,
     int nn,
     std::string_view backend,
-    sparse_lu::SymbolicCache* cache)
+    sparse_lu::SymbolicCache* cache,
+    bool threshold_fallback)
 {
   m_n_ = static_cast<std::size_t>(base.n);
   m_nn_ = static_cast<std::size_t>(nn);
@@ -99,6 +102,9 @@ std::expected<void, std::string> SchurWindowLu::setup(
     k += pair ? 2 : 1;
   }
   for (auto& b : m_blocks_) {
+    b.lu.set_conditioning(m_conditioning_);
+    b.lu.set_tally(m_tally_);
+    b.lu.set_threshold_fallback(threshold_fallback);
     if (auto r = b.lu.setup(b.pair ? m_pair_pattern_ : base, backend, cache);
         !r)
     {
@@ -108,7 +114,43 @@ std::expected<void, std::string> SchurWindowLu::setup(
   m_vals_.assign(m_nnz_, 0.0);
   m_y_.assign(m_nn_ * m_n_, 0.0);
   m_rhs2_.assign(2 * m_n_, 0.0);
+  m_w2_.assign(
+      any_pair && m_conditioning_.scaling == LuScaling::weights ? 2 * m_n_ : 0,
+      1.0);
   return {};
+}
+
+void SchurWindowLu::set_column_weights(std::span<const double> w_lu)
+{
+  if (w_lu.size() != m_n_) {
+    return;
+  }
+  for (std::size_t p = 0; p < m_n_ && !m_w2_.empty(); ++p) {
+    m_w2_[2 * p] = w_lu[p];
+    m_w2_[(2 * p) + 1] = w_lu[p];
+  }
+  for (auto& b : m_blocks_) {
+    if (!b.pair) {
+      b.lu.set_column_weights(w_lu);
+    } else if (!m_w2_.empty()) {
+      b.lu.set_column_weights(m_w2_);
+    }
+  }
+}
+
+void SchurWindowLu::set_variable_scales(std::span<const double> s_lu)
+{
+  if (s_lu.size() != m_n_) {
+    return;
+  }
+  std::vector<double> s2(2 * m_n_, 1.0);
+  for (std::size_t p = 0; p < m_n_; ++p) {
+    s2[2 * p] = s_lu[p];
+    s2[(2 * p) + 1] = s_lu[p];
+  }
+  for (auto& b : m_blocks_) {
+    b.lu.set_variable_scales(b.pair ? std::span<const double> {s2} : s_lu);
+  }
 }
 
 std::expected<void, std::string> SchurWindowLu::factor(
@@ -124,7 +166,7 @@ std::expected<void, std::string> SchurWindowLu::factor(
       for (std::size_t p = 0; p < m_n_; ++p) {
         m_vals_[static_cast<std::size_t>(m_diag_lu_[p])] += c * m_mass_[p];
       }
-      if (auto r = b.lu.factor(m_vals_); !r) {
+      if (auto r = b.lu.factor(m_vals_, "cheb_schur"); !r) {
         return std::unexpected(std::format(
             "Chebyshev Schur block {} (real, N = {}): {}", k, nn, r.error()));
       }
@@ -150,7 +192,7 @@ std::expected<void, std::string> SchurWindowLu::factor(
       m_pair_vals_[static_cast<std::size_t>(m_slot_u_[p])] = t12 * m;
       m_pair_vals_[static_cast<std::size_t>(m_slot_l_[p])] = t21 * m;
     }
-    if (auto r = b.lu.factor(m_pair_vals_); !r) {
+    if (auto r = b.lu.factor(m_pair_vals_, "cheb_schur_pair"); !r) {
       return std::unexpected(
           std::format("Chebyshev Schur block {} (complex pair, N = {}): {}",
                       k,
@@ -160,6 +202,13 @@ std::expected<void, std::string> SchurWindowLu::factor(
   }
   m_s_ = s;
   return {};
+}
+
+void SchurWindowLu::record_condition(SolverStats& stats, double t)
+{
+  for (auto& b : m_blocks_) {
+    gtopt::stab::record_condition(b.lu, stats, t, "window");
+  }
 }
 
 std::expected<void, std::string> SchurWindowLu::solve(std::span<double> r)
@@ -204,7 +253,8 @@ std::expected<void, std::string> SchurWindowLu::solve(std::span<double> r)
     const std::size_t end = k + (b.pair ? 2 : 1);
     couple(k, end);
     if (!b.pair) {
-      if (auto res = b.lu.solve(std::span<double> {m_y_}.subspan(k * n, n));
+      if (auto res =
+              b.lu.solve_step(std::span<double> {m_y_}.subspan(k * n, n));
           !res)
       {
         return res;
@@ -218,7 +268,7 @@ std::expected<void, std::string> SchurWindowLu::solve(std::span<double> r)
       m_rhs2_[2 * p] = y1[p];
       m_rhs2_[(2 * p) + 1] = y2[p];
     }
-    if (auto res = b.lu.solve(m_rhs2_); !res) {
+    if (auto res = b.lu.solve_step(m_rhs2_); !res) {
       return res;
     }
     for (std::size_t p = 0; p < n; ++p) {

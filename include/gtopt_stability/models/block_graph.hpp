@@ -57,7 +57,7 @@ namespace gtopt::stab
 /// Most blocks of one graph (REEC_A needs 52).  Sizes only stack arrays
 /// of the graph checks and of one Jacobian row; compiled graphs hold
 /// vectors of their actual size.
-inline constexpr std::size_t k_graph_max_blocks = 64;
+inline constexpr std::size_t k_graph_max_blocks = 96;
 
 enum class Kernel : std::uint8_t
 {
@@ -112,6 +112,15 @@ enum class Kernel : std::uint8_t
   /// lag T x' = k·in − x frozen while in2 > thr (x' = 0); optional
   /// non-windup static limits (REEC Tiq and Pord lags in a voltage dip)
   lag_freeze,
+  /// out = in^n (n an integer: any sign of in; else in < 0 reads 0): the
+  /// exponents of the IEEE 421.5-2016 limiters (OEL2C c1, c2; UEL2C k1,
+  /// k2; SCL1C k)
+  power,
+  /// on-delay timer (Modelica.Blocks.Logical.Timer): x' = 1 while in >
+  /// thr, else x decays to 0 with time constant t_reset (default 1 ms,
+  /// the reset of the timer); out = x, the time elapsed since in rose
+  /// above thr (SCL1C fixed-time pickup).  One root at in = thr.
+  timer,
 };
 
 enum class LimitKind : std::uint8_t
@@ -426,6 +435,17 @@ struct KernelInfo
               .feedthrough = false,
               .state = true,
               .limit = LimitKind::nonwindup};
+    case Kernel::power:
+      return {.gui_type = "custom",
+              .params = {"n"},
+              .arity = 1,
+              .feedthrough = true};
+    case Kernel::timer:
+      return {.gui_type = "custom",
+              .params = {"thr", "t_reset"},
+              .arity = 1,
+              .feedthrough = false,
+              .state = true};
   }
   return {};
 }
@@ -471,6 +491,10 @@ struct FieldDecl
 {
   std::string_view name;
   double (*get)(const P&);
+  /// a value computed from the record (e.g. a take-over gate input from
+  /// `position`), not a field of its contract: params may name it, the
+  /// schema does not list it
+  bool derived {false};
 };
 
 template<class P>
@@ -529,7 +553,9 @@ struct SignalDecl
   std::string_view endpoint {};
   bool optional {false};  ///< slot input: 0 when the slot is empty
   /// bus.f: the filter time constant (a field of P or a number);
-  /// const: its value (optional, empty: 0)
+  /// const: its value (optional, empty: 0); an optional slot input: its
+  /// value while the slot is empty (optional, empty: 0), e.g. a
+  /// take-over gate input that must never be selected without a limiter
   std::string_view param {};
   std::string_view select {};  ///< endpoint "select": integer field of P
   std::span<const std::string_view> choices {};  ///< select: k → choices[k−1]
@@ -549,11 +575,13 @@ struct SignalDecl
 /// A source endpoint the engine evaluates (not "select").
 [[nodiscard]] constexpr bool is_source_endpoint(std::string_view e) noexcept
 {
-  constexpr std::array<std::string_view, 37> k_known {
+  constexpr std::array<std::string_view, 39> k_known {
       "converter.vt",
       "converter.mbase",
       "converter.vt_re",
       "converter.vt_im",
+      "converter.it_re",
+      "converter.it_im",
       "converter.vf",
       "converter.ip",
       "converter.iq",
@@ -599,7 +627,8 @@ struct SignalDecl
 [[nodiscard]] constexpr bool is_sink_endpoint(std::string_view e) noexcept
 {
   return e == "machine.efd" || e == "machine.pm" || e == "converter.ipcmd"
-      || e == "converter.iqcmd" || (e.size() > 5 && e.substr(0, 5) == "slot.");
+      || e == "converter.iqcmd" || e == "converter.block"
+      || (e.size() > 5 && e.substr(0, 5) == "slot.");
 }
 
 /// The bound-device scope of an endpoint ("machine" | "converter"), or
@@ -699,7 +728,11 @@ constexpr bool is_digit(char c) noexcept
   return c >= '0' && c <= '9';
 }
 
-/// A plain decimal number ("1", "-0.5", "1e-3").
+/// A plain decimal number ("1", "-0.5", "1e-3"): an optional sign, a
+/// mantissa with at least one digit and at most one '.', and an
+/// optional exponent ('e' / 'E', an optional sign, at least one
+/// digit).  A field name like "e1" is not a number: the mantissa has
+/// no digit (an 'e' only starts the exponent after the mantissa).
 constexpr bool is_number(std::string_view s) noexcept
 {
   if (s.empty()) {
@@ -707,13 +740,33 @@ constexpr bool is_number(std::string_view s) noexcept
   }
   std::size_t i = (s[0] == '-' || s[0] == '+') ? 1 : 0;
   bool digit = false;
+  bool dot = false;
   for (; i < s.size(); ++i) {
     const char c = s[i];
     if (is_digit(c)) {
       digit = true;
-    } else if (c != '.' && c != 'e' && c != 'E' && c != '-' && c != '+') {
-      return false;
+      continue;
     }
+    if (c == '.' && !dot) {
+      dot = true;
+      continue;
+    }
+    if ((c == 'e' || c == 'E') && digit) {
+      // the exponent: an optional sign, then at least one digit
+      ++i;
+      if (i < s.size() && (s[i] == '-' || s[i] == '+')) {
+        ++i;
+      }
+      bool exp_digit = false;
+      for (; i < s.size(); ++i) {
+        if (!is_digit(s[i])) {
+          return false;
+        }
+        exp_digit = true;
+      }
+      return exp_digit;
+    }
+    return false;
   }
   return digit;
 }
@@ -721,8 +774,10 @@ constexpr bool is_number(std::string_view s) noexcept
 template<class P>
 constexpr bool is_field(const GraphDecl<P>& g, std::string_view n) noexcept
 {
+  // the length first: a cheap miss keeps the compile-time check of the
+  // large graphs (REEC_D, 83 fields) inside clang's constexpr step limit
   for (const auto& f : g.fields) {
-    if (f.name == n) {
+    if (f.name.size() == n.size() && f.name == n) {
       return true;
     }
   }
@@ -730,11 +785,13 @@ constexpr bool is_field(const GraphDecl<P>& g, std::string_view n) noexcept
 }
 
 /// The functions and constants an "=expression" may use besides the
-/// fields (the text is documentation for the GUI: the engine takes the
-/// parameter's `value`).
+/// fields (param_expr.hpp: the text is what --dump-models exports and
+/// the models.json loader evaluates; the compiled engine takes the
+/// parameter's `value`, the parity test checks that both agree).
 constexpr bool is_expr_builtin(std::string_view n) noexcept
 {
-  constexpr std::array<std::string_view, 7> k_builtins {
+  constexpr std::array<std::string_view, 8> k_builtins {
+      "if",
       "cos",
       "sin",
       "sqrt",
@@ -885,7 +942,7 @@ constexpr void visit_graph_problems(const GraphDecl<P>& g, F&& report)
   constexpr std::size_t k_max_blocks = k_graph_max_blocks;
   constexpr std::size_t k_max_ports = 8;
   if (g.blocks.size() > k_max_blocks) {
-    report("too many blocks (64 max)", g.model);
+    report("too many blocks (96 max)", g.model);
     return;
   }
   // ids
@@ -1033,13 +1090,15 @@ constexpr void visit_graph_problems(const GraphDecl<P>& g, F&& report)
     if (in.init_fallback && !in.endpoint.starts_with("slot.")) {
       report("init_fallback on an input that is not a slot", in.id);
     }
-    const bool is_const = in.endpoint == "const";
+    const bool is_const = in.endpoint == "const"
+        || (in.optional && in.endpoint.starts_with("slot."));
     if ((!is_const && uses_f != !in.param.empty())
         || (!in.param.empty() && !param_ok(in.param)))
     {
       report(
           "bus.f / bus.df need param = the filter time constant (field "
-          "or number); const takes an optional param = its value",
+          "or number); const and an optional slot take an optional "
+          "param = its value (the slot's while it is empty)",
           in.id);
     }
   }
@@ -1116,7 +1175,13 @@ constexpr void visit_graph_problems(const GraphDecl<P>& g, F&& report)
         report("input port not wired exactly once", g.blocks[b].id);
       }
     }
-    if (out_wired[b] == 0) {
+    // a block read only as the initial value of a state (init_from) is
+    // used too
+    if (out_wired[b] == 0
+        && std::ranges::none_of(g.blocks,
+                                [&](const auto& o)
+                                { return o.init_from == g.blocks[b].id; }))
+    {
       report("block output not used", g.blocks[b].id);
     }
   }

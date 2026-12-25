@@ -9,12 +9,13 @@ in a `models.json` by generator uid, runs the RMS simulation with the
 signed margin per criterion (whitepaper `docs/whitepaper-oracle.md`
 §3–4).
 
-It is the *minimal wiring* (#1054) plus a one-shot CLI. It is **not**:
+It is the *minimal wiring* plus a one-shot CLI. It is **not**:
 
 - the `libgtopt_oracle_stability.so` plugin with the C table
-  `gtopt_oracle_ops`: there is no ABI here, no
-  `create/set_*/solve/destroy`, no snapshot/restore and no exposed
-  pooled envs;
+  `gtopt_oracle_ops`: that is `plugin/` + `source/oracle_plugin.cpp`
+  (oracle ABI 2 of gtopt's `include/gtopt/oracle_plugin.h`, with
+  `create/set_*/solve/destroy`, snapshot/restore, CCT and gradients);
+  this binary uses none of it;
 - the gtopt consumer that queries per block inside the optimization:
   the master-slave loop is demonstrated today through
   files — a process invokes this binary and reads the JSON verdict.
@@ -38,7 +39,9 @@ gtopt_oracle REQUEST.json [--out VERDICT.json] [--trajectory RUN.csv]
 ```
 
 Without `--out` the verdict goes to stdout. `--trajectory` implies
-`record_trajectories` and also writes the sampled trajectory (CSV).
+`record_trajectories` and also writes the sampled trajectory: CSV for a
+`.csv` name, Parquet for `.parquet` (the default of any other name; CSV in
+a build without Arrow).
 Exit codes: **0** = verdict written (whatever it says), **1** = error
 (parsing, build, integration; the message goes to stderr with its
 `EnvStatus` code), **2** = usage.
@@ -55,7 +58,7 @@ build/oracle/gtopt_oracle examples/oracle/fault_slow_clear.json
 
 See `examples/oracle/README.md` for the details of the case.
 
-## C++ API (the reusable piece of #1054)
+## C++ API (the reusable piece)
 
 `include/gtopt_stability/oracle.hpp`:
 
@@ -117,7 +120,7 @@ std::string oracle_verdict_to_json(const OracleVerdict&);
 }
 ```
 
-The complete programmatic path (#1054): `models.json + system state →
+The complete programmatic path: `models.json + system state →
 ModelLoader → BlockDiagramDae (instancia por uid) → Simulation::build →
 Simulation::run` — implemented in `source/oracle.cpp` on top of
 `StabilityEnv` (which is `Simulation::build/run` + `MarginTracker`, the
@@ -129,14 +132,14 @@ A request is a network case + a dynamic side-car + the reference to the
 `models.json` + the contingency + the horizon, in a single JSON. The
 field names are those of the gtopt contract (mirror of the stability
 case, `json_network.hpp` / `json_dynamic.hpp`), so what gtopt emits can
-be consumed almost verbatim (#1062).
+be consumed almost verbatim.
 
 ```jsonc
 {
   "format": "gtopt-stab-oracle/1",
   "models_file": "models.json",        // relativo al directorio del request
   "system": {
-    "options": {"s_base": 100, "f_base": 50},   // f_base default 50 (#1062;
+    "options": {"s_base": 100, "f_base": 50},   // f_base default 50 (contract;
                                                 // 0 o negativo: error)
     "bus_array":     [{"uid": 1, "name": "b1", "type": "slack",
                         "vm": 1.0, "va_deg": 0.0}, ...],
@@ -151,7 +154,7 @@ be consumed almost verbatim (#1062).
     "gencls_array": [{"uid": 41, "name": "m1", "generator": 21,
                       "h": 2.5, "d": 0.5, "xdp": 0.30}, ...]
   },                                    // máquina por uid de generador
-  "model_instance_array": [            // instancias del models.json (#1057)
+  "model_instance_array": [            // instancias del models.json
     {"uid": 51, "name": "g2_gov", "generator": 22, "model": "tgov1",
      "role": "governor",
      "params": {"r": 0.05, "t1": 0.3, "t2": 0.1, "t3": 0.4, "dt": 0.02,
@@ -175,14 +178,14 @@ be consumed almost verbatim (#1062).
 Notes:
 
 - `f_base` (`system.options`) feeds all verdicts in Hz; default 50,
-  value ≤ 0 rejected (#1062).
+  value ≤ 0 rejected.
 - `demand.zip` (`pz pi pp qz qi qp`): impedance/current/power shares.
   Absent → constant power (fixed PQ, the agreed default); a completely
   absent triple also falls back to constant power; when given, each
   triple must sum to 1. The engine default (no zip record) is
   all-impedance and is **not** exposed through this gate.
 - `model_instance_array` implements the `model_instance_array` of the
-  foreign `dynamics` section of the planning (#1057): the
+  foreign `dynamics` section of the planning: the
   element→model link is the `generator` field (uid) + `model` (name of
   the definition in models.json), with the parameters (CON) per
   instance.
@@ -193,7 +196,8 @@ Notes:
   `type` (`bus_fault`, `clear_fault`, `line_trip`, `line_close`,
   `load_step`, `generator_trip`, `generation_reduce`, `load_shed`,
   `load_reconnect`, `reference_change`) with `bus` / `line` /
-  `generator` / `demand` = element **uids**.
+  `generator` / `demand` = element **uids**.  Every event must come
+  before `horizon_t`: one at or after it is an error, not ignored.
 
 ## Output schema (`gtopt-stab-oracle-result/1`)
 
@@ -202,18 +206,21 @@ Notes:
   "format": "gtopt-stab-oracle-result/1",
   "stable": false,
   "metrics": [                         // un margen firmado por criterio
-    {"name": "angle_spread", "unit": "rad",
+    {"name": "angle_spread", "verdict": "fail", "unit": "rad",
      "margin": -0.17220484729656427,   // firmado: + cumple / − violado
      "criterion": 3.141592653589793,
      "where": [22, 21],                // uids que lo fijan (máquinas)
      "t": 0.6354876596568432},         // cuándo
-    {"name": "nadir", "unit": "Hz", "margin": 1.2, "criterion": 48.8,
+    {"name": "nadir", "verdict": "pass", "unit": "Hz",
+     "margin": 1.2, "criterion": 48.8,
      "where": [21], "t": 0},
-    {"name": "rocof", "unit": "Hz/s", "margin": -1.0817370717184644,
+    {"name": "rocof", "verdict": "fail", "unit": "Hz/s",
+     "margin": -1.0817370717184644,
      "criterion": 2, "where": [21], "t": 0.22330815340541724},
-    {"name": "voltage", "unit": "p.u.", "criterion": 0.8, "where": [], "t": 0}
+    {"name": "voltage", "verdict": "not_evaluated", "unit": "p.u.",
+     "criterion": 0.8, "where": [], "t": 0}
                                        // "margin" se omite (null) cuando el
-  ],                                   // criterio no llegó a aplicar
+  ],                                   // criterio no se midió (not_evaluated)
   "shed_mw": 0, "tripped_mw": 0,
   "stats": {"steps": 32, "newton_iters": 57, "factorizations": 23,
             "mode_events": 1, "t_final": 0.6354876596568432,
@@ -222,15 +229,18 @@ Notes:
 }
 ```
 
-`stable` = all finite margins ≥ 0. The margins are those of
+`stable` = every criterion measured and met.  A criterion the run did not
+measure is `not_evaluated`, never met: the voltage when the horizon ends
+before the last event + `voltage_recovery_s`, or the angle, nadir and
+RoCoF of a system without synchronous machines.  The margins are those of
 `StabilityEnv` (§3.1 of `docs/stability-env.md`): nadir and RoCoF of the
 COI frequency per island, rotor angle spread per island, minimum |V| in
 a post-event window; each one with the signature (uids, t) of whoever
 set it — the response level of whitepaper §4.4.
 
-## What is missing for #1055 / #1056 (the explicit gap)
+## What is missing (the explicit gap)
 
-Towards the **.so plugin (#1055)**:
+Towards the **.so plugin**:
 
 - The C table `gtopt_oracle_ops` (ABI 1, `create/destroy/set_*/solve/
   snapshot/restore` on top of `StabilityEnv`) and the entry point
@@ -245,10 +255,10 @@ Towards the **.so plugin (#1055)**:
 - Gradients ∂margin/∂p (finite differences + rebind): not implemented.
 - Cancellation / timeouts per evaluation (ABI v2 of the whitepaper).
 
-Towards the **gtopt consumer (#1056)**:
+Towards the **gtopt consumer**:
 
 - The `dynamic_model` field in the planning elements and the
-  `dynamic_check_array` with `check_points` (#1057) — on the gtopt side;
+  `dynamic_check_array` with `check_points` — on the gtopt side;
   here the equivalent (`model_instance_array`) is already consumed.
 - `--emit-operating-points` from `ac_check` and the master-slave loop
   around the PCP; the agreed Phase 0 (subprocess + files) can use
@@ -258,7 +268,7 @@ Towards the **gtopt consumer (#1056)**:
   operating point, etc.): the prototype does not validate coherence
   with the master.
 - Full consumption of the gtopt contract: `f_base` and `zip` already
-  come in through the request (#1062), but the path
+  come in through the request, but the path
   `--gtopt-case … --operating-point …` is still that of `gtopt_dyn`.
 
 ## Tests

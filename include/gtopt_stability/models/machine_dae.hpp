@@ -20,10 +20,14 @@
  * it injects I(δ, V, emfs) into its bus.  Unknowns: δ [rad], Δω [p.u.]
  * (mass 2H) and the model's flux states (mass = their time constant).
  *
- * Swing (`SwingForm`), Te the air-gap power Pe + Ra|I|²:
+ * Swing (`SwingForm`), Te the air-gap power Pe + Ra|I|² (the stator
+ * copper loss decelerates the rotor; ANDES te = ψd·iq − ψq·id, PSS/E):
  *   pss_e:  2H Δω' = (Pm − D·Δω)/(1+Δω) − Te
- *   torque: 2H Δω' = Pm/(1+Δω) − Pe − D·Δω   (TOPS GEN, PowerFactory)
- *   power:  2H Δω' = Pm − Pe − D·Δω
+ *   torque: 2H Δω' = Pm/(1+Δω) − Te − D·Δω   (TOPS GEN, PowerFactory)
+ *   power:  2H Δω' = Pm − Te − D·Δω          (ANDES, PSAT)
+ *   torque_terminal / power_terminal: the same with the terminal power
+ *   Pe instead of Te (the forms before 2026-12-08; equal when Ra = 0).
+ * Pm0 = Te0 (Pe0 in the *_terminal forms).
  *   δ' = ω_b·Δω.
  *
  * Equation sources: TOPS `GEN` (MIT) for Sixth; PowerSimulationsDynamics.jl
@@ -34,8 +38,10 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include <gtopt_stability/dynamic.hpp>
 #include <gtopt_stability/models/context.hpp>
@@ -49,7 +55,16 @@ enum class SwingForm : std::uint8_t
   pss_e,
   torque,
   power,
+  torque_terminal,  ///< torque with the terminal power Pe (no Ra·I²)
+  power_terminal,  ///< power with the terminal power Pe (no Ra·I²)
 };
+
+/// True when the swing equation's electrical power is the air-gap power
+/// Te = Pe + Ra·I² (every form but the *_terminal ones).
+[[nodiscard]] constexpr bool swing_air_gap(SwingForm f) noexcept
+{
+  return f != SwingForm::torque_terminal && f != SwingForm::power_terminal;
+}
 
 [[nodiscard]] std::optional<SwingForm> parse_swing(std::string_view s);
 
@@ -90,7 +105,7 @@ enum class MachineSignal : std::uint8_t
   pe,  ///< electrical power P_e = vd·id + vq·iq
   pm,  ///< mechanical power (the governor's unknown, else P_m0)
   pacc,  ///< accelerating power P_m − (electrical power of the swing
-         ///< equation: T_e = P_e + Ra·I² in the PSS/E form, else P_e)
+         ///< equation: T_e = P_e + Ra·I², P_e in the *_terminal forms)
   ifd,  ///< field current X_ad·I_fd (PSS/E LADIFD); none on GENCLS
   it_re,  ///< terminal current, network frame, real part
   it_im,  ///< terminal current, imaginary part
@@ -363,17 +378,49 @@ private:
   VarIdx m_eqp_ {}, m_edp_ {}, m_eqpp_ {}, m_edpp_ {};
 };
 
+/// PSS/E machine saturation Se(x) of S(1.0) = s10, S(1.2) = s12, with
+/// its derivative: quadratic B (x − A)² / x above the knee A (GENROU,
+/// GENSAL) or exponential s10·x^n, n = ln(s12/s10)/ln 1.2 (GENROE,
+/// GENSAE; OpenIPSL `SE_exp`).  s10 = 0 or s12 = 0: no saturation, as
+/// PSS/E.
+class PsseSaturation
+{
+public:
+  enum class Kind : std::uint8_t
+  {
+    quadratic,
+    exponential,
+  };
+  PsseSaturation() = default;
+  PsseSaturation(Kind kind, double s10, double s12) noexcept;
+  [[nodiscard]] std::pair<double, double> operator()(double x) const noexcept;
+  [[nodiscard]] Kind kind() const noexcept { return m_kind_; }
+
+private:
+  Kind m_kind_ {Kind::quadratic};
+  double m_a_ {0.0};  ///< knee A (quadratic) or exponent n (exponential)
+  double m_b_ {0.0};  ///< B (quadratic) or s10 (exponential); 0: off
+};
+
 /// PSS/E GENROU (quadratic saturation on |ψ''|).
 class GenrouDae final : public MachineDae
 {
 public:
-  GenrouDae(const DaeContext& ctx, Common c, const Genrou& p);
+  /// `kind` exponential: PSS/E GENROE (same model, Se(x) = S10·x^n)
+  GenrouDae(const DaeContext& ctx,
+            Common c,
+            const Genrou& p,
+            PsseSaturation::Kind kind = PsseSaturation::Kind::quadratic);
   [[nodiscard]] std::string_view model() const noexcept override
   {
-    return "genrou";
+    return m_sat_.kind() == PsseSaturation::Kind::exponential ? "genroe"
+                                                              : "genrou";
   }
-  /// Se(x) = B (x − A)² / x for x > A, else 0; and dSe/dx.
-  [[nodiscard]] std::pair<double, double> saturation(double x) const noexcept;
+  /// Se(x) and dSe/dx (PsseSaturation).
+  [[nodiscard]] std::pair<double, double> saturation(double x) const noexcept
+  {
+    return m_sat_(x);
+  }
 
 protected:
   void emfs(std::span<const double> z,
@@ -407,7 +454,7 @@ private:
 
   Genrou m_p_;
   double m_gd1_ {}, m_gq1_ {}, m_gd2_ {}, m_gq2_ {}, m_gqd_ {};
-  double m_sat_a_ {0.0}, m_sat_b_ {0.0};
+  PsseSaturation m_sat_ {};
   VarIdx m_eqp_ {}, m_edp_ {}, m_psikd_ {}, m_psikq_ {};
 };
 
@@ -421,12 +468,24 @@ private:
 class GensalDae final : public MachineDae
 {
 public:
-  GensalDae(const DaeContext& ctx, Common c, const Gensal& p);
+  /// `kind` exponential: PSS/E GENSAE, Se(x) = S10·x^n of the air-gap
+  /// flux |ψ''| on both axes (XadIfd = e'q + Se ψ''d + …, T''q0 ψ''q' =
+  /// … − Se (Xq − Xl)/(Xd − Xl) ψ''q; OpenIPSL PSSE.GENSAE and
+  /// PowerSimulationsDynamics.jl SalientPoleExponential, both verified
+  /// against PSS/E)
+  GensalDae(const DaeContext& ctx,
+            Common c,
+            const Gensal& p,
+            PsseSaturation::Kind kind = PsseSaturation::Kind::quadratic);
   [[nodiscard]] std::string_view model() const noexcept override
   {
-    return "gensal";
+    return m_sat_.kind() == PsseSaturation::Kind::exponential ? "gensae"
+                                                              : "gensal";
   }
-  [[nodiscard]] std::pair<double, double> saturation(double x) const noexcept;
+  [[nodiscard]] std::pair<double, double> saturation(double x) const noexcept
+  {
+    return m_sat_(x);
+  }
 
 protected:
   void emfs(std::span<const double> z,
@@ -454,10 +513,29 @@ private:
   [[nodiscard]] double field(std::span<const double> z,
                              const StatorEval& s,
                              Grad& g) const;
+  /// PSS/E GENSAE (exponential): saturation of the air-gap flux on both
+  /// axes, not of e'q on the d axis only.
+  [[nodiscard]] bool gensae() const noexcept
+  {
+    return m_sat_.kind() == PsseSaturation::Kind::exponential;
+  }
+  /// Air-gap flux ψ'' = (ψ''d, ψ''q), Se(|ψ''|), dSe/d|ψ''| and
+  /// d|ψ''|/d(e'q, ψkd, ψ''q).
+  struct Airgap
+  {
+    double psid {0.0};
+    double psiq {0.0};
+    double se {0.0};
+    double dse {0.0};
+    double dpsi_x0 {0.0};
+    double dpsi_x1 {0.0};
+    double dpsi_x2 {0.0};
+  };
+  [[nodiscard]] Airgap airgap(std::span<const double> z) const noexcept;
 
   Gensal m_p_;
-  double m_gd1_ {}, m_gd2_ {};
-  double m_sat_a_ {0.0}, m_sat_b_ {0.0};
+  double m_gd1_ {}, m_gd2_ {}, m_gqd_ {};
+  PsseSaturation m_sat_ {};
   VarIdx m_eqp_ {}, m_psikd_ {}, m_psiqpp_ {};
 };
 

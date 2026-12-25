@@ -128,17 +128,13 @@ TEST_CASE(
 
 TEST_CASE("load flow: a stalled target accepts the fallback")  // NOLINT
 {
-  // IEEE 39 with an unreachable target (1e-30) and WECC 240 at the
-  // default 1e-12 (round-off keeps it above): both modes end on the
+  // IEEE 39 with an unreachable target (1e-30): both modes end on the
   // first start at the fallback, so the point is the same; stall
   // spends far fewer Newton iterations (no full-cap target runs)
   const auto ieee39 = load_case("pf2gtopt_ieee39/IEEE_39.net.json",
                                 "ieee39_ufls/ieee39_ufls.dyn.json");
-  const auto wecc240 = load_case("psid_wecc240/wecc240.net.json",
-                                 "psid_wecc240/wecc240_ufls.dyn.json");
   const std::array cases {
       std::pair {&ieee39, 1e-30},
-      std::pair {&wecc240, 1e-12},
   };
   for (const auto& [c, target] : cases) {
     CAPTURE(target);

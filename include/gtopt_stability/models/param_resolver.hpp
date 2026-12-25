@@ -23,9 +23,11 @@
 #pragma once
 
 #include <optional>
+#include <span>
 #include <string_view>
 
 #include <gtopt_stability/dynamic.hpp>
+#include <gtopt_stability/models/block_graph.hpp>
 
 namespace gtopt::stab
 {
@@ -84,6 +86,35 @@ public:
 
 private:
   const Sexs* m_rec_;
+};
+
+/// A record's CONs through the `FieldDecl<P>` table of its compiled
+/// declaration (derived fields included): the resolver that binds a
+/// models.json form of a compiled graph to the same record, so the two
+/// compile to the same graph (the parity test, and the bundled library
+/// on the records of a dyn.json).
+template<class P>
+class FieldTableResolver final : public ParamResolver
+{
+public:
+  FieldTableResolver(std::span<const FieldDecl<P>> fields, const P& record)
+      : m_fields_(fields)
+      , m_rec_(&record)
+  {
+  }
+  [[nodiscard]] std::optional<double> find(std::string_view name) const override
+  {
+    for (const auto& f : m_fields_) {
+      if (f.name == name) {
+        return f.get(*m_rec_);
+      }
+    }
+    return std::nullopt;
+  }
+
+private:
+  std::span<const FieldDecl<P>> m_fields_;
+  const P* m_rec_;
 };
 
 }  // namespace gtopt::stab

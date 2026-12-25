@@ -20,7 +20,7 @@ andes.config_logger(stream_level=40)
 # default keeps the raw's dispatch (no Q limits): ANDES_PV2PQ=0.  Set 1
 # only when gtopt runs with Q limits (--lf-q-limits 1); otherwise a unit
 # clamped at Qmin in ANDES looks like an initialisation difference
-# (cases/psid_wecc240/README.md, 3731 'NH').
+# (WECC 240, 3731 'NH').
 pv2pq = int(os.environ.get("ANDES_PV2PQ", "0"))
 opts = [
     f"Runtime.numba={numba}",

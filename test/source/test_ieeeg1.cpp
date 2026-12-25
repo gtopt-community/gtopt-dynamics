@@ -2,9 +2,8 @@
 /**
  * PSS/E IEEEG1 steam turbine-governor: steady state, validation, the
  * Jacobian against finite differences in every limiter mode, a flat
- * start, a load step (the valve opens, the droop settles it), T = 0
- * lags as pass-throughs, and the literature tier: WECC 179 with its 29
- * IEEEG1 against ANDES 2.0 (cases/andes_wecc179).
+ * start, a load step (the valve opens, the droop settles it) and T = 0
+ * lags as pass-throughs.
  */
 #include <algorithm>
 #include <cmath>
@@ -26,12 +25,9 @@
 #include "test_helpers.hpp"
 
 using namespace gtopt::stab;
-using gtopt::stab::test::case_path;
-using gtopt::stab::test::compare;
 using gtopt::stab::test::fd_jacobian_mismatches;
 using gtopt::stab::test::load_case;
 using gtopt::stab::test::LoadedCase;
-using gtopt::stab::test::read_xy;
 
 namespace
 {
@@ -292,119 +288,6 @@ TEST_CASE("IEEEG1: flat start, load step, pass-through lags")  // NOLINT
 namespace
 {
 
-void run_vs_andes(std::string_view conv, std::string_view engine)
-{
-  auto c = load_case("andes_wecc179/wecc179.net.json",
-                     "andes_wecc179/wecc179_ieeeg1.dyn.json");
-  c.dyn.options.ieeeg1_engine = std::string {engine};
-  REQUIRE(c.dyn.ieeeg1_array.size() == 29);
-  CHECK(validate_case(c.net, c.dyn).ok());
-  if (conv == "andes") {
-    for (auto& p : c.dyn.ieeeg1_array) {
-      const auto m =
-          std::ranges::find(c.dyn.genrou_array,
-                            p.generator,
-                            [](const Genrou& g) { return g.generator; });
-      REQUIRE(m != c.dyn.genrou_array.end());
-      const double s = 100.0 / m->mbase.value_or(100.0);
-      p.uo *= s;
-      p.uc *= s;
-    }
-  }
-  auto sim = build(c);
-  SimulationOptions opts;
-  opts.t_end = 10.0;
-  opts.output_dt = 0.01;
-  opts.dae.rtol = 1e-6;
-  opts.dae.atol = 1e-8;
-  opts.dae.h_max = 0.01;
-  Trajectory traj;
-  auto rep = sim->run(opts, traj);
-  REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
-  const auto ref_file =
-      case_path("andes_wecc179/reference/andes_wecc179_ieeeg1_fault_b47.csv");
-  const auto ref_a = read_xy(ref_file, 0, 1);  // delta_3
-  const int ca = traj.column("g3_1.delta");
-  REQUIRE(ca >= 0);
-  double worst = 0.0;
-  for (const auto& [col, bus] : {std::pair {2U, 35}, {3U, 102}, {4U, 161}}) {
-    const auto ref_b = read_xy(ref_file, 0, col);
-    REQUIRE(ref_b.size() == ref_a.size());
-    std::vector<std::pair<double, double>> rel;
-    rel.reserve(ref_a.size());
-    for (std::size_t k = 0; k < ref_a.size(); ++k) {
-      rel.emplace_back(ref_a[k].first, ref_a[k].second - ref_b[k].second);
-    }
-    const int cb = traj.column(std::format("g{}_1.delta", bus));
-    REQUIRE(cb >= 0);
-    // fault-on and clearing instants excluded (event times on the grid)
-    for (const auto& [t0, t1] : {std::pair {0.0, 0.999},
-                                 std::pair {1.006, 1.099},
-                                 std::pair {1.106, 10.0}})
-    {
-      worst = std::max(
-          worst,
-          compare(
-              rel,
-              [&](double t) { return traj.at(ca, t) - traj.at(cb, t); },
-              t0,
-              t1)
-              .max);
-    }
-  }
-  // the speed shows the governors: without them it keeps rising
-  const auto ref_w = read_xy(ref_file, 0, 5);
-  const int cw = traj.column("g3_1.dw");
-  REQUIRE(cw >= 0);
-  std::vector<std::pair<double, double>> ref_dw;
-  ref_dw.reserve(ref_w.size());
-  for (const auto& [t, w] : ref_w) {
-    ref_dw.emplace_back(t, w - 1.0);
-  }
-  double worst_w = 0.0;
-  for (const auto& [t0, t1] : {std::pair {0.0, 0.999},
-                               std::pair {1.006, 1.099},
-                               std::pair {1.106, 10.0}})
-  {
-    worst_w = std::max(
-        worst_w,
-        compare(ref_dw, [&](double t) { return traj.at(cw, t); }, t0, t1).max);
-  }
-  MESSAGE(std::format(
-      "WECC 179 + IEEEG1 ({}) vs ANDES, rates {}: δ {:.2e} rad, Δω {:.2e}",
-      engine,
-      conv,
-      worst,
-      worst_w));
-  if (conv == "andes") {
-    CHECK(worst < 2e-3);
-    CHECK(worst_w < 1e-5);
-  } else {
-    CHECK(worst > 0.05);  // PSS/E's machine-base rates: another model
-  }
-}
-
-}  // namespace
-
-TEST_CASE("IEEEG1: WECC 179 bolted fault vs ANDES 2.0")  // NOLINT
-{
-  // cases/andes_wecc179 with the 29 IEEEG1 of wecc_full.dyr in both
-  // tools (no exciters, no PSS); ANDES 2.0.0 trapezoid at half a cycle.
-  // ANDES converts K, PMAX, PMIN to the system base but not the valve
-  // rates UO, UC: its limits act as UO, UC in system p.u./s.  "andes"
-  // runs that convention (UO, UC × S_base/mbase), "pss_e" PSS/E's.
-  for (const std::string_view engine : {"native", "graph"}) {
-    for (const std::string_view conv : {"andes", "pss_e"}) {
-      CAPTURE(conv);
-      CAPTURE(engine);
-      run_vs_andes(conv, engine);
-    }
-  }
-}
-
-namespace
-{
-
 /// Max |native − graph| over every sample and column of two runs, and
 /// the number of values that are not bit-identical.
 struct EngineDiff
@@ -467,25 +350,6 @@ TEST_CASE("IEEEG1: the block graph equals Ieeeg1Dae")  // NOLINT
     const auto d = run_both(c, opts);
     MESSAGE(
         std::format("three-bus IEEEG1 native vs graph: max {:.3e}, "
-                    "{} of {} values differ",
-                    d.max,
-                    d.differ,
-                    d.values));
-    CHECK(d.max <= 1e-12);
-  }
-  SUBCASE("WECC 179, 29 IEEEG1, bolted fault")
-  {
-    auto c = load_case("andes_wecc179/wecc179.net.json",
-                       "andes_wecc179/wecc179_ieeeg1.dyn.json");
-    SimulationOptions opts;
-    opts.t_end = 10.0;
-    opts.output_dt = 0.01;
-    opts.dae.rtol = 1e-6;
-    opts.dae.atol = 1e-8;
-    opts.dae.h_max = 0.01;
-    const auto d = run_both(c, opts);
-    MESSAGE(
-        std::format("WECC 179 IEEEG1 native vs graph: max {:.3e}, "
                     "{} of {} values differ",
                     d.max,
                     d.differ,

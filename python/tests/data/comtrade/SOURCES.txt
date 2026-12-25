@@ -1,0 +1,8 @@
+IEEE C37.111 COMTRADE sample records, copied unchanged (MIT licences beside them).
+
+pyc_*   from python-comtrade tests/sample_files (MIT, LICENSE-python-comtrade.md)
+        https://github.com/dparrini/python-comtrade/tree/master/tests/sample_files
+rust_*  from drewsilcock/comtrade tests/comtrade_files (MIT, LICENSE-rust-comtrade)
+        https://github.com/drewsilcock/comtrade/tree/main/tests/comtrade_files
+
+Accessed 2026-12-08.

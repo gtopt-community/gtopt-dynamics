@@ -37,6 +37,8 @@ std::vector<std::pair<std::string, std::string>> shipped_cases()
       {"psd_three_bus/three_bus.json", "psd_three_bus/genrou_nosat.dyn.json"},
       {"psd_three_bus/three_bus.json", "psd_three_bus/sexs.dyn.json"},
       {"kundur_k2a/k2a.json", "kundur_k2a/k2a.dyn.json"},
+      {"kundur_k2a/k2a.json", "kundur_k2a/k2a_hydro_ieeeg3.dyn.json"},
+      {"kundur_k2a/k2a.json", "kundur_k2a/k2a_hydro_hygov.dyn.json"},
       {"ieee9_classical/ieee9.json", "ieee9_classical/ieee9.dyn.json"},
       {"openipsl_esst4b/openipsl_esst4b.json",
        "openipsl_esst4b/openipsl_esst4b.dyn.json"},
@@ -93,6 +95,9 @@ TEST_CASE("validate_case: every shipped case is clean")  // NOLINT
     const auto c = load_case(n, d);
     const auto r = validate_case(c.net, c.dyn, {.t_end = 20.0});
     CHECK_MESSAGE(r.ok(), error_text(r));
+    // no unit spinning at 0 MW by accident (tools/scan_online_zero_mw.py
+    // checks every case under cases/)
+    CHECK(count_rule(r, "status.online_zero_mw") == 0);
     for (const auto& w : r.warnings) {
       MESSAGE(w);
     }
@@ -223,10 +228,46 @@ TEST_CASE("validate_case: each rule fires on a corrupted case")  // NOLINT
         },
         {.t_end = 10.0});
     CHECK(has(r, "event.horizon", "event_array", "time"));
+    // at the horizon itself the run does not apply it either
+    CHECK(has(corrupt(
+                  [](NetworkCase& /*nc*/, DynamicSystem& dyn)
+                  {
+                    dyn.event_array.push_back(Event {.uid = 90,
+                                                     .name = "at_end",
+                                                     .time = 10.0,
+                                                     .type = "line_trip",
+                                                     .line = 1});
+                  },
+                  {.t_end = 10.0}),
+              "event.horizon",
+              "event_array",
+              "time"));
     CHECK(has(r, "enum.event_type", "event_array", "type"));
     CHECK(has(r, "ref.line", "event_array", "line"));
     CHECK(has(r, "event.time", "event_array", "time"));
     CHECK(has(r, "event.clear_without_fault", "event_array", "bus"));
+  }
+  SUBCASE("a generation_reduce without its share")
+  {
+    // it used to cut the whole unit
+    const auto reduce = [](gtopt::OptReal fraction)
+    {
+      return corrupt(
+          [fraction](NetworkCase& /*nc*/, DynamicSystem& dyn)
+          {
+            dyn.event_array.push_back(Event {
+                .uid = 90,
+                .name = "reduce",
+                .time = 1.0,
+                .type = "generation_reduce",
+                .generator = 1,
+                .fraction = fraction,
+            });
+          });
+    };
+    CHECK(has(reduce({}), "event.missing_value", "event_array", "fraction"));
+    CHECK(has(reduce(0.0), "range.fraction", "event_array", "fraction"));
+    CHECK(reduce(0.3).ok());
   }
   SUBCASE("a fault cleared at its own instant")
   {
@@ -265,19 +306,25 @@ TEST_CASE("validate_case: each rule fires on a corrupted case")  // NOLINT
     CHECK(has(r, "range.positive", "line_array", "tap"));
     CHECK(has(r, "count.slack", "bus_array", "type"));
   }
-  SUBCASE("schema v2: contracts not simulated, options, IEEET1 saturation")
+  SUBCASE("schema v2: unsupported options, options, IEEET1 saturation")
   {
     const auto r = corrupt(
         [](NetworkCase& /*nc*/, DynamicSystem& dyn)
         {
-          dyn.esst1a_array.push_back(Esst1a {.uid = 5, .name = "p2"});
+          // PSS/E's KE = 0 (computed at initialisation) is not supported
+          dyn.esdc1a_array.push_back(Esdc1a {
+              .uid = 5,
+              .name = "p2",
+              .generator = 999,
+              .ke = 0.0,
+          });
           dyn.options.unmodeled_generator = std::string {"nope"};
           dyn.options.frequency_reference = std::string {"bus"};
           dyn.stab1_array[0].k_t = k_nan;
           dyn.ieeet1_array.push_back(
               Ieeet1 {.uid = 9, .name = "x", .generator = 999, .sat_a = 0.1});
         });
-    CHECK(has(r, "model.unsupported", "esst1a_array", "uid"));
+    CHECK(has(r, "model.unsupported", "esdc1a_array", "ke"));
     CHECK(has(r, "enum.unmodeled_generator", "options", "unmodeled_generator"));
     CHECK(has(r, "enum.frequency_reference", "options", "frequency_reference"));
     CHECK(has(r, "range.finite", "stab1_array", "k_t"));
@@ -491,6 +538,17 @@ TEST_CASE(  // NOLINT
     const auto r = validate_case(c.net, c.dyn);
     CHECK(has(r, "range.order", "ieeet1_array", "e2"));
   }
+  SUBCASE("IEEET1 KE = 0: the PSS/E convention is flagged (warning)")
+  {
+    auto c = load_case("pf2gtopt_wscc9/nine_bus_avr_pss.net.json",
+                       "pf2gtopt_wscc9/nine_bus_avr_pss.dyn.json");
+    REQUIRE_FALSE(c.dyn.ieeet1_array.empty());
+    CHECK_FALSE(
+        has(validate_case(c.net, c.dyn), "model.convention", "ieeet1_array", "ke"));
+    c.dyn.ieeet1_array.front().ke = 0.0;
+    const auto r = validate_case(c.net, c.dyn);
+    CHECK(has(r, "model.convention", "ieeet1_array", "ke"));
+  }
   SUBCASE("a reversed ordering is still rejected")
   {
     auto c = load_case("psd_three_bus/three_bus.json",
@@ -519,15 +577,17 @@ TEST_CASE(  // NOLINT
 TEST_CASE("validate_case runs on gtopt's check registry")  // NOLINT
 {
   const auto& reg = case_check_registry();
-  REQUIRE(reg.size() == 8);
+  REQUIRE(reg.size() == 10);
   const std::vector<std::string> names {"network",
                                         "machines",
                                         "converters",
                                         "controllers",
                                         "loads",
+                                        "playback",
                                         "names",
                                         "events",
-                                        "protections"};
+                                        "protections",
+                                        "discrete_controls"};
   for (std::size_t i = 0; i < names.size(); ++i) {
     CHECK(reg.families()[i].name == names[i]);
     CHECK(reg.families()[i].cost == gtopt::CheckCost::cheap);
@@ -624,4 +684,74 @@ TEST_CASE("validate_case: suspect stator resistance (warning)")  // NOLINT
   CHECK(count_rule(with_ra(0.04, 0.03), "suspect.ra") == 1);  // >= X'd
   CHECK(count_rule(with_ra(0.003, 0.3), "suspect.ra") == 0);
   CHECK(count_rule(with_ra(0.0, 0.3), "suspect.ra") == 0);
+}
+
+TEST_CASE(
+    "validate_case: a synchronous unit online at 0 MW (warning)")  // NOLINT
+{
+  // G2 (bus B2, PV) at 0 MW: it spins, inertia, AVR and governor in.
+  // Legitimate (condenser, spinning reserve), so a warning; an explicit
+  // status silences it
+  const auto zero_mw = [](const gtopt::OptBool& active, gtopt::Uid uid)
+  {
+    auto c = kundur();
+    for (auto& g : c.net.generator_array) {
+      if (g.uid == uid) {
+        g.pgen = 0.0;
+        g.active = active;
+      }
+    }
+    return validate_case(c.net, c.dyn);
+  };
+  const auto c = kundur();
+  CHECK(count_rule(validate_case(c.net, c.dyn), "status.online_zero_mw") == 0);
+
+  const auto r = zero_mw({}, 2);
+  CHECK(count_rule(r, "status.online_zero_mw") == 1);
+  CHECK(r.ok());  // a warning, never an error
+  CHECK(error_text(r).find("status.online_zero_mw") == std::string::npos);
+  CHECK(has(r, "status.online_zero_mw", "generator_array", "active"));
+
+  // an explicit status: no warning either way
+  CHECK(count_rule(zero_mw(true, 2), "status.online_zero_mw") == 0);
+  CHECK(count_rule(zero_mw(false, 2), "status.online_zero_mw") == 0);
+  // the slack's pgen is a load-flow guess (G3 on B3)
+  CHECK(count_rule(zero_mw({}, 3), "status.online_zero_mw") == 0);
+
+  // no machine model (a fixed injection): not a spinning machine
+  {
+    auto u = kundur();
+    u.net.generator_array[1].pgen = 0.0;
+    std::erase_if(u.dyn.sixth_array,
+                  [](const auto& m) { return m.generator == 2; });
+    std::erase_if(u.dyn.sexs_array,
+                  [](const auto& m) { return m.generator == 2; });
+    std::erase_if(u.dyn.tgov1_array,
+                  [](const auto& m) { return m.generator == 2; });
+    std::erase_if(u.dyn.stab1_array,
+                  [](const auto& m) { return m.generator == 2; });
+    u.dyn.options.unmodeled_generator = "constant_power";
+    CHECK(count_rule(validate_case(u.net, u.dyn), "status.online_zero_mw")
+          == 0);
+  }
+  // an SVC at 0 MW (its normal state): no rotating machine, no warning
+  {
+    auto u = kundur();
+    u.net.generator_array.push_back(StabGenerator {
+        .uid = 5,
+        .name = "SVC",
+        .bus = 2,
+        .pgen = 0.0,
+        .qgen = 0.0,
+    });
+    u.dyn.csvgn1_array.push_back(Csvgn1 {
+        .uid = 1,
+        .name = "SVC",
+        .generator = 5,
+        .vmax = 1.0,
+        .vmin = 0.0,
+    });
+    const auto rs = validate_case(u.net, u.dyn);
+    CHECK(count_rule(rs, "status.online_zero_mw") == 0);
+  }
 }

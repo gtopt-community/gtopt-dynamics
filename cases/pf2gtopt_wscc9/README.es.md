@@ -2,7 +2,7 @@
 
 # WSCC 9 barras desde DGS — GENROU, GENSAL e IEEET1S
 
-Generado por `pf2gtopt` (gtopt, rama `ready/pf2gtopt-dyn-schema`) desde
+Generado por `pf2gtopt` (gtopt) desde
 `nine_bus_avr_pss.dgs`, exportación DGS 7.0 (PowerFactory 2024) de
 VeraGrid (<https://github.com/SanPen/VeraGrid>, commit 85ba867f,
 `src/tests/data/grids/DGS/native_options_pf2024/`, licencia MPL-2.0);

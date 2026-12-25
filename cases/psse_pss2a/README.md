@@ -32,3 +32,12 @@ gtopt-dynamics vs PSS/E (PSD's acceptance: Pe 5e-3, |V| 2e-3, ω 1e-4):
 |---|---|---|---|
 | PSS2A | 3.6e-5 | 1.3e-5 | 5.9e-7 |
 | PSS2B | 1.2e-4 | 2.8e-5 | 1.7e-6 |
+
+## Licence of the data
+
+The data derived from PowerSimulationsDynamics.jl
+(<https://github.com/NREL-Sienna/PowerSimulationsDynamics.jl>),
+BSD-3-Clause, Copyright (c) 2020, 2023 Alliance for Sustainable Energy,
+LLC and The Regents of the University of California, stay under that
+licence:
+[`LICENSE-PowerSimulationsDynamics`](LICENSE-PowerSimulationsDynamics).

@@ -1,0 +1,445 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "uel1",
+      "reference": "IEEE 421.5-2016 UEL1; Dynawo Uel1 (RTE, MPL-2.0)",
+      "inputs": [
+        {
+          "id": "vr",
+          "label": "Re Vt",
+          "unit": "p.u.",
+          "endpoint": "machine.vt_re"
+        },
+        {
+          "id": "vi",
+          "label": "Im Vt",
+          "unit": "p.u.",
+          "endpoint": "machine.vt_im"
+        },
+        {
+          "id": "ir",
+          "label": "Re It",
+          "unit": "p.u.",
+          "endpoint": "machine.it_re"
+        },
+        {
+          "id": "ii",
+          "label": "Im It",
+          "unit": "p.u.",
+          "endpoint": "machine.it_im"
+        },
+        {
+          "id": "vt",
+          "label": "|Vt|",
+          "unit": "p.u.",
+          "endpoint": "machine.vt"
+        },
+        {
+          "id": "g_off",
+          "label": "gate off",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "g_off"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vuel",
+          "label": "VUEL",
+          "unit": "p.u.",
+          "endpoint": "slot.exciter.vuel"
+        },
+        {
+          "id": "vuel_g",
+          "label": "VUEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.exciter.vuel_g"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "g_vr",
+          "kernel": "gain",
+          "params": {
+            "k": "kuc"
+          }
+        },
+        {
+          "id": "g_vi",
+          "kernel": "gain",
+          "params": {
+            "k": "kuc"
+          }
+        },
+        {
+          "id": "c_re",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "c_im",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "re2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "im2",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "c2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "c",
+          "kernel": "sqrt",
+          "params": {},
+          "label": "|·|"
+        },
+        {
+          "id": "vuc",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": -999,
+          "lim_max": "vucmax",
+          "state": "vuc"
+        },
+        {
+          "id": "g_kur",
+          "kernel": "gain",
+          "params": {
+            "k": "kur"
+          }
+        },
+        {
+          "id": "vur",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": -999,
+          "lim_max": "vurmax",
+          "state": "vur"
+        },
+        {
+          "id": "err",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "pi",
+          "kernel": "pi",
+          "params": {
+            "kp": "kul",
+            "ki": "kui"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vuimin",
+          "lim_max": "vuimax",
+          "state": "pi",
+          "init_state": "=if(kui>0,vuimin,0)"
+        },
+        {
+          "id": "ll1",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tu1",
+            "t2": "tu2",
+            "ratio": "=if(tu2>0,tu1/tu2,1)"
+          },
+          "state": "x1"
+        },
+        {
+          "id": "ll2",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tu3",
+            "t2": "tu4",
+            "ratio": "=if(tu4>0,tu3/tu4,1)"
+          },
+          "state": "x2"
+        },
+        {
+          "id": "v",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vuimin",
+          "lim_max": "vuimax",
+          "state": "v"
+        },
+        {
+          "id": "g_s",
+          "kernel": "gain",
+          "params": {
+            "k": "=position<2"
+          }
+        },
+        {
+          "id": "o_s",
+          "kernel": "sum",
+          "params": {},
+          "state": "vuel",
+          "signs": "+"
+        },
+        {
+          "id": "o_g",
+          "kernel": "sum",
+          "params": {},
+          "state": "vuel_g",
+          "signs": "++"
+        }
+      ],
+      "edges": [
+        {
+          "from": "vr",
+          "to": "g_vr.in"
+        },
+        {
+          "from": "vi",
+          "to": "g_vi.in"
+        },
+        {
+          "from": "g_vr.out",
+          "to": "c_re.in"
+        },
+        {
+          "from": "ii",
+          "to": "c_re.in2"
+        },
+        {
+          "from": "g_vi.out",
+          "to": "c_im.in"
+        },
+        {
+          "from": "ir",
+          "to": "c_im.in2"
+        },
+        {
+          "from": "c_re.out",
+          "to": "re2.in"
+        },
+        {
+          "from": "c_re.out",
+          "to": "re2.in2"
+        },
+        {
+          "from": "c_im.out",
+          "to": "im2.in"
+        },
+        {
+          "from": "c_im.out",
+          "to": "im2.in2"
+        },
+        {
+          "from": "re2.out",
+          "to": "c2.in"
+        },
+        {
+          "from": "im2.out",
+          "to": "c2.in2"
+        },
+        {
+          "from": "c2.out",
+          "to": "c.in"
+        },
+        {
+          "from": "c.out",
+          "to": "vuc.in"
+        },
+        {
+          "from": "vt",
+          "to": "g_kur.in"
+        },
+        {
+          "from": "g_kur.out",
+          "to": "vur.in"
+        },
+        {
+          "from": "vuc.out",
+          "to": "err.in"
+        },
+        {
+          "from": "vur.out",
+          "to": "err.in2"
+        },
+        {
+          "from": "err.out",
+          "to": "pi.in"
+        },
+        {
+          "from": "pi.out",
+          "to": "ll1.in"
+        },
+        {
+          "from": "ll1.out",
+          "to": "ll2.in"
+        },
+        {
+          "from": "ll2.out",
+          "to": "v.in"
+        },
+        {
+          "from": "v.out",
+          "to": "g_s.in"
+        },
+        {
+          "from": "g_s.out",
+          "to": "o_s.in"
+        },
+        {
+          "from": "v.out",
+          "to": "o_g.in"
+        },
+        {
+          "from": "g_off",
+          "to": "o_g.in2"
+        },
+        {
+          "from": "o_s.out",
+          "to": "vuel"
+        },
+        {
+          "from": "o_g.out",
+          "to": "vuel_g"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "IEEE 421.5-2016 UEL1 circular under-excitation limiter",
+        "references": [
+          {
+            "title": "IEEE 421.5-2016 UEL1; Dynawo Uel1 (RTE, MPL-2.0)"
+          },
+          {
+            "title": "IEEE Std 421.5-2016",
+            "url": "https://standards.ieee.org/ieee/421.5/6713/"
+          },
+          {
+            "title": "Dynawo (RTE, MPL-2.0)",
+            "url": "https://github.com/dynawo/dynawo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "no external reference yet"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "g_vr",
+            "x": 110.0,
+            "y": 364.0
+          },
+          {
+            "id": "g_vi",
+            "x": 110.0,
+            "y": 192.0
+          },
+          {
+            "id": "c_re",
+            "x": 190.0,
+            "y": 310.0
+          },
+          {
+            "id": "c_im",
+            "x": 190.0,
+            "y": 236.0
+          },
+          {
+            "id": "re2",
+            "x": 252.0,
+            "y": 304.0
+          },
+          {
+            "id": "im2",
+            "x": 252.0,
+            "y": 228.0
+          },
+          {
+            "id": "c2",
+            "x": 354.0,
+            "y": 236.0
+          },
+          {
+            "id": "c",
+            "x": 428.0,
+            "y": 220.0
+          },
+          {
+            "id": "vuc",
+            "x": 516.0,
+            "y": 196.0
+          },
+          {
+            "id": "g_kur",
+            "x": 110.0,
+            "y": 124.0
+          },
+          {
+            "id": "vur",
+            "x": 340.0,
+            "y": 124.0
+          },
+          {
+            "id": "err",
+            "x": 604.0,
+            "y": 132.0
+          },
+          {
+            "id": "pi",
+            "x": 666.0,
+            "y": 124.0
+          },
+          {
+            "id": "ll1",
+            "x": 786.0,
+            "y": 124.0
+          },
+          {
+            "id": "ll2",
+            "x": 880.0,
+            "y": 124.0
+          },
+          {
+            "id": "v",
+            "x": 974.0,
+            "y": 124.0
+          },
+          {
+            "id": "g_s",
+            "x": 1062.0,
+            "y": 124.0
+          },
+          {
+            "id": "o_s",
+            "x": 1186.0,
+            "y": 132.0
+          },
+          {
+            "id": "o_g",
+            "x": 1092.0,
+            "y": 70.0
+          }
+        ],
+        "canvas": {
+          "w": 1306.0,
+          "h": 448.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

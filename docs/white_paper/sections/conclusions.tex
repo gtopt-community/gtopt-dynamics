@@ -58,20 +58,24 @@ conclusions are:
 The order of construction, in the open:
 
 \begin{enumerate}
-  \item \textbf{Loader to build wiring} (in development): the
-    \texttt{models.json} loader of Section~\ref{sec:models} merges into
-    the DAE factory, so runtime model declarations become first-class
+  \item \textbf{Loader to build wiring} (in development): the oracle
+    already builds its machines from \texttt{models.json} by generator
+    \texttt{uid}; next, the loader of Section~\ref{sec:models} merges
+    into the general DAE factory, so runtime model declarations become first-class
     citizens of the simulation build and the compiled library shrinks
     to the validated core.
-  \item \textbf{The \gtopt{} consumer} (in development to planned): the
-    \texttt{stability\_oracle} option, with
-    \texttt{-{}-emit-operating-points} delivering block operating
-    points from \texttt{ac\_check} and the master--slave loop of
-    Section~\ref{sec:where} around the PCP.  Until it lands, the
+  \item \textbf{The \gtopt{} consumer} (planned): \gtopt{}~1.5.0
+    ships the host side of the ABI (header and plugin loader) and the
+    operating-point emit
+    (\texttt{ac\_check\_emit\_operating\_points}, block operating
+    points written by \texttt{ac\_check}); the option that queries the
+    oracle per block, with the master--slave loop of
+    Section~\ref{sec:where} around the PCP, is not in that release.  Until it lands, the
     standalone program already reads a planning case and its emitted
     operating point directly (\texttt{-{}-gtopt-case},
     \texttt{-{}-operating-point}, \texttt{-{}-block}).
-  \item \textbf{ABI v2} (planned): per-contingency margin detail in the
+  \item \textbf{Next ABI revision} (planned; ABI~2 went to the
+    table's \texttt{struct\_size} and the input caps): per-contingency margin detail in the
     result, and a cancellation channel so a MIP stop or a timeout
     aborts a batch of evaluations cleanly.
   \item \textbf{Shared-memory backend} (planned): the oracle behind a

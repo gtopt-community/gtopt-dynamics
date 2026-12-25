@@ -3,7 +3,7 @@
 
 ``GTOPT_DYN_BIN`` when set, else a build of this checkout
 (``build*/standalone/gtopt_dyn``).  ``PATH`` is searched only with
-gtopt's opt-in (``GTOPT_ALLOW_PATH_TOOLS=1``, gtopt #798), with a
+gtopt's opt-in (``GTOPT_ALLOW_PATH_TOOLS=1``), with a
 warning, through ``gtopt_shared.gtopt_binary``.
 """
 

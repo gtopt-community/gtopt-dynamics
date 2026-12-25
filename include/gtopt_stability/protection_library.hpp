@@ -9,7 +9,7 @@
  * The scheme settings (EDAC / EDAG / ERAG tables, relay stages) may live
  * in separate `ProtectionLibrary` JSON files named by the side-car's
  * `protection_files` (relative to the side-car), so gtopt can read the
- * same file (docs/gtopt-integration.md §7.6).  Merge rule (§4.1):
+ * same file.  Merge rule (§4.1):
  *
  *  - one definition per uid and array;
  *  - a uid defined again (side-car or another library) is an error

@@ -1,0 +1,146 @@
+{
+  "network": "dynawo_weccpv_vsource.json",
+  "gencls_array": [
+    {
+      "uid": 1,
+      "name": "INFS",
+      "generator": 1,
+      "h": 0.0,
+      "xdp": 0.0001
+    }
+  ],
+  "regcc_array": [
+    {
+      "uid": 1,
+      "name": "PV",
+      "generator": 2,
+      "mbase": 100.0,
+      "rrpwr": 10.0,
+      "tfltr": 0.02,
+      "iqrmax": 20.0,
+      "iqrmin": -20.0,
+      "xe": 0.1,
+      "re": 0.0,
+      "te": 0.005,
+      "rateflg": 0,
+      "imax": 99.0,
+      "vdip": 0.01,
+      "kip": 3.0,
+      "kii": 20.0,
+      "kppll": 942.4777960769379,
+      "kipll": 6283.185307179587,
+      "wmax": 157.07963267948966,
+      "wmin": -157.07963267948966
+    }
+  ],
+  "reecb_array": [
+    {
+      "uid": 1,
+      "name": "REEC",
+      "generator": 2,
+      "pfflag": 0,
+      "vflag": 1,
+      "qflag": 1,
+      "pqflag": 0,
+      "vdip": 0.9,
+      "vup": 1.1,
+      "trv": 0.02,
+      "dbd1": -0.1,
+      "dbd2": 0.1,
+      "kqv": 2.0,
+      "iqh1": 2.0,
+      "iql1": -2.0,
+      "vref0": 1.0,
+      "tp": 0.04,
+      "qmax": 0.4,
+      "qmin": -0.4,
+      "vmax": 1.1,
+      "vmin": 0.9,
+      "kqp": 1.0,
+      "kqi": 0.5,
+      "kvp": 1.0,
+      "kvi": 1.0,
+      "tiq": 0.02,
+      "dpmax": 999.0,
+      "dpmin": -999.0,
+      "pmax": 1.0,
+      "pmin": 0.0,
+      "imax": 1.05,
+      "tpord": 0.02
+    }
+  ],
+  "repca_array": [
+    {
+      "uid": 1,
+      "name": "PPC",
+      "generator": 2,
+      "busr": 2,
+      "line": 1,
+      "vcflag": 0,
+      "refflag": 1,
+      "fflag": 1,
+      "tfltr": 0.04,
+      "kp": 0.1,
+      "ki": 1.5,
+      "tft": 1e-05,
+      "tfv": 0.1,
+      "vfrz": 0.0,
+      "rc": 0.0,
+      "xc": 0.0,
+      "kc": 0.0,
+      "emax": 999.0,
+      "emin": -999.0,
+      "dbd1": -0.01,
+      "dbd2": 0.01,
+      "qmax": 0.4,
+      "qmin": -0.4,
+      "kpg": 0.05,
+      "kig": 2.36,
+      "tp": 0.04,
+      "fdbd1": -0.004,
+      "fdbd2": 1.0,
+      "femax": 999.0,
+      "femin": -999.0,
+      "pmax": 1.0,
+      "pmin": 0.0,
+      "tg": 0.1,
+      "ddn": 20.0,
+      "dup": 0.001,
+      "vref": 0.0
+    }
+  ],
+  "event_array": [
+    {
+      "uid": 1,
+      "name": "u_dip",
+      "time": 4.0,
+      "type": "source_voltage",
+      "bus": 1,
+      "value": 0.5
+    },
+    {
+      "uid": 2,
+      "name": "u_back",
+      "time": 8.0,
+      "type": "source_voltage",
+      "bus": 1,
+      "value": 1.0
+    },
+    {
+      "uid": 3,
+      "name": "f_up",
+      "time": 16.0,
+      "type": "source_frequency",
+      "bus": 1,
+      "value": 50.5
+    },
+    {
+      "uid": 4,
+      "name": "f_back",
+      "time": 16.5,
+      "type": "source_frequency",
+      "bus": 1,
+      "value": 50.0
+    }
+  ]
+}

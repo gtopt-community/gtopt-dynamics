@@ -18,3 +18,8 @@ gui/web/dist/
 gui/web/e2e/test-results/
 gui/web/e2e/playwright-report/
 gui/server/.venv/
+
+# local build/test logs
+/build*.log
+/configure*.log
+/ctest.log

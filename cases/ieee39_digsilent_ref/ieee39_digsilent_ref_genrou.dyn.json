@@ -1,0 +1,862 @@
+{
+ "version": 2,
+ "network": "ieee39_digsilent_ref.net.json",
+ "genrou_array": [
+  {
+   "uid": 1,
+   "name": "G 01",
+   "generator": 1,
+   "mbase": 10000.0,
+   "h": 5.0,
+   "xdp": 0.6,
+   "xqp": 0.8,
+   "xd": 2.0,
+   "xq": 1.9,
+   "td0p": 7.0,
+   "tq0p": 0.7,
+   "xdpp": 0.4,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.3,
+   "ra": 0.0
+  },
+  {
+   "uid": 2,
+   "name": "G 02",
+   "generator": 2,
+   "mbase": 700.0,
+   "h": 4.329,
+   "xdp": 0.4879,
+   "xqp": 1.19,
+   "xd": 2.065,
+   "xq": 1.974,
+   "td0p": 6.56,
+   "tq0p": 1.5,
+   "xdpp": 0.35,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.245,
+   "ra": 0.0
+  },
+  {
+   "uid": 3,
+   "name": "G 03",
+   "generator": 3,
+   "mbase": 800.0,
+   "h": 4.475,
+   "xdp": 0.4248,
+   "xqp": 0.7008,
+   "xd": 1.996,
+   "xq": 1.896,
+   "td0p": 5.7,
+   "tq0p": 1.5,
+   "xdpp": 0.36,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.2432,
+   "ra": 0.0
+  },
+  {
+   "uid": 4,
+   "name": "G 04",
+   "generator": 4,
+   "mbase": 800.0,
+   "h": 3.575,
+   "xdp": 0.3488,
+   "xqp": 1.328,
+   "xd": 2.096,
+   "xq": 2.064,
+   "td0p": 5.69,
+   "tq0p": 1.5,
+   "xdpp": 0.28,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.236,
+   "ra": 0.0
+  },
+  {
+   "uid": 5,
+   "name": "G 05",
+   "generator": 5,
+   "mbase": 600.0,
+   "h": 4.333,
+   "xdp": 0.396,
+   "xqp": 0.498,
+   "xd": 2.01,
+   "xq": 1.86,
+   "td0p": 5.4,
+   "tq0p": 0.44,
+   "xdpp": 0.267,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.162,
+   "ra": 0.0
+  },
+  {
+   "uid": 6,
+   "name": "G 06",
+   "generator": 6,
+   "mbase": 800.0,
+   "h": 4.35,
+   "xdp": 0.4,
+   "xqp": 0.6512,
+   "xd": 2.032,
+   "xq": 1.928,
+   "td0p": 7.3,
+   "tq0p": 0.4,
+   "xdpp": 0.32,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.1792,
+   "ra": 0.0
+  },
+  {
+   "uid": 7,
+   "name": "G 07",
+   "generator": 7,
+   "mbase": 700.0,
+   "h": 3.771,
+   "xdp": 0.343,
+   "xqp": 1.302,
+   "xd": 2.065,
+   "xq": 2.044,
+   "td0p": 5.66,
+   "tq0p": 1.5,
+   "xdpp": 0.308,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.2254,
+   "ra": 0.0
+  },
+  {
+   "uid": 8,
+   "name": "G 08",
+   "generator": 8,
+   "mbase": 700.0,
+   "h": 3.471,
+   "xdp": 0.399,
+   "xqp": 0.6377,
+   "xd": 2.03,
+   "xq": 1.96,
+   "td0p": 6.7,
+   "tq0p": 0.41,
+   "xdpp": 0.315,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.196,
+   "ra": 0.0
+  },
+  {
+   "uid": 9,
+   "name": "G 09",
+   "generator": 9,
+   "mbase": 1000.0,
+   "h": 3.45,
+   "xdp": 0.57,
+   "xqp": 0.587,
+   "xd": 2.106,
+   "xq": 2.05,
+   "td0p": 4.79,
+   "tq0p": 1.96,
+   "xdpp": 0.45,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "xl": 0.298,
+   "ra": 0.0
+  }
+ ],
+ "gensal_array": [
+  {
+   "uid": 1,
+   "name": "G 10",
+   "generator": 10,
+   "mbase": 1000.0,
+   "h": 4.2,
+   "xdp": 0.31,
+   "xd": 1.0,
+   "xq": 0.69,
+   "td0p": 10.2,
+   "xl": 0.125,
+   "xdpp": 0.25,
+   "td0pp": 0.05,
+   "tq0pp": 0.035,
+   "d": 0.0,
+   "ra": 0.0
+  }
+ ],
+ "ieeet1_array": [
+  {
+   "uid": 1,
+   "name": "G 02.avr",
+   "generator": 2,
+   "ka": 6.2,
+   "ta": 0.05,
+   "vrmin": -1.0,
+   "vrmax": 1.0,
+   "ke": -0.633,
+   "te": 0.405,
+   "kf": 0.057,
+   "tf": 0.5,
+   "tr": 0.0,
+   "sat_a": 0.2784375791402511,
+   "sat_b": 0.2842298170933648
+  },
+  {
+   "uid": 2,
+   "name": "G 03.avr",
+   "generator": 3,
+   "ka": 5.0,
+   "ta": 0.06,
+   "vrmin": -1.0,
+   "vrmax": 1.0,
+   "ke": -0.0198,
+   "te": 0.5,
+   "kf": 0.08,
+   "tf": 1.0,
+   "tr": 0.0,
+   "sat_a": 0.00726669041318949,
+   "sat_b": 1.2313754603254576
+  },
+  {
+   "uid": 3,
+   "name": "G 04.avr",
+   "generator": 4,
+   "ka": 5.0,
+   "ta": 0.06,
+   "vrmin": -1.0,
+   "vrmax": 1.0,
+   "ke": -0.0525,
+   "te": 0.5,
+   "kf": 0.08,
+   "tf": 1.0,
+   "tr": 0.0,
+   "sat_a": 0.0013230339960303794,
+   "sat_b": 1.4302651204357764
+  },
+  {
+   "uid": 4,
+   "name": "G 05.avr",
+   "generator": 5,
+   "ka": 40.0,
+   "ta": 0.02,
+   "vrmin": -10.0,
+   "vrmax": 10.0,
+   "ke": 1.0,
+   "te": 0.785,
+   "kf": 0.03,
+   "tf": 1.0,
+   "tr": 0.0,
+   "sat_a": 3.186150462150414e-05,
+   "sat_b": 1.9596220929494512
+  },
+  {
+   "uid": 5,
+   "name": "G 06.avr",
+   "generator": 6,
+   "ka": 5.0,
+   "ta": 0.02,
+   "vrmin": -1.0,
+   "vrmax": 1.0,
+   "ke": -0.0419,
+   "te": 0.471,
+   "kf": 0.0754,
+   "tf": 1.246,
+   "tr": 0.0,
+   "sat_a": 0.0010609581055575697,
+   "sat_b": 1.1429992102476678
+  },
+  {
+   "uid": 6,
+   "name": "G 07.avr",
+   "generator": 7,
+   "ka": 40.0,
+   "ta": 0.02,
+   "vrmin": -6.5,
+   "vrmax": 6.5,
+   "ke": 1.0,
+   "te": 0.73,
+   "kf": 0.03,
+   "tf": 1.0,
+   "tr": 0.0,
+   "sat_a": 0.194718994926263,
+   "sat_b": 0.35739406842220856
+  },
+  {
+   "uid": 7,
+   "name": "G 08.avr",
+   "generator": 8,
+   "ka": 5.0,
+   "ta": 0.02,
+   "vrmin": -1.0,
+   "vrmax": 1.0,
+   "ke": -0.047,
+   "te": 0.528,
+   "kf": 0.0854,
+   "tf": 1.26,
+   "tr": 0.0,
+   "sat_a": 0.0011983487249108559,
+   "sat_b": 1.283326238141487
+  },
+  {
+   "uid": 8,
+   "name": "G 09.avr",
+   "generator": 9,
+   "ka": 40.0,
+   "ta": 0.02,
+   "vrmin": -10.5,
+   "vrmax": 10.5,
+   "ke": 1.0,
+   "te": 1.4,
+   "kf": 0.03,
+   "tf": 1.0,
+   "tr": 0.0,
+   "sat_a": 0.24060795440667618,
+   "sat_b": 0.22236425859772466
+  },
+  {
+   "uid": 9,
+   "name": "G 10.avr",
+   "generator": 10,
+   "ka": 5.0,
+   "ta": 0.06,
+   "vrmin": -1.0,
+   "vrmax": 1.0,
+   "ke": -0.0485,
+   "te": 0.25,
+   "kf": 0.04,
+   "tf": 1.0,
+   "tr": 0.0,
+   "sat_a": 0.0023304506144742805,
+   "sat_b": 0.997142208670694
+  }
+ ],
+ "exp_load_array": [
+  {
+   "uid": 1,
+   "name": "Load 03",
+   "demand": 1,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 2,
+   "name": "Load 04",
+   "demand": 2,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 3,
+   "name": "Load 07",
+   "demand": 3,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 4,
+   "name": "Load 08",
+   "demand": 4,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 5,
+   "name": "Load 12",
+   "demand": 5,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 6,
+   "name": "Load 15",
+   "demand": 6,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 7,
+   "name": "Load 16",
+   "demand": 7,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 8,
+   "name": "Load 18",
+   "demand": 8,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 9,
+   "name": "Load 20",
+   "demand": 9,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 10,
+   "name": "Load 21",
+   "demand": 10,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 11,
+   "name": "Load 23",
+   "demand": 11,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 12,
+   "name": "Load 24",
+   "demand": 12,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 13,
+   "name": "Load 25",
+   "demand": 13,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 14,
+   "name": "Load 26",
+   "demand": 14,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 15,
+   "name": "Load 27",
+   "demand": 15,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 16,
+   "name": "Load 28",
+   "demand": 16,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 17,
+   "name": "Load 29",
+   "demand": 17,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 18,
+   "name": "Load 31",
+   "demand": 18,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  },
+  {
+   "uid": 19,
+   "name": "Load 39",
+   "demand": 19,
+   "np": 1.0,
+   "nq": 2.0,
+   "vlow": 0.8,
+   "vhigh": 1.2
+  }
+ ],
+ "provenance_array": [
+  {
+   "array": "genrou_array",
+   "uid": 1,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "genrou_array",
+   "uid": 2,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "genrou_array",
+   "uid": 3,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "genrou_array",
+   "uid": 4,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "genrou_array",
+   "uid": 5,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "genrou_array",
+   "uid": 6,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "genrou_array",
+   "uid": 7,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "genrou_array",
+   "uid": 8,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "genrou_array",
+   "uid": 9,
+   "block": "Table 8",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "gensal_array",
+   "uid": 1,
+   "block": "Table 8 (salient pole)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 1,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 2,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 3,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 4,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 5,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 6,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 7,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 8,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "ieeet1_array",
+   "uid": 9,
+   "block": "Table 9",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 1,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 2,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 3,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 4,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 5,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 6,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 7,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 8,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 9,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 10,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 11,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 12,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 13,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 14,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 15,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 16,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 17,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 18,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  },
+  {
+   "array": "exp_load_array",
+   "uid": 19,
+   "block": "Sec. 2.2.1, Eqs. (1)-(2)",
+   "notes": [
+    "DIgSILENT GmbH, '39 Bus New England System' (PowerFactory, Rev.2), https://github.com/efantnu/ips-freq-stability f065eb38"
+   ]
+  }
+ ],
+ "unmapped_array": [
+  {
+   "block": "IEEE G1 governor",
+   "reason": "type only in the report (Sec. 2.2.5), no parameters",
+   "count": 8,
+   "units": [
+    "G 02",
+    "G 03",
+    "G 04",
+    "G 05",
+    "G 06",
+    "G 07",
+    "G 08",
+    "G 09"
+   ]
+  },
+  {
+   "block": "IEEE G3 governor",
+   "reason": "type only in the report (Sec. 2.2.5), no parameters",
+   "count": 1,
+   "units": [
+    "G 10"
+   ]
+  },
+  {
+   "block": "PSS",
+   "reason": "disabled in the report (Sec. 2.2.4)",
+   "count": 9,
+   "units": [
+    "G 02",
+    "G 03",
+    "G 04",
+    "G 05",
+    "G 06",
+    "G 07",
+    "G 08",
+    "G 09",
+    "G 10"
+   ]
+  }
+ ]
+}

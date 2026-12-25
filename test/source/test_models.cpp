@@ -79,9 +79,9 @@ public:
                 std::span<const double> /*z*/,
                 JacobianSink& jac) const override
   {
-    jac.add(eq_of(m_x_), m_x_, 1.0);
+    jac.add_unsymmetric(eq_of(m_x_), m_x_, 1.0);
     if (m_extra_) {
-      jac.add(eq_of(m_x_), m_x_, 1.0);
+      jac.add_unsymmetric(eq_of(m_x_), m_x_, 1.0);
     }
   }
   [[nodiscard]] std::expected<void, std::string> initialize(
@@ -135,7 +135,7 @@ TEST_CASE("Consistent re-initialisation after a fault")  // NOLINT
   // are NOT error-controlled (BDF masks them out of the LTE), so the
   // network residual at an interpolated sample is only bounded loosely;
   // the restart points themselves are consistent (reinit test below).
-  // Finding for the LU agent (docs/review-cpp26.md §7).
+  // Pins a finding about the LU.
   auto& pb = (*sim)->problem();
   REQUIRE(traj.z.size() >= 2);
   double alg = 0.0;
@@ -179,7 +179,7 @@ TEST_CASE("reinit_algebraic: algebraic rows vanish, states frozen")  // NOLINT
     CAPTURE(pb.var(i).name);
     if (pb.is_differential(VarIdx {i})) {
       CHECK(z[u] == before[u]);  // frozen bit for bit
-      CHECK(zdot[u] == doctest::Approx(-phi[u] / pb.var(i).mass));
+      CHECK(zdot[u] == doctest::Approx(-phi[u] / pb.mass(i)));
     } else {
       CHECK(std::abs(phi[u]) < 1e-10);
       CHECK(zdot[u] == 0.0);
@@ -197,12 +197,12 @@ TEST_CASE("NonWindup and OutputClamp mode machines")  // NOLINT
     CHECK(g[0] == doctest::Approx(0.5));  // vmax − x
     CHECK(g[1] == doctest::Approx(2.5));  // x − vmin
     double x = 2.0001;
-    CHECK(lim.on_root(0, x));
+    CHECK(lim.on_root(0, x, 0.3));
     CHECK(lim.mode == 1);
     CHECK(x == 2.0);  // snapped on the bound
     lim.roots(x, 0.4, g);
     CHECK(g[0] == doctest::Approx(0.4));  // released when f < 0
-    CHECK(lim.on_root(0, x));
+    CHECK(lim.on_root(0, x, -1e-3));
     CHECK(lim.free());
   }
   SUBCASE("non-windup: update from scratch")
@@ -232,6 +232,33 @@ TEST_CASE("NonWindup and OutputClamp mode machines")  // NOLINT
     CHECK(c.update(-0.3));
     CHECK(c.mode == -1);
     CHECK_FALSE(c.update(-0.3));
+  }
+  SUBCASE("output clamp: the decision of a root survives its restart")
+  {
+    // the OEL2C 'inv' clamp (VINVMIN = 0): a root engaged it at min on
+    // the far side, and the consistent restart moved u back above the
+    // bound by 5e-10 (SEXS, t = 7.04 s)
+    const double band = 1e-7;
+    OutputClamp c {.vmin = 0.0, .vmax = 99.0};
+    CHECK(c.on_root(1));
+    CHECK(c.mode == -1);
+    CHECK_FALSE(c.update(5e-10, band));  // kept: inside the band
+    CHECK(c.mode == -1);
+    CHECK(c.update(5e-10));  // band 0: re-derived (the behaviour before)
+    CHECK(c.mode == 0);
+    // free with u on its bound by rounding (a pinned input): kept free
+    CHECK_FALSE(c.update(99.0 + 1e-14, band));
+    CHECK(c.mode == 0);
+    CHECK_FALSE(c.update(-1e-14, band));
+    CHECK(c.mode == 0);
+    // clearly past the band: re-derived as before
+    CHECK(c.update(99.0 + 2e-7, band));
+    CHECK(c.mode == 1);
+    CHECK_FALSE(c.update(99.0 - 5e-8, band));  // at max, inside: kept
+    CHECK(c.update(99.0 - 2e-7, band));
+    CHECK(c.mode == 0);
+    CHECK(c.update(-2e-7, band));
+    CHECK(c.mode == -1);
   }
 }
 

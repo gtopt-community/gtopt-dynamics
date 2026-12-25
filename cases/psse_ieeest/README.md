@@ -22,3 +22,12 @@ PSD accepts its own trajectory against these PSS/E results within 1e-2
 p.u. on Efd and |V102|.  gtopt-dynamics matches them within Efd
 3.2e-4 / 3.1e-4 p.u. and |V102| 1.8e-4 p.u. (without / with the filter);
 the test ("IEEEST: 3-bus line trip vs PSS/E") requires 1e-3 and 5e-4.
+
+## Licence of the data
+
+The data derived from PowerSimulationsDynamics.jl
+(<https://github.com/NREL-Sienna/PowerSimulationsDynamics.jl>),
+BSD-3-Clause, Copyright (c) 2020, 2023 Alliance for Sustainable Energy,
+LLC and The Regents of the University of California, stay under that
+licence:
+[`LICENSE-PowerSimulationsDynamics`](LICENSE-PowerSimulationsDynamics).

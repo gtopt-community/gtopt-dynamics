@@ -90,6 +90,103 @@ struct json_data_contract<gtopt::stab::LimitViolationOut>
 };
 
 template<>
+struct json_data_contract<gtopt::stab::NewtonConditionOut>
+{
+  using type = json_member_list<json_number<"estimates", gtopt::Int>,
+                                json_number<"failures", gtopt::Int>,
+                                json_number<"solves", gtopt::Int>,
+                                json_number<"kappa_min", Real>,
+                                json_number<"kappa_median", Real>,
+                                json_number<"kappa_max", Real>,
+                                json_number<"t_kappa_max", Real>,
+                                json_string<"event_kappa_max", Name>,
+                                json_string<"matrix", Name>>;
+
+  constexpr static auto to_json_data(gtopt::stab::NewtonConditionOut const& v)
+  {
+    return std::forward_as_tuple(v.estimates,
+                                 v.failures,
+                                 v.solves,
+                                 v.kappa_min,
+                                 v.kappa_median,
+                                 v.kappa_max,
+                                 v.t_kappa_max,
+                                 v.event_kappa_max,
+                                 v.matrix);
+  }
+};
+
+template<>
+struct json_data_contract<gtopt::stab::NewtonLinearOut>
+{
+  using type = json_member_list<json_number<"factors", gtopt::Int>,
+                                json_number<"lu_growth_max", Real>,
+                                json_number<"lu_growth_last", Real>,
+                                json_number<"lu_perturbations", gtopt::Int>,
+                                json_number<"lu_perturbed_factors", gtopt::Int>,
+                                json_number<"lu_block_pivots", gtopt::Int>,
+                                json_number<"lu_refined_solves", gtopt::Int>,
+                                json_number<"lu_refine_steps", gtopt::Int>,
+                                json_number<"lu_refine_steps_max", gtopt::Int>,
+                                json_number<"lu_berr_initial_max", Real>,
+                                json_number<"lu_berr_max", Real>,
+                                json_number<"krylov_solves", gtopt::Int>,
+                                json_number<"krylov_iters", gtopt::Int>,
+                                json_number<"krylov_max_iters", gtopt::Int>,
+                                json_number<"krylov_unconverged", gtopt::Int>,
+                                json_number<"krylov_max_residual", Real>>;
+
+  constexpr static auto to_json_data(gtopt::stab::NewtonLinearOut const& v)
+  {
+    return std::forward_as_tuple(v.factors,
+                                 v.lu_growth_max,
+                                 v.lu_growth_last,
+                                 v.lu_perturbations,
+                                 v.lu_perturbed_factors,
+                                 v.lu_block_pivots,
+                                 v.lu_refined_solves,
+                                 v.lu_refine_steps,
+                                 v.lu_refine_steps_max,
+                                 v.lu_berr_initial_max,
+                                 v.lu_berr_max,
+                                 v.krylov_solves,
+                                 v.krylov_iters,
+                                 v.krylov_max_iters,
+                                 v.krylov_unconverged,
+                                 v.krylov_max_residual);
+  }
+};
+
+template<>
+struct json_data_contract<gtopt::stab::SigmaMinOut>
+{
+  using type = json_member_list<json_number<"samples", gtopt::Int>,
+                                json_number<"failures", gtopt::Int>,
+                                json_number<"sigma_min_min", Real>,
+                                json_number<"t_min", Real>,
+                                json_string<"var_min", Name>,
+                                json_number<"sigma_min_first", Real>,
+                                json_number<"sigma_min_last", Real>,
+                                json_array<"t", Real>,
+                                json_array<"sigma_min", Real>,
+                                json_array<"sigma_max", Real>>;
+
+  constexpr static auto to_json_data(gtopt::stab::SigmaMinOut const& v)
+  {
+    return std::forward_as_tuple(v.samples,
+                                 v.failures,
+                                 v.sigma_min_min,
+                                 v.t_min,
+                                 v.var_min,
+                                 v.sigma_min_first,
+                                 v.sigma_min_last,
+                                 v.t,
+                                 v.sigma_min,
+                                 v.sigma_max);
+  }
+};
+
+template<>
 struct json_data_contract<gtopt::stab::RunOutput>
 {
   using type = json_member_list<
@@ -114,12 +211,22 @@ struct json_data_contract<gtopt::stab::RunOutput>
       json_number<"scheduled_events", gtopt::Int>,
       json_number<"mode_events", gtopt::Int>,
       json_number<"reinits", gtopt::Int>,
+      json_number<"reinit_fallbacks", gtopt::Int>,
+      json_number<"continued_roots", gtopt::Int>,
       json_number<"root_duplicates", gtopt::Int>,
+      json_number<"relay_pickups", gtopt::Int>,
+      json_number<"relay_resets", gtopt::Int>,
       json_array<"buses", gtopt::stab::BusPointOut>,
       json_array<"generators", gtopt::stab::GeneratorPointOut>,
       json_array<"root_events", gtopt::stab::RootEventOut>,
       json_array<"limit_violations", gtopt::stab::LimitViolationOut>,
-      json_class_null<"phases", std::optional<gtopt::stab::RunPhases>>>;
+      json_class_null<"phases", std::optional<gtopt::stab::RunPhases>>,
+      json_number_null<"t_stopped", std::optional<Real>>,
+      json_class_null<"newton_condition",
+                      std::optional<gtopt::stab::NewtonConditionOut>>,
+      json_class_null<"sigma_min", std::optional<gtopt::stab::SigmaMinOut>>,
+      json_class_null<"newton_linear",
+                      std::optional<gtopt::stab::NewtonLinearOut>>>;
 
   constexpr static auto to_json_data(gtopt::stab::RunOutput const& v)
   {
@@ -144,12 +251,20 @@ struct json_data_contract<gtopt::stab::RunOutput>
                                  v.scheduled_events,
                                  v.mode_events,
                                  v.reinits,
+                                 v.reinit_fallbacks,
+                                 v.continued_roots,
                                  v.root_duplicates,
+                                 v.relay_pickups,
+                                 v.relay_resets,
                                  v.buses,
                                  v.generators,
                                  v.root_events,
                                  v.limit_violations,
-                                 v.phases);
+                                 v.phases,
+                                 v.t_stopped,
+                                 v.newton_condition,
+                                 v.sigma_min,
+                                 v.newton_linear);
   }
 };
 

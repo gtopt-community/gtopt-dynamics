@@ -1,0 +1,597 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "esst1a",
+      "reference": "IEEE 421.5-2016 ST1A; PSS/E ESST1A (OpenIPSL PSSE.ES.ESST1A, PSS/E verified)",
+      "inputs": [
+        {
+          "id": "vt",
+          "label": "|Vt|",
+          "unit": "p.u.",
+          "endpoint": "machine.vt"
+        },
+        {
+          "id": "vref",
+          "label": "Vref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "vs",
+          "label": "VOTHSG",
+          "unit": "p.u.",
+          "endpoint": "slot.pss.vs",
+          "optional": true
+        },
+        {
+          "id": "ifd",
+          "label": "IFD",
+          "unit": "p.u.",
+          "endpoint": "machine.ifd"
+        },
+        {
+          "id": "ilr_c",
+          "label": "ILR",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "ilr"
+        },
+        {
+          "id": "zero",
+          "label": "0",
+          "unit": "p.u.",
+          "endpoint": "const"
+        },
+        {
+          "id": "voel",
+          "label": "VOEL",
+          "unit": "p.u.",
+          "endpoint": "slot.oel.voel",
+          "optional": true
+        },
+        {
+          "id": "vuel",
+          "label": "VUEL",
+          "unit": "p.u.",
+          "endpoint": "slot.uel.vuel",
+          "optional": true
+        },
+        {
+          "id": "vscl",
+          "label": "VSCL",
+          "unit": "p.u.",
+          "endpoint": "slot.scl.vscl",
+          "optional": true
+        },
+        {
+          "id": "voel_g",
+          "label": "VOEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.oel.voel_g",
+          "optional": true,
+          "param": 10000
+        },
+        {
+          "id": "vuel_g",
+          "label": "VUEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.uel.vuel_g",
+          "optional": true,
+          "param": -10000
+        },
+        {
+          "id": "uel2_c",
+          "label": "UEL=2",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "uel2_off"
+        },
+        {
+          "id": "uel3_c",
+          "label": "UEL=3",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "uel3_off"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "efd",
+          "label": "Efd",
+          "unit": "p.u.",
+          "endpoint": "machine.efd"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "tr",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "tr"
+          },
+          "state": "vc"
+        },
+        {
+          "id": "g_vs1",
+          "kernel": "gain",
+          "params": {
+            "k": "=vos<2"
+          }
+        },
+        {
+          "id": "g_vs2",
+          "kernel": "gain",
+          "params": {
+            "k": "=vos>1"
+          }
+        },
+        {
+          "id": "verr",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-+-+++"
+        },
+        {
+          "id": "vi",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vimin",
+          "lim_max": "vimax",
+          "state": "vi"
+        },
+        {
+          "id": "ll1",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tc",
+            "t2": "tb"
+          },
+          "state": "x1"
+        },
+        {
+          "id": "ll2",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "tc1",
+            "t2": "tb1"
+          },
+          "state": "x2"
+        },
+        {
+          "id": "va",
+          "kernel": "lag",
+          "params": {
+            "k": "ka",
+            "t": "ta"
+          },
+          "limit": "nonwindup",
+          "lim_min": "vamin",
+          "lim_max": "vamax",
+          "state": "va"
+        },
+        {
+          "id": "ilr_e",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "ilr_m",
+          "kernel": "max_gate",
+          "params": {}
+        },
+        {
+          "id": "g_klr",
+          "kernel": "gain",
+          "params": {
+            "k": "klr"
+          }
+        },
+        {
+          "id": "vf",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-+"
+        },
+        {
+          "id": "fb",
+          "kernel": "washout",
+          "params": {
+            "k": "kf",
+            "t": "tf"
+          },
+          "state": "xf"
+        },
+        {
+          "id": "g_vrmin",
+          "kernel": "gain",
+          "params": {
+            "k": "vrmin"
+          }
+        },
+        {
+          "id": "g_vrmax",
+          "kernel": "gain",
+          "params": {
+            "k": "vrmax"
+          }
+        },
+        {
+          "id": "g_kc",
+          "kernel": "gain",
+          "params": {
+            "k": "kc"
+          }
+        },
+        {
+          "id": "up",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "clip",
+          "kernel": "var_clamp",
+          "params": {}
+        },
+        {
+          "id": "out",
+          "kernel": "sum",
+          "params": {},
+          "state": "efd",
+          "signs": "+"
+        },
+        {
+          "id": "u2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "uel_hv2",
+          "kernel": "max_gate",
+          "params": {}
+        },
+        {
+          "id": "u3",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "uel_hv3",
+          "kernel": "max_gate",
+          "params": {}
+        },
+        {
+          "id": "oel_lv",
+          "kernel": "min_gate",
+          "params": {}
+        }
+      ],
+      "edges": [
+        {
+          "from": "vt",
+          "to": "tr.in"
+        },
+        {
+          "from": "vs",
+          "to": "g_vs1.in"
+        },
+        {
+          "from": "vs",
+          "to": "g_vs2.in"
+        },
+        {
+          "from": "vref",
+          "to": "verr.in"
+        },
+        {
+          "from": "tr.out",
+          "to": "verr.in2"
+        },
+        {
+          "from": "g_vs1.out",
+          "to": "verr.in3"
+        },
+        {
+          "from": "fb.out",
+          "to": "verr.in4"
+        },
+        {
+          "from": "verr.out",
+          "to": "vi.in"
+        },
+        {
+          "from": "uel_hv2.out",
+          "to": "ll1.in"
+        },
+        {
+          "from": "ll1.out",
+          "to": "ll2.in"
+        },
+        {
+          "from": "ll2.out",
+          "to": "va.in"
+        },
+        {
+          "from": "ifd",
+          "to": "ilr_e.in"
+        },
+        {
+          "from": "ilr_c",
+          "to": "ilr_e.in2"
+        },
+        {
+          "from": "ilr_e.out",
+          "to": "ilr_m.in"
+        },
+        {
+          "from": "zero",
+          "to": "ilr_m.in2"
+        },
+        {
+          "from": "ilr_m.out",
+          "to": "g_klr.in"
+        },
+        {
+          "from": "va.out",
+          "to": "vf.in"
+        },
+        {
+          "from": "g_klr.out",
+          "to": "vf.in2"
+        },
+        {
+          "from": "g_vs2.out",
+          "to": "vf.in3"
+        },
+        {
+          "from": "vf.out",
+          "to": "fb.in"
+        },
+        {
+          "from": "vt",
+          "to": "g_vrmin.in"
+        },
+        {
+          "from": "vt",
+          "to": "g_vrmax.in"
+        },
+        {
+          "from": "ifd",
+          "to": "g_kc.in"
+        },
+        {
+          "from": "g_vrmax.out",
+          "to": "up.in"
+        },
+        {
+          "from": "g_kc.out",
+          "to": "up.in2"
+        },
+        {
+          "from": "oel_lv.out",
+          "to": "clip.in"
+        },
+        {
+          "from": "g_vrmin.out",
+          "to": "clip.in2"
+        },
+        {
+          "from": "up.out",
+          "to": "clip.in3"
+        },
+        {
+          "from": "clip.out",
+          "to": "out.in"
+        },
+        {
+          "from": "out.out",
+          "to": "efd"
+        },
+        {
+          "from": "voel",
+          "to": "verr.in5"
+        },
+        {
+          "from": "vuel",
+          "to": "verr.in6"
+        },
+        {
+          "from": "vscl",
+          "to": "verr.in7"
+        },
+        {
+          "from": "vuel_g",
+          "to": "u2.in"
+        },
+        {
+          "from": "uel2_c",
+          "to": "u2.in2"
+        },
+        {
+          "from": "vi.out",
+          "to": "uel_hv2.in"
+        },
+        {
+          "from": "u2.out",
+          "to": "uel_hv2.in2"
+        },
+        {
+          "from": "vuel_g",
+          "to": "u3.in"
+        },
+        {
+          "from": "uel3_c",
+          "to": "u3.in2"
+        },
+        {
+          "from": "vf.out",
+          "to": "uel_hv3.in"
+        },
+        {
+          "from": "u3.out",
+          "to": "uel_hv3.in2"
+        },
+        {
+          "from": "uel_hv3.out",
+          "to": "oel_lv.in"
+        },
+        {
+          "from": "voel_g",
+          "to": "oel_lv.in2"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "IEEE 421.5 ST1A static exciter (PSS/E ESST1A)",
+        "references": [
+          {
+            "title": "IEEE 421.5-2016 ST1A; PSS/E ESST1A (OpenIPSL PSSE.ES.ESST1A, PSS/E verified)"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/ESST1A.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "openipsl-verified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "tr",
+            "x": 112.0,
+            "y": 250.0
+          },
+          {
+            "id": "g_vs1",
+            "x": 110.0,
+            "y": 698.0
+          },
+          {
+            "id": "g_vs2",
+            "x": 468.0,
+            "y": 742.0
+          },
+          {
+            "id": "verr",
+            "x": 214.0,
+            "y": 596.0
+          },
+          {
+            "id": "vi",
+            "x": 290.0,
+            "y": 816.0
+          },
+          {
+            "id": "ll1",
+            "x": 470.0,
+            "y": 816.0
+          },
+          {
+            "id": "ll2",
+            "x": 558.0,
+            "y": 808.0
+          },
+          {
+            "id": "va",
+            "x": 652.0,
+            "y": 804.0
+          },
+          {
+            "id": "ilr_e",
+            "x": 124.0,
+            "y": 388.0
+          },
+          {
+            "id": "ilr_m",
+            "x": 202.0,
+            "y": 434.0
+          },
+          {
+            "id": "g_klr",
+            "x": 566.0,
+            "y": 504.0
+          },
+          {
+            "id": "vf",
+            "x": 742.0,
+            "y": 712.0
+          },
+          {
+            "id": "fb",
+            "x": 804.0,
+            "y": 604.0
+          },
+          {
+            "id": "g_vrmin",
+            "x": 378.0,
+            "y": 70.0
+          },
+          {
+            "id": "g_vrmax",
+            "x": 110.0,
+            "y": 130.0
+          },
+          {
+            "id": "g_kc",
+            "x": 116.0,
+            "y": 320.0
+          },
+          {
+            "id": "up",
+            "x": 214.0,
+            "y": 136.0
+          },
+          {
+            "id": "clip",
+            "x": 980.0,
+            "y": 130.0
+          },
+          {
+            "id": "out",
+            "x": 1094.0,
+            "y": 136.0
+          },
+          {
+            "id": "u2",
+            "x": 124.0,
+            "y": 882.0
+          },
+          {
+            "id": "uel_hv2",
+            "x": 378.0,
+            "y": 816.0
+          },
+          {
+            "id": "u3",
+            "x": 124.0,
+            "y": 936.0
+          },
+          {
+            "id": "uel_hv3",
+            "x": 804.0,
+            "y": 704.0
+          },
+          {
+            "id": "oel_lv",
+            "x": 892.0,
+            "y": 190.0
+          }
+        ],
+        "canvas": {
+          "w": 1214.0,
+          "h": 1006.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

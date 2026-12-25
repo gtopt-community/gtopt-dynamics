@@ -1,0 +1,219 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "sexs",
+      "reference": "PSS/E SEXS (simplified excitation system), PSS/E Model Library",
+      "inputs": [
+        {
+          "id": "vt",
+          "label": "|Vt|",
+          "unit": "p.u.",
+          "endpoint": "machine.vt"
+        },
+        {
+          "id": "vref",
+          "label": "Vref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "vs",
+          "label": "Vs",
+          "unit": "p.u.",
+          "endpoint": "slot.pss.vs",
+          "optional": true
+        },
+        {
+          "id": "voel",
+          "label": "VOEL",
+          "unit": "p.u.",
+          "endpoint": "slot.oel.voel",
+          "optional": true
+        },
+        {
+          "id": "vuel",
+          "label": "VUEL",
+          "unit": "p.u.",
+          "endpoint": "slot.uel.vuel",
+          "optional": true
+        },
+        {
+          "id": "vscl",
+          "label": "VSCL",
+          "unit": "p.u.",
+          "endpoint": "slot.scl.vscl",
+          "optional": true
+        },
+        {
+          "id": "voel_g",
+          "label": "VOEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.oel.voel_g",
+          "optional": true,
+          "param": 10000
+        },
+        {
+          "id": "vuel_g",
+          "label": "VUEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.uel.vuel_g",
+          "optional": true,
+          "param": -10000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "efd",
+          "label": "Efd",
+          "unit": "p.u.",
+          "endpoint": "machine.efd"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "sum",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-++++"
+        },
+        {
+          "id": "leadlag",
+          "kernel": "lead_lag",
+          "params": {
+            "t2": "tb",
+            "ratio": "ta_tb"
+          },
+          "state": "x1"
+        },
+        {
+          "id": "exc",
+          "kernel": "lag",
+          "params": {
+            "k": "k",
+            "t": "te"
+          },
+          "limit": "nonwindup",
+          "lim_min": "emin",
+          "lim_max": "emax",
+          "state": "efd"
+        },
+        {
+          "id": "uel_hv",
+          "kernel": "max_gate",
+          "params": {}
+        },
+        {
+          "id": "oel_lv",
+          "kernel": "min_gate",
+          "params": {}
+        }
+      ],
+      "edges": [
+        {
+          "from": "vref",
+          "to": "sum.in"
+        },
+        {
+          "from": "vt",
+          "to": "sum.in2"
+        },
+        {
+          "from": "vs",
+          "to": "sum.in3"
+        },
+        {
+          "from": "oel_lv.out",
+          "to": "leadlag.in"
+        },
+        {
+          "from": "leadlag.out",
+          "to": "exc.in"
+        },
+        {
+          "from": "exc.out",
+          "to": "efd"
+        },
+        {
+          "from": "voel",
+          "to": "sum.in4"
+        },
+        {
+          "from": "vuel",
+          "to": "sum.in5"
+        },
+        {
+          "from": "vscl",
+          "to": "sum.in6"
+        },
+        {
+          "from": "sum.out",
+          "to": "uel_hv.in"
+        },
+        {
+          "from": "vuel_g",
+          "to": "uel_hv.in2"
+        },
+        {
+          "from": "uel_hv.out",
+          "to": "oel_lv.in"
+        },
+        {
+          "from": "voel_g",
+          "to": "oel_lv.in2"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E SEXS simplified excitation system",
+        "references": [
+          {
+            "title": "PSS/E SEXS (simplified excitation system), PSS/E Model Library"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/SEXS.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "pss_e-verified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "sum",
+            "x": 110.0,
+            "y": 220.0
+          },
+          {
+            "id": "leadlag",
+            "x": 348.0,
+            "y": 70.0
+          },
+          {
+            "id": "exc",
+            "x": 476.0,
+            "y": 70.0
+          },
+          {
+            "id": "uel_hv",
+            "x": 172.0,
+            "y": 100.0
+          },
+          {
+            "id": "oel_lv",
+            "x": 260.0,
+            "y": 70.0
+          }
+        ],
+        "canvas": {
+          "w": 622.0,
+          "h": 290.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

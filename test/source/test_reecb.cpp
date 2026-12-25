@@ -345,7 +345,7 @@ TEST_CASE("REEC_B: the trace log names the block of each root")  // NOLINT
         }
         return l.starts_with("trace|reecb 'RenewableController': root ")
             && l.contains("= block 'piv' root 0 at t = 2.0")
-            && l.ends_with("modes before 0 0");
+            && l.contains("modes before 0 0, limit modes ");
       });
   CHECK(piv != lines.end());
 }

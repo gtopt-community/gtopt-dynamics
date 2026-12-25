@@ -3,7 +3,7 @@ English | [Español](model-blocks.es.md)
 # F5 models as standard block graphs
 
 Declaration of each pending model as a block graph for the
-`ModelKind` + `BlockDiagramDae` interface (feat/review-refactor).
+`ModelKind` + `BlockDiagramDae` interface.
 Parameter names = `docs/dyn-json.md` (PSS/E CONs in lowercase).
 References: IEEE Std 421.5-2016 (exciters and PSS), PSS/E Model
 Library (HYGOV, IEEEG1, IEEEST), WECC "Solar PV Power Plant Dynamic
@@ -50,10 +50,9 @@ Notation: `Lag(K,T)` = K/(1+sT); `LeadLag(Tc,Tb)` = (1+sTc)/(1+sTb);
 The machine inputs (VT, IT, IFD, ω, Pe, Pm) are ports of the machine
 model; the PSS ICONs (`ics`) select the input signal.
 
-### What is missing besides the blocks (interface 90d8ffc)
+### What is missing besides the blocks (kernel interface)
 
-Reviewed against `block_graph.hpp` / `block_diagram_dae.cpp` of
-feat/review-refactor 82df6b1: no pending F5 model can be declared
+Reviewed against `block_graph.hpp` / `block_diagram_dae.cpp`: no pending F5 model can be declared
 complete with the current kernels (sum, gain, gain_inv, lag, lead_lag,
 washout, exciter_field, limiter).  Besides the vocabulary in the table:
 
@@ -125,7 +124,16 @@ instead of declaring particular cases.
 - IEEET1: `Lag(1,tr)`, `NWLag(ka, ta; vrmin, vrmax)`, exciter `Int`
   with `Saturation` (quadratic or exponential), `Washout(kf, tf)`.
 
-## Governors
+### Limitadores OEL2C / UEL1 / UEL2C / SCL1C (421.5-2016) — implementados
+- Grafos `oel2c_graph`, `uel1_graph`, `uel2c_graph`, `scl1c_graph`;
+  bloques nuevos `power` (x^k) y `timer` (tiempo sobre umbral, con raíz).
+- Salidas `voel`/`vuel`/`vscl` (punto de suma, ganancia por `position`)
+  y `voel_g`/`vuel_g` (compuerta, ±10⁴ si no es la posición 2).
+- Cada excitatriz: 3 puertos `+` extra en su sumador de error y
+  `max_gate` (`uel_hv`) + `min_gate` (`oel_lv`) tras el bloque del
+  regulador; tabla en [`limitadores-excitacion.md`](limitadores-excitacion.md).
+
+## Gobernadores
 
 ### HYGOV (PSS/E)
 - `Sum`: e = nref − Δω − r_perm·c.
@@ -173,7 +181,8 @@ instead of declaring particular cases.
 - Ip_cmd → `RateLimiter(rrpwr)` (only when rising, recovery) →
   `Lag(1, tg)` → Ip; LVPL: `Piecewise`(Vt; zerox, brkpt, lvpl1) →
   `VarClamp` on Ip_cmd (if `lvplsw`).
-- Iq_cmd → `RateLimiter(iqrmax, iqrmin)` → `Lag(1, tg)` → Iq.
+- Iq_cmd → `RateLimiter` → `Lag(1, tg)` → Iq: `iqrmax` (up) only if
+  Qgen0 > 0, `iqrmin` (down) only if Qgen0 < 0.
 - Low voltage: `Piecewise`(Vt; lvpnt0, lvpnt1) multiplies Ip
   (`Product`).
 - High voltage: additional reactive current
@@ -181,23 +190,47 @@ instead of declaring particular cases.
 - Vt `Lag(1, tfltr)` → filtered V; current injection into the network
   (current port, not a synchronous machine).
 
-### REEC_A (electrical control) — implemented (`reeca_graph`, `openipsl-unverified`)
-53-block graph on the converter interface (`converter.vt/pe/qe`
-→ `converter.ipcmd/iqcmd`), following the structure of OpenIPSL
-`Electrical.Renewables.PSSE.ElectricalController.REECA1`; validated
-against the eight OpenIPSL SMIB tests (`cases/openipsl_reeca1/README.md`:
-up to 1e-8 p.u. with strict tolerance without voltage control; voltage
-control converges to OpenIPSL as `t_track` → 0).  Own details:
-- PIQ and PIV are `pi_vl` with `t_track` = `reeca.t_track` (3e-5 s by
-  default; 0 = event-based hold) and `exit_hyst` = `reeca.exit_hyst`
-  (0 by default).  With exit_hyst = 1 and t_track = 1e-6 s, default
-  tolerance: VoltageControl 744 steps / 49 roots (3478 / 1808 without
-  hysteresis), VoltageQControl 979 / 66 (2693 / 1096), VoltageControlP
-  2810 / 1054 (3831 / 2049: the tracking exit of the PIV on an Iqmax
-  that rises after clearing; exit_hyst = 3 removes it, 817 / 60, but
-  VoltageQControl worsens to 2.2e-3 p.u.; so does rtol 1e-7, 52 roots;
-  `cases/openipsl_reeca1/README.md`; `--log-level trace` logs every
-  crossing of a block graph: block, local root, t and previous modes);
+### REGC_B / REGC_C (convertidor fuente de tensión) — implementados (`RegcVsDae`, sin validar)
+EPRI 3002027129, *Model User Guide for Generic Renewable Energy System
+Models* (2023), §4.1, Fig. 4-2 (REGC_B) y 4-3 (REGC_C), Tabla 4-2.  Un
+dispositivo `AdDevice` (Jacobiano exacto por diferenciación automática),
+no un grafo: fuente E detrás de re + j·xe [p.u. en `mbase`].
+- Marco: el ángulo de la tensión del terminal (REGC_B, `frame` =
+  `terminal`, por omisión) o un PLL (REGC_B con `frame` = `pll`, como el
+  REGCb de Dynawo; siempre en REGC_C): PI sobre Vq (`kppll` [rad/s/p.u.],
+  `kipll` [rad/s²/p.u.]), ω limitada a [`wmin`, `wmax`] rad/s, congelado
+  mientras Vf < `vdip`.  Dynawo da Kp/Ki del PLL en p.u. de ω: multiplicar
+  por ω_nom.
+- REGC_B: Ipcmd y Iqcmd → `Lag(tg)`; `rateflg` 1: rampa de potencia
+  (Ipcmd·D, ÷D, D = max(Vf, 0,01)), 0: de corriente; rampa de subida
+  `rrpwr`; Iq con `iqrmax` si Qgen0 > 0, `iqrmin` si Qgen0 < 0.
+- REGC_C: sin Tg; las órdenes con rampas entran a dos PI internos (`kip`,
+  `kii`) sobre el error con la corriente medida en el marco del PLL.
+- Ed = Vtd + Ip·re + Iq·xe, Eq = Vtq − Iq·re + Ip·xe, cada uno con
+  `Lag(te)` (convención de generador I = Ip − j·Iq).
+- Límite `imax` con prioridad P o Q (`dqflag`); la entrada `block`
+  (REEC_D) anula la corriente al instante.
+- Señales: `vf`, `ip`, `iq`, `ip_out`, `iq_out`, `pe`, `qe`, `it_re`,
+  `it_im` (scope `converter`).  Pruebas: `test/source/test_regc_vs.cpp`;
+  caso `cases/dynawo_weccpv_vsource` (Dynawo 1.8.0).
+
+### REEC_A (control eléctrico) — implementado (`reeca_graph`, `openipsl-unverified`)
+Grafo de 53 bloques sobre la interfaz del convertidor (`converter.vt/pe/qe`
+→ `converter.ipcmd/iqcmd`), según la estructura de OpenIPSL
+`Electrical.Renewables.PSSE.ElectricalController.REECA1`; validado contra
+los ocho tests SMIB de OpenIPSL (`cases/openipsl_reeca1/README.md`: hasta
+1e-8 p.u. con tolerancia estricta sin control de tensión; el control de
+tensión converge a OpenIPSL cuando `t_track` → 0).  Detalles propios:
+- PIQ y PIV son `pi_vl` con `t_track` = `reeca.t_track` (3e-5 s por
+  omisión; 0 = retención por eventos) y `exit_hyst` = `reeca.exit_hyst`
+  (0 por omisión).  Con exit_hyst = 1 y t_track = 1e-6 s, tolerancia por
+  omisión: VoltageControl 744 pasos / 49 raíces (3478 / 1808 sin
+  histéresis), VoltageQControl 979 / 66 (2693 / 1096), VoltageControlP
+  2810 / 1054 (3831 / 2049: la salida de seguimiento de la PIV sobre un
+  Iqmax que sube tras el despeje; exit_hyst = 3 lo quita, 817 / 60, pero
+  VoltageQControl empeora a 2.2e-3 p.u.; rtol 1e-7 también, 52 raíces;
+  `cases/openipsl_reeca1/README.md`; `--log-level trace` registra cada
+  cruce de un grafo de bloques: bloque, raíz local, t y modos previos);
   Vt 5.9e-4 / 2.4e-3 / 8.5e-4
   p.u., no better than 3e-5 s without hysteresis (2.1e-4 / 2.4e-3 /
   2.2e-4).  With exit_hyst = 1 at 3e-5 s: 2.1e-4 / 2.4e-3 / 1.9e-4 p.u.,
@@ -301,7 +334,7 @@ not reproduced:
   stays at Imax until 0.1 s after clearing and Vt rises to 1.507 p.u.
   (REECB1 has no anti-windup; REECA1 uses `PIwithVariableLimiter` /
   `PIwithNoVariableLimiter`, whose anti-windup OpenIPSL redid in #467 /
-  #476; unpublished draft report in
+  #476; report in
   `cases/openipsl_reecb1/reference/upstream_reecb1_windup.md`).
   gtopt uses PSS/E's non-windup PI; in the three voltage-control tests
   REEC_B matches REEC_A to within 1e-7 p.u. (`test_reecb.cpp`), and
@@ -315,23 +348,50 @@ not reproduced:
 - ANDES REECB1 integrates in PIV the reference Vsel without subtracting
   Vf; this is not followed.
 
-### REPC_A (plant control) — implemented (`repca_graph`, `openipsl-unverified`)
-44-block graph (WECC REMTF 2014; PSS/E REPCA1; OpenIPSL's REPCA1
-`Electrical.Renewables.PSSE.PlantController.REPCA1`, ANDES 2.0.0's
-`andes/models/renewable/repca1.py`).  Role `plant_control`: its
-outputs `pref` / `qext` are the slots `slot.converter_control.pref` /
-`qext`, which drive the `pref` / `qext` inputs of the REEC_A / REEC_B
-listed in `reec` (by default, those of the generator itself).
-- Measurements (system base, converted to the converter's with
-  k = sbase/mbase, input `system.sbase`): V of `busr`, the current
-  and the power S = V·I* of the line `line` at its end `line_end`
-  (`branch.*`), the frequency `bus.f` of `busr` with the meter of
-  `tf_meter` = 0.02 s (the same bus meter as IEEEST / PSS1A
-  `ics` 2, shared per bus and constant).
-- Q / V: Vcomp = |V − (rc + j·xc)·I| (`vcflag` 1) or V + kc·Q
-  (`vcflag` 0) → `lag` tfltr; Qbranch → `lag` tfltr; `refflag` selects
-  ref − Vf or ref − Qf (`select_switch`) → `deadband` dbd1/dbd2 →
-  `limiter` emin/emax → `pi_vl` (kp, ki; qmin, qmax; frozen while
+### REEC_C (control eléctrico de BESS) — implementado (`reecc_graph`, sin validar)
+EPRI 3002027129 (2023) Fig. 4-7.  El grafo de REEC_A sin pflag, Iqfrz
+ni Thld, más el estado de carga SOC = SOCini − ∫Pe/T dt (integrador
+`soc`, T [s] = tiempo de descarga): Ipmax = 0 cuando SOC ≤ SOCmin
+(`select_switch`), Ipmin = 0 cuando SOC ≥ SOCmax, y Ipmin = −Ipmax
+(carga) en el resto.  La respuesta rápida de frecuencia es la del
+REPC_A (`fflag`, `ddn` / `dup`) que maneja este REEC.  Caso
+`cases/openipsl_reecc1` (OpenIPSL BESSPlant; OpenIPSL parte el
+SOC en SOCini − p00).
+
+### REEC_D (control eléctrico) — implementado (`reecd_graph`, 85 bloques, sin validar)
+EPRI 3002027129 (2023) Fig. 4-8, §4.2 ítems 1–7; necesita REGC_B o
+REGC_C (lee `it_re` / `it_im` y maneja `converter.block`).
+- Vcmp = |Vt − (rc + j·xc)·It| (`vcmpflag` 1) o Vt + kc·Qgen (0), con
+  `Lag(tr1)`: la referencia del PI de tensión.
+- Iqinj siempre sumada (sin conmutador); la caída se detecta sobre
+  Vt_filt.
+- VDLq / VDLp de 10 puntos (`vq`, `iq`, `vp`, `ip`, arreglos ascendentes
+  de hasta 10 puntos; vacíos = 99).
+- Ipmin = −ke·Ipmax.
+- **Bloqueo de corriente** (cese momentáneo): con Vt_filt ≤ `vblkl` o
+  ≥ `vblkh` los límites de corriente son 0 y `block` anula la corriente
+  del REGC_B/C; se libera `tblkdelay` [s] después de volver la tensión.
+- No modelado: retención Thld/Thld2, Paux y la bandera de carga base
+  (el validador avisa o rechaza).  Con los bloques nuevos neutros
+  reproduce REEC_A (prueba en `test_regc_vs.cpp`).
+
+### REPC_A (control de planta) — implementado (`repca_graph`, `openipsl-unverified`)
+Grafo de 44 bloques (WECC REMTF 2014; PSS/E REPCA1; el REPCA1 de
+OpenIPSL `Electrical.Renewables.PSSE.PlantController.REPCA1`, el de ANDES
+2.0.0 `andes/models/renewable/repca1.py`).  Rol `plant_control`: sus
+salidas `pref` / `qext` son las ranuras `slot.converter_control.pref` /
+`qext`, que manejan las entradas `pref` / `qext` de los REEC_A / REEC_B
+listados en `reec` (por omisión, los del propio generador).
+- Medidas (base del sistema, pasadas a la del convertidor con
+  k = sbase/mbase, entrada `system.sbase`): V de `busr`, la corriente
+  y la potencia S = V·I* de la línea `line` en su extremo `line_end`
+  (`branch.*`), la frecuencia `bus.f` de `busr` con el medidor de
+  `tf_meter` = 0.02 s (el mismo medidor de barra de IEEEST / PSS1A
+  `ics` 2, compartido por barra y constante).
+- Q / V: Vcomp = |V − (rc + j·xc)·I| (`vcflag` 1) o V + kc·Q
+  (`vcflag` 0) → `lag` tfltr; Qbranch → `lag` tfltr; `refflag` elige
+  ref − Vf o ref − Qf (`select_switch`) → `deadband` dbd1/dbd2 →
+  `limiter` emin/emax → `pi_vl` (kp, ki; qmin, qmax; congelado mientras
   V(busr) < vfrz) → `lead_lag` (tft, tfv) → Qext.
 - P: Plant_pref − `lag` tp of Pbranch + ddn·min(db(1 − f), 0) +
   dup·max(db(1 − f), 0) (`deadband` fdbd1/fdbd2) → `limiter` femin/femax
@@ -348,8 +408,8 @@ listed in `reec` (by default, those of the generator itself).
   because the dead band cancels the error).  Setpoint steps are
   `reference_change` with `ref` = `ref` or `plant_pref`.
 
-Validation (`cases/openipsl_repca1/README.md`,
-`cases/andes_ieee14_regca/README.md`, `test_repca.cpp`):
+Validation (`cases/openipsl_repca1/README.md`, `test_repca.cpp`; the ANDES
+case is not distributed here):
 - OpenIPSL `Tests.Renewable.PSSE.PVPlant` (REGCA1 + REECB1 + REPCA1) and
   variants with Q control, Q + P, V with line-drop compensation and V
   with droop: with strict tolerance to within 2.1e-7 p.u. in Vt, 9.6e-8

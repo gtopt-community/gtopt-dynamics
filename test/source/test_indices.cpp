@@ -107,7 +107,7 @@ TEST_CASE("Strong indices: typed access and bridges")  // NOLINT
 // untyped arguments do not compile.
 template<class R, class C>
 concept sink_accepts =
-    requires(JacobianSink& j, R r, C c) { j.add(r, c, 1.0); };
+    requires(JacobianSink& j, R r, C c) { j.add_unsymmetric(r, c, 1.0); };
 static_assert(sink_accepts<EqIdx, VarIdx>);
 static_assert(!sink_accepts<VarIdx, VarIdx>);
 static_assert(!sink_accepts<EqIdx, EqIdx>);

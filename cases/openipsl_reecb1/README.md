@@ -113,3 +113,10 @@ t_track = 1e-6 s and default tolerance: 6 s in 0.3-0.7 s of wall time.
 - h does not collapse.
 - The cost is 2693-3831 steps against 736-944 at the default 3e-5 s,
   because the tracking exit root chatters (`docs/model-blocks.md`, REEC_A).
+
+## Licence of the data
+
+The data derived from OpenIPSL (<https://github.com/OpenIPSL/OpenIPSL>),
+BSD-3-Clause, Copyright (c) 2016-2026 Luigi Vanfretti, ALSETLab
+(formerly SmarTS Lab) and contributors, stay under that licence:
+[`LICENSE-OpenIPSL`](LICENSE-OpenIPSL).

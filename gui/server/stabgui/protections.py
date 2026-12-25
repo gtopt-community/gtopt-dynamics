@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
 """Protection records: library files, overrides, run outputs.
 
-The engine's rule (include/gtopt_stability/protection.hpp): the six
+The engine's rule (include/gtopt_stability/protection.hpp): the nine
 protection arrays may live in library files (the side-car's
 ``protection_files``), merged by uid like every array (layers.py); a
 library value changes only through an explicit
@@ -40,13 +40,22 @@ PROTECTION_KEYS = (
     "generator_protection_array",
     "edac_array",
     "edag_array",
+    "distance_relay_array",
+    "power_swing_array",
+    "teleprotection_array",
+    "special_protection_array",
+    "scheme_condition_array",
+    "scheme_action_array",
 )
 OVERRIDE_KEY = "protection_override_array"
 #: the numeric settings an override may change (ProtectionOverride)
 OVERRIDABLE = frozenset(
     {
         "f_hz",
+        "f_dropout_hz",
         "rocof_hz_s",
+        "rocof_dropout_hz_s",
+        "reset_ratio",
         "delay",
         "breaker_time",
         "shed_fraction",
@@ -63,6 +72,26 @@ OVERRIDABLE = frozenset(
         "efd_min",
         "p_mw",
         "fraction",
+        "reach",
+        "offset",
+        "angle_deg",
+        "x_reach",
+        "r_reach",
+        "r_reach_left",
+        "dir_deg",
+        "r_outer",
+        "r_inner",
+        "x_outer",
+        "x_inner",
+        "x_outer_bottom",
+        "x_inner_bottom",
+        "offset_outer",
+        "offset_inner",
+        "t_psb",
+        "t_unblock",
+        "channel_time",
+        "value",
+        "dropout",
     }
 )
 #: directory of the run's protection outputs (``--protection-out``)

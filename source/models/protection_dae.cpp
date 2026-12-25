@@ -11,6 +11,7 @@
 #include <cctype>
 #include <cmath>
 #include <flat_map>
+#include <flat_set>
 #include <format>
 #include <numbers>
 #include <stdexcept>
@@ -35,11 +36,10 @@ namespace
 /// 50 Hz, below a relay's measuring accuracy.
 constexpr double k_relay_band = 1e-4;
 
-/// Default pickup/dropout differential of the frequency stages [Hz]
-/// (`DynamicOptions::relay_f_dropout_hz`): 0, a stage resets at its
-/// threshold (the behaviour before the option).  A case that models
-/// real relays sets their dropout value.
-constexpr double k_default_f_dropout_hz = 0.0;
+/// IBR phase-jump defaults [deg]: the withstand limits of AT IBR 2026
+/// (CNE), Art. 4-1 d (GFL, 25) and Art. 3-8 (GFM, 30).
+constexpr double k_ibr_phase_jump_gfl_deg = 25.0;
+constexpr double k_ibr_phase_jump_gfm_deg = 30.0;
 
 double prot_wrap(double x)
 {
@@ -57,6 +57,31 @@ std::string prot_lower(std::string_view s)
 }
 
 }  // namespace
+
+// ---- pickup / reset hysteresis ------------------------------------------
+
+RelayResetBands relay_reset_bands(const DynamicOptions& o)
+{
+  // relay_reset_band false: 0 / ratio 1, the reset at the threshold of
+  // the behaviour before the band (an explicit option still applies)
+  const bool band = o.relay_reset_band.value_or(true);
+  return RelayResetBands {
+      .f_dropout_hz =
+          o.relay_f_dropout_hz.value_or(band ? k_relay_f_dropout_hz : 0.0),
+      .rocof_dropout_hz_s = o.relay_rocof_dropout_hz_s.value_or(
+          band ? k_relay_rocof_dropout_hz_s : 0.0),
+      .uv_reset_ratio =
+          o.relay_uv_reset_ratio.value_or(band ? k_relay_uv_reset_ratio : 1.0),
+      .ov_reset_ratio =
+          o.relay_ov_reset_ratio.value_or(band ? k_relay_ov_reset_ratio : 1.0),
+  };
+}
+
+double voltage_dropout(double reset_ratio, double v_pu) noexcept
+{
+  // ratio 1: exactly 0 (v·0), the reset at the threshold
+  return std::abs(v_pu * (reset_ratio - 1.0));
+}
 
 // ---- frequency meter -------------------------------------------------
 
@@ -96,15 +121,15 @@ void FrequencyMeterDae::jacobian(double /*t*/,
 {
   const double kr = m_ctx_.f_base / m_d_.t_rocof;
   const auto m = m_freq_.deviation(z);
-  jac.add(eq_of(m_f_), m_f_, 1.0);
+  jac.add_unsymmetric(eq_of(m_f_), m_f_, 1.0);
   for (std::size_t i = 0; i < m.n; ++i) {
-    jac.add(eq_of(m_f_), m.col[i], -m.d[i]);
+    jac.add_unsymmetric(eq_of(m_f_), m.col[i], -m.d[i]);
   }
-  jac.add(eq_of(m_y_), m_y_, 1.0);
-  jac.add(eq_of(m_y_), m_f_, -1.0);
-  jac.add(eq_of(m_r_), m_r_, 1.0);
-  jac.add(eq_of(m_r_), m_f_, -kr);
-  jac.add(eq_of(m_r_), m_y_, kr);
+  jac.add_unsymmetric(eq_of(m_y_), m_y_, 1.0);
+  jac.add_unsymmetric(eq_of(m_y_), m_f_, -1.0);
+  jac.add_unsymmetric(eq_of(m_r_), m_r_, 1.0);
+  jac.add_unsymmetric(eq_of(m_r_), m_f_, -kr);
+  jac.add_unsymmetric(eq_of(m_r_), m_y_, kr);
 }
 
 void FrequencyMeterDae::reset_state(std::span<double> z) const
@@ -146,14 +171,106 @@ double Measure::value(std::span<const double> z) const
       if (!br.active) {
         return 0.0;
       }
-      const Complex i = network->from_current(branch, z);
-      const Complex v = DaeContext::voltage(z, bus);
-      return std::abs((v * std::conj(i)).real()) * s_base;
+      if (from_end && absolute) {
+        const Complex i = network->from_current(branch, z);
+        const Complex v = DaeContext::voltage(z, bus);
+        return std::abs((v * std::conj(i)).real()) * s_base;
+      }
+      const auto e = network->branch_end(branch, from_end, z);
+      const double p = (e.v * std::conj(e.i)).real() * s_base;
+      return absolute ? std::abs(p) : p;
     }
     case Kind::line_open:
       return network->branch(branch).active ? 0.0 : 1.0;
+    case Kind::line_closed:
+      return network->branch(branch).active ? 1.0 : 0.0;
+    case Kind::angle_diff_deg: {
+      const double ta = std::atan2(at(z, bus.vi), at(z, bus.vr));
+      const double tb = std::atan2(at(z, bus_b.vi), at(z, bus_b.vr));
+      return prot_wrap(ta - tb) * 180.0 / std::numbers::pi;
+    }
+    case Kind::impedance: {
+      const auto zz = zapp.value(z);
+      return zz ? region.g(*zz) : ImpedanceRegion::k_no_current;
+    }
+    case Kind::flag:
+      return flag != nullptr && *flag != 0 ? 1.0 : 0.0;
+    case Kind::phase_jump_deg: {
+      const double theta = std::atan2(at(z, bus.vi), at(z, bus.vr));
+      return std::abs(prot_wrap(theta - at(z, var))) * 180.0 / std::numbers::pi;
+    }
   }
   return 0.0;
+}
+
+// ---- apparent impedance -------------------------------------------------
+
+std::optional<Complex> ApparentImpedance::value(std::span<const double> z) const
+{
+  if (kind == Kind::vars) {
+    return Complex {at(z, zr), at(z, zi)};
+  }
+  if (network == nullptr || !network->branch(branch).active) {
+    return std::nullopt;
+  }
+  const auto e = network->branch_end(branch, from, z);
+  // no current through the relay: no impedance (a dead end, an open line)
+  if (!(std::abs(e.i) > 1e-12)) {
+    return std::nullopt;
+  }
+  return e.v / e.i;
+}
+
+double ImpedanceRegion::lateral(Complex zapp) const
+{
+  return (zapp.real() * std::sin(angle)) - (zapp.imag() * std::cos(angle));
+}
+
+double ImpedanceRegion::size() const
+{
+  switch (shape) {
+    case Shape::mho:
+      return 0.5 * (reach + offset);
+    case Shape::quadrilateral:
+      return std::max(x_reach, r_right);
+    case Shape::blinders:
+      return r_blind * std::sin(angle);
+  }
+  return 1.0;
+}
+
+double ImpedanceRegion::g(Complex zapp) const
+{
+  const Complex zz = reverse ? -zapp : zapp;
+  const double sz = size();
+  if (!(sz > 0.0)) {
+    return k_no_current;
+  }
+  switch (shape) {
+    case Shape::mho: {
+      const Complex c = std::polar(0.5 * (reach - offset), angle);
+      return (std::abs(zz - c) - sz) / sz;
+    }
+    case Shape::quadrilateral: {
+      const double lat = lateral(zz);
+      const double sa = std::sin(angle);
+      const double h_top = zz.imag() - x_reach;
+      const double h_right = lat - (r_right * sa);
+      const double h_left = -lat - (r_left * sa);
+      const double h_dir =
+          -((zz.imag() * std::cos(dir)) + (zz.real() * std::sin(dir)));
+      return std::max({h_top, h_right, h_left, h_dir}) / sz;
+    }
+    case Shape::blinders: {
+      double h = std::abs(lateral(zz)) - sz;
+      if (x_limit > 0.0) {
+        const double bottom = x_bottom.value_or(-x_limit);
+        h = std::max({h, zz.imag() - x_limit, bottom - zz.imag()});
+      }
+      return h / sz;
+    }
+  }
+  return k_no_current;
 }
 
 // ---- relay ------------------------------------------------------------
@@ -162,10 +279,24 @@ RelayDae::RelayDae(std::string model,
                    std::string name,
                    std::vector<RelayStage> stages,
                    TopologyManager& topology)
+    : RelayDae(std::move(model),
+               std::move(name),
+               std::move(stages),
+               topology,
+               Logic {})
+{
+}
+
+RelayDae::RelayDae(std::string model,
+                   std::string name,
+                   std::vector<RelayStage> stages,
+                   TopologyManager& topology,
+                   Logic logic)
     : m_model_(std::move(model))
     , m_name_(std::move(name))
     , m_stages_(std::move(stages))
     , m_topology_(&topology)
+    , m_logic_(std::move(logic))
 {
   for (auto& s : m_stages_) {
     m_root_offset_.push_back(m_num_roots_);
@@ -245,11 +376,11 @@ void RelayDae::jacobian(double /*t*/,
         dr = -dv * vr / v;
         di = -dv * vi / v;
       }
-      jac.add(row_acc, m.bus.vr, dr);
-      jac.add(row_acc, m.bus.vi, di);
+      jac.add_unsymmetric(row_acc, m.bus.vr, dr);
+      jac.add_unsymmetric(row_acc, m.bus.vi, di);
     } else {
       const double dv = on ? rate(s, m.value(z)).second : 0.0;
-      jac.add(row_acc, m.var, -dv * m.a);
+      jac.add_unsymmetric(row_acc, m.var, -dv * m.a);
     }
   }
 }
@@ -259,8 +390,41 @@ std::expected<void, std::string> RelayDae::initialize(std::span<double> z)
   for (auto& s : m_stages_) {
     s.state = RelayStage::State::idle;
     std::ranges::fill(s.holds, std::uint8_t {0});
+    s.next_action = 0;
     if (s.acc.has_value()) {
       at(z, s.acc.value()) = 0.0;
+    }
+  }
+  // arming on the pre-disturbance operating point (a scheme armed by
+  // the dispatch): one condition not holding keeps the device out
+  m_armed_ = true;
+  if (!m_logic_.arm.empty()) {
+    std::string detail;
+    for (const auto& c : m_logic_.arm) {
+      const bool holds = c.g(z, /*held=*/false) < 0.0;
+      m_armed_ = m_armed_ && holds;
+      if (!detail.empty()) {
+        detail += " and ";
+      }
+      detail += std::format("{} {} {} ({:.6g}: {})",
+                            c.measure.label,
+                            c.below ? "<" : ">",
+                            c.threshold,
+                            c.measure.value(z),
+                            holds ? "holds" : "fails");
+    }
+    m_topology_->log(SwitchingEvent {
+        .t = 0.0,
+        .device = m_name_,
+        .stage = -1,
+        .action = m_armed_ ? "armed" : "disarmed",
+        .target = m_model_,
+        .detail = std::move(detail),
+    });
+    if (!m_armed_) {
+      for (auto& s : m_stages_) {
+        s.state = RelayStage::State::done;
+      }
     }
   }
   return {};
@@ -324,15 +488,59 @@ void RelayDae::operate(RelayStage& s, double t)
   }
 }
 
+void RelayDae::release(RelayStage& s, double t)
+{
+  bool sent = false;
+  while (s.next_action < s.actions.size()
+         && s.t_trip + s.action_after[s.next_action] <= t + 1e-12)
+  {
+    if (!sent) {
+      log(s, t, "operate");
+      sent = true;
+    }
+    auto a = s.actions[s.next_action];
+    a.source = m_name_;
+    a.stage = s.number;
+    m_topology_->post(std::move(a));
+    ++s.next_action;
+  }
+  if (s.next_action >= s.actions.size()) {
+    s.state = RelayStage::State::done;
+  } else {
+    s.state = RelayStage::State::tripping;
+    s.deadline = s.t_trip + s.action_after[s.next_action];
+  }
+}
+
 bool RelayDae::trip(RelayStage& s, double t)
 {
   log(s, t, "trip");
   const bool eq = s.inverse;  // the accumulator stops integrating
-  if (s.breaker_time <= 0.0) {
+  if (!s.action_after.empty()) {
+    s.t_trip = t;
+    s.next_action = 0;
+    release(s, t);
+  } else if (s.breaker_time <= 0.0) {
     operate(s, t);
   } else {
     s.state = RelayStage::State::tripping;
     s.deadline = t + s.breaker_time;
+  }
+  if (m_logic_.one_shot) {
+    // one scheme acts once: the other groups stop
+    for (auto& o : m_stages_) {
+      if (&o == &s) {
+        continue;
+      }
+      if (o.state == RelayStage::State::picked) {
+        log(o, t, "reset");
+      }
+      if (o.state == RelayStage::State::idle
+          || o.state == RelayStage::State::picked)
+      {
+        o.state = RelayStage::State::done;
+      }
+    }
   }
   return eq;
 }
@@ -397,9 +605,29 @@ bool RelayDae::on_root(int k, double t, std::span<double> z)
       return trip(s, t);
     }
     if (s.state == RelayStage::State::tripping) {
-      operate(s, t);
+      if (s.action_after.empty()) {
+        operate(s, t);
+      } else {
+        release(s, t);
+      }
     }
     return false;
+  }
+  return false;
+}
+
+bool RelayDae::root_is_logic(int k) const
+{
+  if (m_logic_.one_shot && std::ranges::any_of(m_stages_, &RelayStage::inverse))
+  {
+    return false;
+  }
+  for (std::size_t si = 0; si < m_stages_.size(); ++si) {
+    const int off = m_root_offset_[si];
+    const int nc = static_cast<int>(m_stages_[si].conditions.size());
+    if (k >= off && k <= off + nc) {
+      return !m_stages_[si].inverse;
+    }
   }
   return false;
 }
@@ -443,6 +671,64 @@ bool RelayDae::root_continuous(int k) const
   return false;
 }
 
+int RelayDae::root_hold_sign(int k) const
+{
+  for (std::size_t si = 0; si < m_stages_.size(); ++si) {
+    const auto& s = m_stages_[si];
+    const int off = m_root_offset_[si];
+    const int nc = static_cast<int>(s.conditions.size());
+    if (k < off || k >= off + nc) {
+      continue;
+    }
+    const auto j = static_cast<std::size_t>(k - off);
+    const auto& c = s.conditions[j];
+    const bool live = s.watch_operated || s.state == RelayStage::State::idle
+        || s.state == RelayStage::State::picked;
+    if (!c.hold || c.measure.discrete() || !live) {
+      return 0;
+    }
+    // g < 0 while the condition holds
+    return s.holds[j] != 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+RootPolicy RelayDae::root_policy(int k) const
+{
+  for (std::size_t si = 0; si < m_stages_.size(); ++si) {
+    const auto& s = m_stages_[si];
+    const int off = m_root_offset_[si];
+    const int nc = static_cast<int>(s.conditions.size());
+    if (k < off || k > off + nc) {
+      continue;
+    }
+    if (k == off + nc) {
+      return RootPolicy::not_held(
+          "scheduled: the stage timer (t - deadline) or the inverse-time "
+          "integral reaching 1");
+    }
+    const auto& c = s.conditions[static_cast<std::size_t>(k - off)];
+    if (c.measure.discrete()) {
+      return RootPolicy::not_held(
+          "discrete 0/1 measure: the root is constant, update_modes reads "
+          "it");
+    }
+    if (c.hold) {
+      return RootPolicy::held(
+          "IBR ride-through condition (no reset band): held with the "
+          "pickup state");
+    }
+    if (c.dropout > 0.0) {
+      return RootPolicy::not_held(
+          "own hysteresis: the pickup / dropout differential (reset band)");
+    }
+    return RootPolicy::not_held(
+        "own dead band k_relay_band = 1e-4 x scale in update_modes, far-side "
+        "re-arm (root_continuous); the reset band of the relays");
+  }
+  return {};
+}
+
 bool RelayDae::update_modes(double t, std::span<const double> z)
 {
   // a measure that jumped across its threshold at an event (no root
@@ -476,6 +762,463 @@ bool RelayDae::update_modes(double t, std::span<const double> z)
     }
   }
   return changed;
+}
+
+// ---- power swing (68 / 78) ---------------------------------------------
+
+PowerSwingDae::PowerSwingDae(Data d, TopologyManager& topology)
+    : m_d_(std::move(d))
+    , m_topology_(&topology)
+{
+}
+
+std::expected<void, std::string> PowerSwingDae::initialize(
+    std::span<double> /*z*/)
+{
+  m_out_ = 0;
+  m_in_ = 0;
+  m_block_ = 0;
+  m_phase_ = Phase::outside;
+  m_side_ = 0;
+  m_seen_inner_ = false;
+  m_unblock_armed_ = false;
+  m_trip_ = RelayStage::State::idle;
+  m_swings_ = 0;
+  m_slips_ = 0;
+  return {};
+}
+
+double PowerSwingDae::g_region(const ImpedanceRegion& r,
+                               std::span<const double> z) const
+{
+  const auto zz = m_d_.zapp.value(z);
+  return zz ? r.g(*zz) : ImpedanceRegion::k_no_current;
+}
+
+std::string PowerSwingDae::z_text(std::span<const double> z) const
+{
+  const auto zz = m_d_.zapp.value(z);
+  if (!zz) {
+    return "Z: no current";
+  }
+  if (m_d_.zapp.z_base_ohm > 0.0) {
+    const Complex zo = *zz * m_d_.zapp.z_base_ohm;
+    return std::format("Z = {:.4f} {:+.4f}j p.u. ({:.2f} {:+.2f}j ohm)",
+                       zz->real(),
+                       zz->imag(),
+                       zo.real(),
+                       zo.imag());
+  }
+  return std::format("Z = {:.4f} {:+.4f}j p.u.", zz->real(), zz->imag());
+}
+
+void PowerSwingDae::log(double t, std::string action, std::string detail) const
+{
+  m_topology_->log(SwitchingEvent {
+      .t = t,
+      .device = m_d_.name,
+      .stage = -1,
+      .action = std::move(action),
+      .target = "power_swing",
+      .detail = std::move(detail),
+  });
+}
+
+void PowerSwingDae::roots(double t,
+                          std::span<const double> z,
+                          std::span<double> g) const
+{
+  g[0] = g_region(m_d_.outer, z);
+  g[1] = g_region(m_d_.inner, z);
+  double gs = -1.0;
+  if (m_phase_ == Phase::band) {
+    gs = t - m_swing_deadline_;
+  } else if (m_unblock_armed_) {
+    gs = t - m_unblock_deadline_;
+  }
+  g[2] = gs;
+  g[3] = (m_trip_ == RelayStage::State::picked
+          || m_trip_ == RelayStage::State::tripping)
+      ? t - m_trip_deadline_
+      : -1.0;
+}
+
+RootPolicy PowerSwingDae::root_policy(int k) const
+{
+  if (k < 2) {
+    return RootPolicy::not_held(
+        "impedance blinders: the phase machine changes on the located "
+        "crossing (on_root), far-side re-arm (root_continuous)");
+  }
+  return RootPolicy::not_held(
+      "scheduled: the swing / unblock / trip timer (t - deadline)");
+}
+
+void PowerSwingDae::operate(double t)
+{
+  m_trip_ = RelayStage::State::done;
+  log(t, "operate", {});
+  for (auto a : m_d_.actions) {
+    a.source = m_d_.name;
+    a.stage = -1;
+    m_topology_->post(std::move(a));
+  }
+}
+
+void PowerSwingDae::start_trip(double t, std::string_view why)
+{
+  if (m_trip_ != RelayStage::State::idle) {
+    return;  // trips once
+  }
+  log(t, "pickup", std::format("out of step ({})", why));
+  if (m_d_.delay > 0.0) {
+    m_trip_ = RelayStage::State::picked;
+    m_trip_deadline_ = t + m_d_.delay;
+    return;
+  }
+  log(t, "trip", std::format("out of step ({})", why));
+  if (m_d_.breaker_time > 0.0) {
+    m_trip_ = RelayStage::State::tripping;
+    m_trip_deadline_ = t + m_d_.breaker_time;
+  } else {
+    operate(t);
+  }
+}
+
+void PowerSwingDae::advance(double t, std::span<const double> z)
+{
+  const auto zz = m_d_.zapp.value(z);
+  const double lat = zz ? m_d_.outer.lateral(*zz) : 0.0;
+  const int side = static_cast<int>(lat > 0.0) - static_cast<int>(lat < 0.0);
+  const bool out = m_out_ != 0 || m_in_ != 0;  // inner lies inside outer
+  const bool in = m_in_ != 0;
+  const auto release = [&]
+  {
+    if (m_block_ != 0) {
+      m_block_ = 0;
+      log(t, "unblock", z_text(z));
+    }
+    m_unblock_armed_ = false;
+  };
+  switch (m_phase_) {
+    case Phase::outside:
+      if (in) {
+        m_phase_ = Phase::fault;  // jumped inside at once: not a swing
+        log(t, "fault", z_text(z));
+      } else if (out) {
+        m_phase_ = Phase::band;
+        m_side_ = side;
+        m_seen_inner_ = false;
+        m_swing_deadline_ = t + m_d_.t_psb;
+      }
+      break;
+    case Phase::band:
+      if (!out) {
+        m_phase_ = Phase::outside;
+      } else if (in) {
+        m_phase_ = Phase::fault;  // crossed the band faster than t_psb
+        log(t, "fault", z_text(z));
+      }
+      break;
+    case Phase::swing:
+      if (in && !m_seen_inner_) {
+        m_seen_inner_ = true;
+        log(t, "inner", z_text(z));
+        if (m_d_.oos == Oos::way_in) {
+          start_trip(t, "way in");
+        }
+      }
+      if (!out) {
+        if (m_seen_inner_ && side != 0 && m_side_ != 0 && side != m_side_) {
+          ++m_slips_;
+          log(t, "slip", z_text(z));
+          if (m_d_.oos == Oos::way_out) {
+            start_trip(t, "way out");
+          }
+        }
+        m_phase_ = Phase::outside;
+        release();
+      }
+      break;
+    case Phase::fault:
+      if (!out) {
+        m_phase_ = Phase::outside;
+      } else if (!in) {
+        // back between the blinders (fault cleared): time it as a swing
+        // that would have just entered the band
+        m_phase_ = Phase::band;
+        m_side_ = side;
+        m_seen_inner_ = false;
+        m_swing_deadline_ = t + m_d_.t_psb;
+      }
+      break;
+  }
+}
+
+bool PowerSwingDae::on_root(int k, double t, std::span<double> z)
+{
+  if (k < 2) {
+    auto& h = k == 0 ? m_out_ : m_in_;
+    const double gk = g_region(k == 0 ? m_d_.outer : m_d_.inner, z);
+    if (gk < 0.0) {
+      h = 1;
+    } else if (gk > 0.0) {
+      h = 0;
+    } else {
+      h = h != 0 ? 0 : 1;
+    }
+    advance(t, z);
+    return false;
+  }
+  if (k == 2) {
+    if (m_phase_ == Phase::band && t >= m_swing_deadline_ - 1e-12) {
+      m_phase_ = Phase::swing;
+      ++m_swings_;
+      log(t, "swing", z_text(z));
+      if (m_d_.block) {
+        m_block_ = 1;
+        log(t, "block", {});
+        m_unblock_armed_ = m_d_.t_unblock > 0.0;
+        m_unblock_deadline_ = t + m_d_.t_unblock;
+      }
+    } else if (m_unblock_armed_ && t >= m_unblock_deadline_ - 1e-12) {
+      m_unblock_armed_ = false;
+      m_block_ = 0;
+      log(t, "unblock", "t_unblock expired");
+    }
+    return false;
+  }
+  if (m_trip_ == RelayStage::State::picked) {
+    log(t, "trip", "out of step");
+    if (m_d_.breaker_time > 0.0) {
+      m_trip_ = RelayStage::State::tripping;
+      m_trip_deadline_ = t + m_d_.breaker_time;
+    } else {
+      operate(t);
+    }
+  } else if (m_trip_ == RelayStage::State::tripping) {
+    operate(t);
+  }
+  return false;
+}
+
+bool PowerSwingDae::update_modes(double t, std::span<const double> z)
+{
+  // a jump of the impedance at an event (fault, switching): no root is
+  // seen across the restart; the dead band keeps a root just crossed
+  bool flipped = false;
+  for (int k = 0; k < 2; ++k) {
+    auto& h = k == 0 ? m_out_ : m_in_;
+    const double gk = g_region(k == 0 ? m_d_.outer : m_d_.inner, z);
+    if (h != 0 && gk > k_relay_band) {
+      h = 0;
+      flipped = true;
+    } else if (h == 0 && gk < -k_relay_band) {
+      h = 1;
+      flipped = true;
+    }
+  }
+  if (flipped) {
+    advance(t, z);
+  }
+  return false;
+}
+
+bool PowerSwingDae::settled() const
+{
+  return m_phase_ != Phase::band && m_trip_ != RelayStage::State::picked
+      && m_trip_ != RelayStage::State::tripping;
+}
+
+// ---- teleprotection ------------------------------------------------------
+
+TeleprotectionDae::TeleprotectionDae(Data d, TopologyManager& topology)
+    : m_d_(std::move(d))
+    , m_topology_(&topology)
+{
+}
+
+std::expected<void, std::string> TeleprotectionDae::initialize(
+    std::span<double> /*z*/)
+{
+  m_rx_ = Rx::none;
+  m_state_ = RelayStage::State::idle;
+  return {};
+}
+
+bool TeleprotectionDae::sending() const
+{
+  const auto st = m_d_.remote->stages().front().state;
+  using S = RelayStage::State;
+  return m_d_.scheme == Scheme::pott ? st != S::idle
+                                     : (st == S::tripping || st == S::done);
+}
+
+bool TeleprotectionDae::armed() const
+{
+  return m_d_.local->stages().front().state == RelayStage::State::picked;
+}
+
+void TeleprotectionDae::log(double t, std::string action) const
+{
+  m_topology_->log(SwitchingEvent {
+      .t = t,
+      .device = m_d_.name,
+      .stage = m_d_.stage,
+      .action = std::move(action),
+      .target = "teleprotection",
+      .detail =
+          std::format("{} from '{}' to '{}'",
+                      m_d_.scheme == Scheme::pott ? "pott" : "acceleration",
+                      m_d_.remote->name(),
+                      m_d_.local->name()),
+  });
+}
+
+void TeleprotectionDae::evaluate(double t)
+{
+  using S = RelayStage::State;
+  if (m_state_ == S::tripping || m_state_ == S::done) {
+    return;
+  }
+  // the channel
+  const bool send = sending();
+  if (send && m_rx_ == Rx::none) {
+    log(t, "send");
+    if (m_d_.channel_time > 0.0) {
+      m_rx_ = Rx::pending;
+      m_rx_deadline_ = t + m_d_.channel_time;
+    } else {
+      m_rx_ = Rx::received;
+      log(t, "receive");
+    }
+  } else if (!send && m_rx_ != Rx::none && m_d_.scheme == Scheme::pott) {
+    m_rx_ = Rx::none;  // the permissive drops with the remote zone
+    log(t, "drop");
+  }
+  // the trip logic
+  const bool all = m_rx_ == Rx::received && armed();
+  if (m_state_ == S::idle && all) {
+    m_state_ = S::picked;
+    log(t, "pickup");
+    m_deadline_ = t + m_d_.delay;
+    if (m_d_.delay <= 0.0) {
+      (void)on_root(1, t, {});
+    }
+  } else if (m_state_ == S::picked && !all) {
+    m_state_ = S::idle;
+    log(t, "reset");
+  }
+}
+
+void TeleprotectionDae::roots(double t,
+                              std::span<const double> /*z*/,
+                              std::span<double> g) const
+{
+  g[0] = m_rx_ == Rx::pending ? t - m_rx_deadline_ : -1.0;
+  g[1] = (m_state_ == RelayStage::State::picked
+          || m_state_ == RelayStage::State::tripping)
+      ? t - m_deadline_
+      : -1.0;
+}
+
+RootPolicy TeleprotectionDae::root_policy(int /*k*/) const
+{
+  return RootPolicy::not_held(
+      "scheduled: the channel / trip timer (t - deadline)");
+}
+
+bool TeleprotectionDae::on_root(int k, double t, std::span<double> /*z*/)
+{
+  using S = RelayStage::State;
+  if (k == 0) {
+    if (m_rx_ == Rx::pending) {
+      m_rx_ = Rx::received;
+      log(t, "receive");
+      evaluate(t);
+    }
+    return false;
+  }
+  if (m_state_ == S::picked) {
+    log(t, "trip");
+    if (m_d_.breaker_time > 0.0) {
+      m_state_ = S::tripping;
+      m_deadline_ = t + m_d_.breaker_time;
+      return false;
+    }
+  } else if (m_state_ != S::tripping) {
+    return false;
+  }
+  m_state_ = S::done;
+  log(t, "operate");
+  for (auto a : m_d_.actions) {
+    a.source = m_d_.name;
+    a.stage = m_d_.stage;
+    m_topology_->post(std::move(a));
+  }
+  return false;
+}
+
+bool TeleprotectionDae::update_modes(double t, std::span<const double> /*z*/)
+{
+  evaluate(t);
+  return false;
+}
+
+bool TeleprotectionDae::settled() const
+{
+  return m_rx_ != Rx::pending && m_state_ != RelayStage::State::picked
+      && m_state_ != RelayStage::State::tripping;
+}
+
+// ---- impedance probe -------------------------------------------------------
+
+ImpedanceProbe::ImpedanceProbe(const DaeProblem& problem, double dt)
+    : m_dt_(dt)
+{
+  const auto add = [&](const ApparentImpedance& za, std::string_view dev)
+  {
+    const auto it = std::ranges::find_if(
+        m_points_,
+        [&](const Point& p)
+        {
+          return p.zapp.kind == za.kind && p.zapp.network == za.network
+              && p.zapp.branch == za.branch && p.zapp.from == za.from
+              && p.zapp.zr == za.zr && p.zapp.zi == za.zi;
+        });
+    if (it != m_points_.end()) {
+      it->devices.emplace_back(dev);
+      return;
+    }
+    m_points_.push_back(Point {.zapp = za, .devices = {std::string {dev}}});
+  };
+  for (const auto& d : problem.devices()) {
+    if (const auto* r = dynamic_cast<const RelayDae*>(d.get())) {
+      for (const auto& st : r->stages()) {
+        for (const auto& c : st.conditions) {
+          if (c.measure.kind == Measure::Kind::impedance) {
+            add(c.measure.zapp, r->name());
+          }
+        }
+      }
+    } else if (const auto* p = dynamic_cast<const PowerSwingDae*>(d.get())) {
+      add(p->impedance(), p->name());
+    }
+  }
+}
+
+void ImpedanceProbe::sample(double t, std::span<const double> z)
+{
+  if (m_points_.empty() || (m_dt_ > 0.0 && t < m_next_)) {
+    return;
+  }
+  m_next_ = t + (m_dt_ * (1.0 - 1e-9));
+  for (std::size_t p = 0; p < m_points_.size(); ++p) {
+    if (const auto zz = m_points_[p].zapp.value(z)) {
+      m_samples_.push_back(
+          Sample {.t = t, .point = static_cast<int>(p), .z = *zz});
+    }
+  }
 }
 
 // ---- build ------------------------------------------------------------
@@ -577,11 +1320,28 @@ struct ProtBuilder
   }
 
   /// Dropout differential of a frequency condition [Hz]: the record's,
-  /// else `options.relay_f_dropout_hz`, else the default.
+  /// else the options' / built-in band (`relay_reset_bands`).
   [[nodiscard]] double f_dropout(const OptReal& own) const
   {
-    return own.value_or(
-        dyn.options.relay_f_dropout_hz.value_or(k_default_f_dropout_hz));
+    return own.value_or(relay_reset_bands(dyn.options).f_dropout_hz);
+  }
+
+  /// Dropout differential of a RoCoF condition [Hz/s] (as f_dropout).
+  [[nodiscard]] double rocof_dropout(const OptReal& own) const
+  {
+    return own.value_or(relay_reset_bands(dyn.options).rocof_dropout_hz_s);
+  }
+
+  /// Dropout differential [p.u.] of a voltage condition with pickup
+  /// `v_pu`, from the record's reset ratio, else the options' /
+  /// built-in one of its sense.
+  [[nodiscard]] double v_dropout(const OptReal& own_ratio,
+                                 double v_pu,
+                                 bool below) const
+  {
+    const auto b = relay_reset_bands(dyn.options);
+    return voltage_dropout(
+        own_ratio.value_or(below ? b.uv_reset_ratio : b.ov_reset_ratio), v_pu);
   }
 
   [[nodiscard]] Measure f_bus(int b)
@@ -661,14 +1421,18 @@ struct ProtBuilder
   void add_relay(std::string model,
                  std::string name,
                  std::vector<RelayStage> stages,
-                 int bus) const
+                 int bus,
+                 RelayDae::Logic logic = {}) const
   {
     const bool watch = dyn.options.relay_watch_operated.value_or(false);
     for (auto& s : stages) {
       s.watch_operated = watch;
     }
-    pb.problem->add_device(std::make_unique<RelayDae>(
-        std::move(model), std::move(name), std::move(stages), *pb.topology));
+    pb.problem->add_device(std::make_unique<RelayDae>(std::move(model),
+                                                      std::move(name),
+                                                      std::move(stages),
+                                                      *pb.topology,
+                                                      std::move(logic)));
     if (bus >= 0) {
       pb.topology->add_bus_device(last_device(), bus);
     }
@@ -720,6 +1484,7 @@ struct ProtBuilder
               .measure = rocof_bus(*b),
               .threshold = *r.rocof_hz_s,
               .below = *r.rocof_hz_s < 0.0,
+              .dropout = rocof_dropout(r.rocof_dropout_hz_s),
           });
         }
       } else {
@@ -768,6 +1533,9 @@ struct ProtBuilder
           .k = r.k.value_or(1.0),
           .alpha = r.alpha.value_or(1.0),
       };
+      const bool below = prot_lower(r.mode.value_or("under")) != "over";
+      // an inverse-time stage holds its integral inside the band (rate 0
+      // for M <= 1) and restarts it at the next pickup
       s.conditions.push_back(Condition {
           .measure =
               Measure {
@@ -778,7 +1546,8 @@ struct ProtBuilder
                                   pb.bus_names[static_cast<std::size_t>(*b)]),
               },
           .threshold = r.v_pu,
-          .below = prot_lower(r.mode.value_or("under")) != "over",
+          .below = below,
+          .dropout = v_dropout(r.reset_ratio, r.v_pu, below),
       });
       if (auto a = actions(what,
                            r.shed_demand,
@@ -797,6 +1566,155 @@ struct ProtBuilder
     return {};
   }
 
+  /// IBR ride-through protection: one stage per curve point, RoCoF and
+  /// the supervised phase jump; every stage trips the generator.
+  [[nodiscard]] std::expected<void, std::string> ibr_protections()
+  {
+    for (const auto& r : dyn.ibr_protection_array) {
+      const auto what = std::format("IBR protection '{}'", r.name);
+      auto g = gen(what, r.generator);
+      if (!g) {
+        return std::unexpected(g.error());
+      }
+      const Uid bus_uid =
+          r.bus.value_or(pb.gen_bus_uids.empty()
+                             ? unknown_uid
+                             : pb.gen_bus_uids[static_cast<std::size_t>(*g)]);
+      auto b = bus(what, bus_uid);
+      if (!b) {
+        return std::unexpected(b.error());
+      }
+      const auto forming = prot_lower(r.forming.value_or("gfl"));
+      if (forming != "gfl" && forming != "gfm") {
+        return std::unexpected(
+            std::format("{}: forming '{}' is not gfl | gfm", what, forming));
+      }
+      const double brk = r.breaker_time.value_or(0.0);
+      const auto bv = pb.ctx->bus_vars(*b);
+      const auto& bname = pb.bus_names[static_cast<std::size_t>(*b)];
+      const Measure vmag {
+          .kind = Measure::Kind::vmag,
+          .bus = bv,
+          .label = std::format("|V|({}) [p.u.]", bname),
+      };
+      std::vector<RelayStage> st;
+      const auto add = [&](std::vector<Condition> c, double delay)
+      {
+        RelayStage s {
+            .number = static_cast<int>(st.size()) + 1,
+            .conditions = std::move(c),
+            .delay = delay,
+            .breaker_time = brk,
+            .actions = {SwitchAction {
+                .kind = SwitchAction::Kind::trip_generator,
+                .target = *g,
+            }},
+        };
+        // no reset band for ride-through curves, RoCoF and the phase
+        // jump: their roots hold the condition (RootPolicy::held)
+        for (auto& cond : s.conditions) {
+          cond.hold = true;
+        }
+        st.push_back(std::move(s));
+      };
+      const auto curve = [&](std::string_view field,
+                             const Array<Real>& t,
+                             const Array<Real>& x,
+                             const Measure& m,
+                             bool below) -> std::expected<void, std::string>
+      {
+        if (t.size() != x.size()) {
+          return std::unexpected(
+              std::format("{}: {} curve has {} durations and {} levels",
+                          what,
+                          field,
+                          t.size(),
+                          x.size()));
+        }
+        for (std::size_t k = 0; k < t.size(); ++k) {
+          if (!(t[k] >= 0.0) || !std::isfinite(t[k])) {
+            return std::unexpected(std::format(
+                "{}: {} duration {} s must be >= 0", what, field, t[k]));
+          }
+          add({Condition {.measure = m, .threshold = x[k], .below = below}},
+              t[k]);
+        }
+        return {};
+      };
+      for (const auto& r2 : {curve("uv", r.uv_t, r.uv_v, vmag, true),
+                             curve("ov", r.ov_t, r.ov_v, vmag, false)})
+      {
+        if (!r2) {
+          return std::unexpected(r2.error());
+        }
+      }
+      if (!r.uf_t.empty() || !r.of_t.empty() || !r.uf_hz.empty()
+          || !r.of_hz.empty())
+      {
+        const auto f = f_bus(*b);
+        for (const auto& r2 : {curve("uf", r.uf_t, r.uf_hz, f, true),
+                               curve("of", r.of_t, r.of_hz, f, false)})
+        {
+          if (!r2) {
+            return std::unexpected(r2.error());
+          }
+        }
+      }
+      if (const auto& rocof = r.rocof_hz_s; rocof.has_value()) {
+        const double lim = rocof.value_or(0.0);  // [Hz/s]
+        if (!(lim > 0.0)) {
+          return std::unexpected(
+              std::format("{}: rocof_hz_s = {} Hz/s must be > 0", what, lim));
+        }
+        const auto rc = rocof_bus(*b);
+        const double d = r.rocof_delay.value_or(0.0);
+        add({Condition {.measure = rc, .threshold = lim, .below = false}}, d);
+        add({Condition {.measure = rc, .threshold = -lim, .below = true}}, d);
+      }
+      const double jump = r.phase_jump_deg.value_or(
+          forming == "gfm" ? k_ibr_phase_jump_gfm_deg
+                           : k_ibr_phase_jump_gfl_deg);
+      if (jump > 0.0) {
+        const double tf = r.phase_jump_tf.value_or(0.02);
+        if (!(tf > 0.0)) {
+          return std::unexpected(
+              std::format("{}: phase_jump_tf = {} s must be > 0", what, tf));
+        }
+        if (pb.bus_frequency == nullptr) {
+          return std::unexpected(std::format(
+              "{}: the phase jump needs the bus-frequency devices", what));
+        }
+        const auto& w = pb.bus_frequency->get(*b, tf);
+        add(
+            {
+                Condition {
+                    .measure =
+                        Measure {
+                            .kind = Measure::Kind::phase_jump_deg,
+                            .var = w.var_x(),
+                            .bus = bv,
+                            .label = std::format("phase jump({}) [deg]", bname),
+                        },
+                    .threshold = jump,
+                    .below = false,
+                },
+                Condition {
+                    .measure = vmag,
+                    .threshold = r.phase_jump_vmin.value_or(0.5),
+                    .below = false,
+                },
+            },
+            0.0);
+      }
+      if (st.empty()) {
+        return std::unexpected(std::format(
+            "{}: no criterion (curves, rocof_hz_s, phase_jump_deg)", what));
+      }
+      add_relay("ibr_protection", r.name, std::move(st), *b);
+    }
+    return {};
+  }
+
   [[nodiscard]] std::expected<void, std::string> generator_protections()
   {
     for (const auto& r : dyn.generator_protection_array) {
@@ -808,7 +1726,8 @@ struct ProtBuilder
       const int g = *gen(what, r.generator);
       const MachineDae& mach = **m;
       std::vector<RelayStage> st;
-      const auto add = [&](Measure meas, double th, bool below)
+      const auto add =
+          [&](Measure meas, double th, bool below, double dropout = 0.0)
       {
         RelayStage s {
             .number = static_cast<int>(st.size()) + 1,
@@ -816,18 +1735,25 @@ struct ProtBuilder
             .breaker_time = r.breaker_time.value_or(0.0),
         };
         s.conditions.push_back(Condition {
-            .measure = std::move(meas), .threshold = th, .below = below});
+            .measure = std::move(meas),
+            .threshold = th,
+            .below = below,
+            .dropout = dropout,
+        });
         s.actions.push_back(SwitchAction {
             .kind = SwitchAction::Kind::trip_generator,
             .target = g,
         });
         st.push_back(std::move(s));
       };
+      // the speed stages are frequency stages (their dropout); pole slip
+      // and the Efd limits keep the reset at the threshold
+      const double f_drop = f_dropout(r.f_dropout_hz);
       if (r.over_speed_hz) {
-        add(speed(mach), *r.over_speed_hz, false);
+        add(speed(mach), *r.over_speed_hz, false, f_drop);
       }
       if (r.under_speed_hz) {
-        add(speed(mach), *r.under_speed_hz, true);
+        add(speed(mach), *r.under_speed_hz, true, f_drop);
       }
       if (r.pole_slip_deg) {
         add(Measure {.kind = Measure::Kind::load_angle_deg,
@@ -910,7 +1836,11 @@ struct ProtBuilder
       }
       if (const OptReal rr = r.rocof_hz_s; rr.has_value()) {
         s.conditions.push_back(Condition {
-            .measure = rocof_bus(mb), .threshold = *rr, .below = *rr < 0.0});
+            .measure = rocof_bus(mb),
+            .threshold = *rr,
+            .below = *rr < 0.0,
+            .dropout = rocof_dropout(r.rocof_dropout_hz_s),
+        });
       }
       if (s.conditions.empty()) {
         return std::unexpected(
@@ -933,6 +1863,251 @@ struct ProtBuilder
     return {};
   }
 
+  // ---- special protection schemes (EDAG / ERAG are the simple case) --
+
+  /// One condition of a special protection scheme (and the trigger of
+  /// an EDAG / ERAG record, translated): measure, threshold, sense.
+  [[nodiscard]] std::expected<Condition, std::string> scheme_condition(
+      std::string_view what, const SchemeCondition& c)
+  {
+    const auto k = prot_lower(c.kind);
+    const auto mode = c.mode ? std::optional {prot_lower(*c.mode)}
+                             : std::optional<std::string> {};
+    if (mode && *mode != "over" && *mode != "under") {
+      return std::unexpected(std::format(
+          "{}: mode '{}' is not over | under", what, c.mode.value_or("")));
+    }
+    const bool under = mode.value_or("over") == "under";
+    const auto need_bus =
+        [&](const OptUid& u,
+            std::string_view field) -> std::expected<int, std::string>
+    {
+      if (!u) {
+        return std::unexpected(
+            std::format("{}: condition '{}' needs '{}'", what, k, field));
+      }
+      return bus(what, *u);
+    };
+    const auto need_line = [&] -> std::expected<int, std::string>
+    {
+      if (!c.line) {
+        return std::unexpected(
+            std::format("{}: condition '{}' needs 'line'", what, k));
+      }
+      const int l = index_of(pb.line_uids, *c.line);
+      if (l < 0) {
+        return std::unexpected(
+            std::format("{}: unknown line {}", what, *c.line));
+      }
+      return l;
+    };
+    const bool valued = k != "line_open" && k != "line_closed";
+    if (valued && !c.value) {
+      return std::unexpected(
+          std::format("{}: condition '{}' needs 'value'", what, k));
+    }
+    const double v = c.value.value_or(0.0);
+    const double drop = c.dropout.value_or(0.0);
+    if (k == "frequency") {
+      auto b = need_bus(c.bus, "bus");
+      if (!b) {
+        return std::unexpected(b.error());
+      }
+      return Condition {
+          .measure = f_bus(*b),
+          .threshold = v,
+          .below = under,
+          .dropout = f_dropout(c.dropout),
+      };
+    }
+    if (k == "rocof") {
+      auto b = need_bus(c.bus, "bus");
+      if (!b) {
+        return std::unexpected(b.error());
+      }
+      return Condition {
+          .measure = rocof_bus(*b),
+          .threshold = v,
+          .below = mode ? under : v < 0.0,
+          .dropout = rocof_dropout(c.dropout),
+      };
+    }
+    if (k == "voltage") {
+      auto b = need_bus(c.bus, "bus");
+      if (!b) {
+        return std::unexpected(b.error());
+      }
+      return Condition {
+          .measure =
+              Measure {
+                  .kind = Measure::Kind::vmag,
+                  .bus = pb.ctx->bus_vars(*b),
+                  .label =
+                      std::format("|V|({}) [p.u.]",
+                                  pb.bus_names[static_cast<std::size_t>(*b)]),
+              },
+          .threshold = v,
+          .below = under,
+          .dropout = c.dropout ? drop : v_dropout(OptReal {}, v, under),
+      };
+    }
+    if (k == "line_flow") {
+      auto l = need_line();
+      if (!l) {
+        return std::unexpected(l.error());
+      }
+      const auto& br = pb.network->branch(*l);
+      bool from = true;
+      if (c.bus) {
+        auto b = bus(what, *c.bus);
+        if (!b) {
+          return std::unexpected(b.error());
+        }
+        if (*b != br.from && *b != br.to) {
+          return std::unexpected(
+              std::format("{}: bus {} is not an end of line {}",
+                          what,
+                          c.bus.value_or(unknown_uid),
+                          c.line.value_or(unknown_uid)));
+        }
+        from = *b == br.from;
+      }
+      const bool absolute = !c.signed_flow.value_or(false);
+      return Condition {
+          .measure =
+              Measure {
+                  .kind = Measure::Kind::line_p_mw,
+                  .bus = pb.ctx->bus_vars(from ? br.from : br.to),
+                  .network = pb.network,
+                  .branch = *l,
+                  .from_end = from,
+                  .absolute = absolute,
+                  .s_base = pb.ctx->s_base,
+                  // the EDAG label (|P| at bus_a) unchanged
+                  .label = absolute && from
+                      ? std::format("|P|(line {}) [MW]",
+                                    c.line.value_or(unknown_uid))
+                      : std::format("{}(line {}@{}) [MW]",
+                                    absolute ? "|P|" : "P",
+                                    c.line.value_or(unknown_uid),
+                                    pb.bus_names[static_cast<std::size_t>(
+                                        from ? br.from : br.to)]),
+              },
+          .threshold = v,
+          .below = under,
+          .dropout = drop,
+      };
+    }
+    if (k == "line_open" || k == "line_closed") {
+      auto l = need_line();
+      if (!l) {
+        return std::unexpected(l.error());
+      }
+      const bool open = k == "line_open";
+      return Condition {
+          .measure =
+              Measure {
+                  .kind = open ? Measure::Kind::line_open
+                               : Measure::Kind::line_closed,
+                  .network = pb.network,
+                  .branch = *l,
+                  .label = std::format("{}(line {})",
+                                       open ? "open" : "closed",
+                                       c.line.value_or(unknown_uid)),
+              },
+          .threshold = 0.5,
+          .below = false,
+      };
+    }
+    if (k == "angle_difference") {
+      auto a = need_bus(c.bus, "bus");
+      if (!a) {
+        return std::unexpected(a.error());
+      }
+      auto b = need_bus(c.bus_b, "bus_b");
+      if (!b) {
+        return std::unexpected(b.error());
+      }
+      return Condition {
+          .measure =
+              Measure {
+                  .kind = Measure::Kind::angle_diff_deg,
+                  .bus = pb.ctx->bus_vars(*a),
+                  .bus_b = pb.ctx->bus_vars(*b),
+                  .label =
+                      std::format("theta({}) - theta({}) [deg]",
+                                  pb.bus_names[static_cast<std::size_t>(*a)],
+                                  pb.bus_names[static_cast<std::size_t>(*b)]),
+              },
+          .threshold = v,
+          .below = under,
+          .dropout = drop,
+      };
+    }
+    return std::unexpected(
+        std::format("{}: condition kind '{}' is not frequency | rocof | "
+                    "voltage | line_flow | line_open | line_closed | "
+                    "angle_difference",
+                    what,
+                    c.kind));
+  }
+
+  /// The switch actions of one scheme action row (and of an EDAG / ERAG
+  /// record, translated).
+  [[nodiscard]] std::expected<void, std::string> scheme_action(
+      std::string_view what,
+      const SchemeAction& a,
+      std::vector<SwitchAction>& out) const
+  {
+    const auto k = prot_lower(a.kind);
+    const double frac = a.fraction.value_or(1.0);
+    for (const auto u : a.elements) {
+      if (k == "trip_generator" || k == "reduce_generation") {
+        auto g = gen(what, u);
+        if (!g) {
+          return std::unexpected(g.error());
+        }
+        out.push_back(SwitchAction {
+            .kind = k == "trip_generator"
+                ? SwitchAction::Kind::trip_generator
+                : SwitchAction::Kind::reduce_generation,
+            .target = *g,
+            .fraction = frac,
+        });
+      } else if (k == "shed_load") {
+        const int d = index_of(pb.demand_uids, u);
+        if (d < 0) {
+          return std::unexpected(std::format("{}: unknown demand {}", what, u));
+        }
+        out.push_back(SwitchAction {
+            .kind = SwitchAction::Kind::shed_load,
+            .target = d,
+            .fraction = frac,
+        });
+      } else if (k == "open_line" || k == "block_reclose") {
+        const int l = index_of(pb.line_uids, u);
+        if (l < 0) {
+          return std::unexpected(std::format("{}: unknown line {}", what, u));
+        }
+        out.push_back(SwitchAction {
+            .kind = k == "open_line" ? SwitchAction::Kind::open_branch
+                                     : SwitchAction::Kind::block_reclose,
+            .target = l,
+        });
+      } else {
+        return std::unexpected(std::format(
+            "{}: action kind '{}' is not trip_generator | reduce_generation "
+            "| shed_load | open_line | block_reclose",
+            what,
+            a.kind));
+      }
+    }
+    return {};
+  }
+
+  /// EDAG / ERAG: one trigger (frequency and/or RoCoF at a bus, a line
+  /// flow, a line opening) and one action on its generators, through
+  /// the special-protection condition and action code.
   [[nodiscard]] std::expected<void, std::string> edag()
   {
     for (const auto& r : dyn.edag_array) {
@@ -942,11 +2117,8 @@ struct ProtBuilder
         return std::unexpected(
             std::format("{}: mode '{}' is not trip | reduce", what, mode));
       }
-      RelayStage s {
-          .delay = r.delay.value_or(0.0),
-          .breaker_time = r.breaker_time.value_or(0.0),
-      };
       const auto trig = prot_lower(r.trigger);
+      std::vector<SchemeCondition> conds;
       int bound = -1;
       if (trig == "frequency") {
         if (!r.bus) {
@@ -959,58 +2131,41 @@ struct ProtBuilder
         }
         bound = *b;
         if (r.f_hz) {
-          s.conditions.push_back(Condition {
-              .measure = f_bus(*b),
-              .threshold = *r.f_hz,
-              .below = prot_lower(r.f_mode.value_or("over")) == "under",
-              .dropout = f_dropout(r.f_dropout_hz),
+          conds.push_back(SchemeCondition {
+              .kind = "frequency",
+              .bus = r.bus,
+              .mode = r.f_mode.value_or("over"),
+              .value = r.f_hz,
+              .dropout = r.f_dropout_hz,
           });
         }
         if (r.rocof_hz_s) {
-          s.conditions.push_back(Condition {.measure = rocof_bus(*b),
-                                            .threshold = *r.rocof_hz_s,
-                                            .below = *r.rocof_hz_s < 0.0});
+          conds.push_back(SchemeCondition {
+              .kind = "rocof",
+              .bus = r.bus,
+              .value = r.rocof_hz_s,
+              .dropout = r.rocof_dropout_hz_s,
+          });
         }
       } else if (trig == "line_flow" || trig == "line_open") {
         if (!r.line) {
           return std::unexpected(
               std::format("{}: {} needs 'line'", what, trig));
         }
-        const int k = index_of(pb.line_uids, *r.line);
-        if (k < 0) {
-          return std::unexpected(
-              std::format("{}: unknown line {}", what, *r.line));
-        }
-        const auto& br = pb.network->branch(k);
         if (trig == "line_flow") {
           if (!r.p_mw) {
             return std::unexpected(
                 std::format("{}: line_flow needs 'p_mw'", what));
           }
-          s.conditions.push_back(Condition {
-              .measure =
-                  Measure {
-                      .kind = Measure::Kind::line_p_mw,
-                      .bus = pb.ctx->bus_vars(br.from),
-                      .network = pb.network,
-                      .branch = k,
-                      .s_base = pb.ctx->s_base,
-                      .label = std::format("|P|(line {}) [MW]", *r.line),
-                  },
-              .threshold = *r.p_mw,
-              .below = false,
+          conds.push_back(SchemeCondition {
+              .kind = "line_flow",
+              .line = r.line,
+              .value = r.p_mw,
           });
         } else {
-          s.conditions.push_back(Condition {
-              .measure =
-                  Measure {
-                      .kind = Measure::Kind::line_open,
-                      .network = pb.network,
-                      .branch = k,
-                      .label = std::format("open(line {})", *r.line),
-                  },
-              .threshold = 0.5,
-              .below = false,
+          conds.push_back(SchemeCondition {
+              .kind = "line_open",
+              .line = r.line,
           });
         }
       } else {
@@ -1019,25 +2174,481 @@ struct ProtBuilder
             what,
             r.trigger));
       }
-      if (s.conditions.empty()) {
+      if (conds.empty()) {
         return std::unexpected(
             std::format("{}: needs 'f_hz' and/or 'rocof_hz_s'", what));
       }
-      for (const auto u : r.generators) {
-        auto g = gen(what, u);
-        if (!g) {
-          return std::unexpected(g.error());
+      RelayStage s {
+          .delay = r.delay.value_or(0.0),
+          .breaker_time = r.breaker_time.value_or(0.0),
+      };
+      for (const auto& c : conds) {
+        auto cc = scheme_condition(what, c);
+        if (!cc) {
+          return std::unexpected(cc.error());
         }
-        s.actions.push_back(SwitchAction {
-            .kind = mode == "trip" ? SwitchAction::Kind::trip_generator
-                                   : SwitchAction::Kind::reduce_generation,
-            .target = *g,
-            .fraction = r.fraction.value_or(1.0),
-        });
+        s.conditions.push_back(std::move(*cc));
+      }
+      if (auto a =
+              scheme_action(what,
+                            SchemeAction {
+                                .kind = mode == "trip" ? "trip_generator"
+                                                       : "reduce_generation",
+                                .elements = r.generators,
+                                .fraction = r.fraction,
+                            },
+                            s.actions);
+          !a)
+      {
+        return std::unexpected(a.error());
       }
       std::vector<RelayStage> st;
       st.push_back(std::move(s));
       add_relay(mode == "trip" ? "edag" : "erag", r.name, std::move(st), bound);
+    }
+    return {};
+  }
+
+  /// Special protection schemes: OR of AND-groups, arming, timed actions.
+  [[nodiscard]] std::expected<void, std::string> special_protections()
+  {
+    std::flat_set<Uid> known;
+    for (const auto& sp : dyn.special_protection_array) {
+      known.insert(sp.uid);
+    }
+    for (const auto& c : dyn.scheme_condition_array) {
+      if (!known.contains(c.scheme)) {
+        return std::unexpected(std::format(
+            "scheme condition '{}': unknown scheme {}", c.name, c.scheme));
+      }
+    }
+    for (const auto& a : dyn.scheme_action_array) {
+      if (!known.contains(a.scheme)) {
+        return std::unexpected(std::format(
+            "scheme action '{}': unknown scheme {}", a.name, a.scheme));
+      }
+    }
+    for (const auto& sp : dyn.special_protection_array) {
+      const auto what = std::format("special protection '{}'", sp.name);
+      const auto arm_mode = prot_lower(sp.arm_mode.value_or("initial"));
+      if (arm_mode != "initial" && arm_mode != "continuous") {
+        return std::unexpected(std::format(
+            "{}: arm_mode '{}' is not initial | continuous", what, arm_mode));
+      }
+      std::flat_map<int, std::vector<Condition>> groups;
+      std::vector<Condition> arm;
+      for (const auto& c : dyn.scheme_condition_array) {
+        if (c.scheme != sp.uid) {
+          continue;
+        }
+        const auto role = prot_lower(c.role.value_or("trigger"));
+        if (role != "trigger" && role != "arm") {
+          return std::unexpected(
+              std::format("{}: condition '{}': role '{}' is not trigger | arm",
+                          what,
+                          c.name,
+                          role));
+        }
+        auto cc =
+            scheme_condition(std::format("{} condition '{}'", what, c.name), c);
+        if (!cc) {
+          return std::unexpected(cc.error());
+        }
+        if (role == "arm") {
+          arm.push_back(std::move(*cc));
+        } else {
+          const int g = c.group.value_or(1);
+          if (g < 1) {
+            return std::unexpected(std::format(
+                "{}: condition '{}': group numbers start at 1", what, c.name));
+          }
+          groups[g].push_back(std::move(*cc));
+        }
+      }
+      if (groups.empty()) {
+        return std::unexpected(std::format("{}: no trigger condition", what));
+      }
+      // actions in arrival order: channel + own delay + breaker
+      const double channel = sp.channel_time.value_or(0.0);
+      const double brk = sp.breaker_time.value_or(0.0);
+      std::vector<std::pair<double, SwitchAction>> timed;
+      if (!sp.monitor.value_or(false)) {
+        for (const auto& a : dyn.scheme_action_array) {
+          if (a.scheme != sp.uid) {
+            continue;
+          }
+          std::vector<SwitchAction> acts;
+          if (auto r = scheme_action(
+                  std::format("{} action '{}'", what, a.name), a, acts);
+              !r)
+          {
+            return std::unexpected(r.error());
+          }
+          const double after = channel + a.delay.value_or(0.0) + brk;
+          for (auto& x : acts) {
+            timed.emplace_back(after, std::move(x));
+          }
+        }
+      }
+      std::ranges::stable_sort(
+          timed, {}, [](const auto& p) { return p.first; });
+      std::vector<RelayStage> st;
+      for (auto&& [g, conds] : groups) {
+        RelayStage s {
+            .number = g,
+            .conditions = std::move(conds),
+            .delay = sp.delay.value_or(0.0),
+            .breaker_time = brk,
+        };
+        if (arm_mode == "continuous") {
+          s.conditions.insert(s.conditions.end(), arm.begin(), arm.end());
+        }
+        for (const auto& [after, a] : timed) {
+          s.actions.push_back(a);
+          s.action_after.push_back(after);
+        }
+        st.push_back(std::move(s));
+      }
+      RelayDae::Logic logic {
+          .one_shot = sp.one_shot.value_or(true),
+      };
+      if (arm_mode == "initial") {
+        logic.arm = std::move(arm);
+      }
+      add_relay("special_protection",
+                sp.name,
+                std::move(st),
+                /*bus=*/-1,
+                std::move(logic));
+    }
+    return {};
+  }
+
+  // ---- impedance protections (21, 68/78, 85) ------------------------
+
+  /// The relay end of an impedance element and its unit conversion.
+  struct ImpedanceEnd
+  {
+    ApparentImpedance zapp {};
+    int bus {-1};
+    int branch {-1};
+    double to_pu {1.0};  ///< setting unit -> system p.u.
+    double line_angle {0.0};  ///< [rad]
+  };
+
+  [[nodiscard]] std::expected<ImpedanceEnd, std::string> impedance_end(
+      std::string_view what,
+      Uid line,
+      const OptUid& bus_uid,
+      const OptName& unit_name) const
+  {
+    const int k = index_of(pb.line_uids, line);
+    if (k < 0) {
+      return std::unexpected(std::format("{}: unknown line {}", what, line));
+    }
+    const auto& br = pb.network->branch(k);
+    int b = br.from;
+    if (bus_uid) {
+      auto bi = bus(what, *bus_uid);
+      if (!bi) {
+        return std::unexpected(bi.error());
+      }
+      if (*bi != br.from && *bi != br.to) {
+        return std::unexpected(std::format(
+            "{}: bus {} is not an end of line {}", what, *bus_uid, line));
+      }
+      b = *bi;
+    }
+    const auto ku = static_cast<std::size_t>(k);
+    const Complex zl = ku < pb.line_z.size() ? pb.line_z[ku] : Complex {};
+    if (!(std::abs(zl) > 0.0)) {
+      return std::unexpected(
+          std::format("{}: line {} has no series impedance", what, line));
+    }
+    const auto bu = static_cast<std::size_t>(b);
+    const double kv = bu < pb.bus_kv.size() ? pb.bus_kv[bu] : 0.0;
+    const double z_base = kv > 0.0 ? kv * kv / pb.ctx->s_base : 0.0;
+    ImpedanceEnd e {
+        .zapp =
+            ApparentImpedance {
+                .kind = ApparentImpedance::Kind::branch_end,
+                .network = pb.network,
+                .branch = k,
+                .from = b == br.from,
+                .z_base_ohm = z_base,
+                .label = std::format("{}@{}", line, pb.bus_names[bu]),
+            },
+        .bus = b,
+        .branch = k,
+        .line_angle = std::arg(zl),
+    };
+    const auto unit = prot_lower(unit_name.value_or("pu"));
+    if (unit == "ohm") {
+      if (!(z_base > 0.0)) {
+        return std::unexpected(
+            std::format("{}: unit 'ohm' needs the voltage [kV] of bus '{}'",
+                        what,
+                        pb.bus_names[bu]));
+      }
+      e.to_pu = 1.0 / z_base;
+    } else if (unit == "line") {
+      e.to_pu = std::abs(zl);
+    } else if (unit != "pu") {
+      return std::unexpected(
+          std::format("{}: unit '{}' is not pu | ohm | line", what, unit));
+    }
+    return e;
+  }
+
+  [[nodiscard]] static double angle_of(const OptReal& deg, double dflt)
+  {
+    return deg ? *deg * std::numbers::pi / 180.0 : dflt;
+  }
+
+  [[nodiscard]] std::expected<std::vector<SwitchAction>, std::string>
+  open_lines(std::string_view what,
+             const Array<Uid>& lines,
+             int default_branch,
+             bool monitor) const
+  {
+    std::vector<SwitchAction> out;
+    if (monitor) {
+      return out;
+    }
+    if (lines.empty()) {
+      out.push_back(SwitchAction {
+          .kind = SwitchAction::Kind::open_branch,
+          .target = default_branch,
+      });
+      return out;
+    }
+    if (auto a = actions(what, {}, 1.0, {}, lines, out); !a) {
+      return std::unexpected(a.error());
+    }
+    return out;
+  }
+
+  std::flat_map<Uid, const PowerSwingDae*> swing_of {};
+  std::flat_map<Uid, const RelayDae*> zone_of {};
+
+  [[nodiscard]] std::expected<void, std::string> power_swings()
+  {
+    for (const auto& r : dyn.power_swing_array) {
+      const auto what = std::format("power swing '{}'", r.name);
+      auto e = impedance_end(what, r.line, r.bus, r.unit);
+      if (!e) {
+        return std::unexpected(e.error());
+      }
+      if (r.r_inner <= 0.0 || r.r_inner >= r.r_outer) {
+        return std::unexpected(
+            std::format("{}: needs 0 < r_inner < r_outer", what));
+      }
+      const auto shape = prot_lower(r.shape.value_or("blinders"));
+      if (shape != "blinders" && shape != "mho") {
+        return std::unexpected(
+            std::format("{}: shape '{}' is not blinders | mho", what, shape));
+      }
+      const double ang = angle_of(r.angle_deg, e->line_angle);
+      const double u = e->to_pu;
+      const auto region = [&](double rb,
+                              const OptReal& xl,
+                              const OptReal& xb,
+                              const OptReal& off)
+      {
+        if (shape == "mho") {
+          // concentric mho circles (PSRC D6 §4.1.1)
+          return ImpedanceRegion {
+              .shape = ImpedanceRegion::Shape::mho,
+              .angle = ang,
+              .reach = rb * u,
+              .offset = off.value_or(0.0) * u,
+          };
+        }
+        ImpedanceRegion g {
+            .shape = ImpedanceRegion::Shape::blinders,
+            .angle = ang,
+            .r_blind = rb * u,
+            .x_limit = xl.value_or(0.0) * u,
+        };
+        if (xb) {
+          g.x_bottom = *xb * u;
+        }
+        return g;
+      };
+      const auto oos = prot_lower(r.oos_trip.value_or("none"));
+      PowerSwingDae::Oos mode = PowerSwingDae::Oos::none;
+      if (oos == "way_in") {
+        mode = PowerSwingDae::Oos::way_in;
+      } else if (oos == "way_out") {
+        mode = PowerSwingDae::Oos::way_out;
+      } else if (oos != "none") {
+        return std::unexpected(std::format(
+            "{}: oos_trip '{}' is not none | way_in | way_out", what, oos));
+      }
+      auto acts =
+          open_lines(what, r.open_line, e->branch, r.monitor.value_or(false));
+      if (!acts) {
+        return std::unexpected(acts.error());
+      }
+      PowerSwingDae::Data d {
+          .name = r.name,
+          .zapp = e->zapp,
+          .outer =
+              region(r.r_outer, r.x_outer, r.x_outer_bottom, r.offset_outer),
+          .inner =
+              region(r.r_inner, r.x_inner, r.x_inner_bottom, r.offset_inner),
+          .t_psb = r.t_psb.value_or(0.03),
+          .t_unblock = r.t_unblock.value_or(0.0),
+          .block = r.block.value_or(true),
+          .oos = mode,
+          .delay = r.delay.value_or(0.0),
+          .breaker_time = r.breaker_time.value_or(0.0),
+          .actions = std::move(*acts),
+      };
+      auto dev = std::make_unique<PowerSwingDae>(std::move(d), *pb.topology);
+      swing_of.emplace(r.uid, dev.get());
+      pb.problem->add_device(std::move(dev));
+      pb.topology->add_bus_device(last_device(), e->bus);
+    }
+    return {};
+  }
+
+  [[nodiscard]] std::expected<void, std::string> distance_relays()
+  {
+    for (const auto& r : dyn.distance_relay_array) {
+      const auto what = std::format("distance relay '{}'", r.name);
+      auto e = impedance_end(what, r.line, r.bus, r.unit);
+      if (!e) {
+        return std::unexpected(e.error());
+      }
+      const double u = e->to_pu;
+      ImpedanceRegion reg {
+          .angle = angle_of(r.angle_deg, e->line_angle),
+          .reverse = prot_lower(r.direction.value_or("forward")) == "reverse",
+      };
+      const auto shape = prot_lower(r.shape.value_or("mho"));
+      if (shape == "mho") {
+        const double reach = r.reach.value_or(0.0);
+        if (reach <= 0.0) {
+          return std::unexpected(std::format("{}: mho needs reach > 0", what));
+        }
+        reg.shape = ImpedanceRegion::Shape::mho;
+        reg.reach = reach * u;
+        reg.offset = r.offset.value_or(0.0) * u;
+      } else if (shape == "quadrilateral") {
+        const double xr = r.x_reach.value_or(0.0);
+        const double rr = r.r_reach.value_or(0.0);
+        if (xr <= 0.0 || rr <= 0.0) {
+          return std::unexpected(std::format(
+              "{}: quadrilateral needs x_reach > 0 and r_reach > 0", what));
+        }
+        reg.shape = ImpedanceRegion::Shape::quadrilateral;
+        reg.x_reach = xr * u;
+        reg.r_right = rr * u;
+        reg.r_left = r.r_reach_left.value_or(rr) * u;
+        reg.dir = angle_of(r.dir_deg, reg.dir);
+      } else {
+        return std::unexpected(std::format(
+            "{}: shape '{}' is not mho | quadrilateral", what, shape));
+      }
+      RelayStage s {
+          .number = r.zone.value_or(1),
+          .delay = r.delay.value_or(0.0),
+          .breaker_time = r.breaker_time.value_or(0.0),
+      };
+      s.conditions.push_back(Condition {
+          .measure =
+              Measure {
+                  .kind = Measure::Kind::impedance,
+                  .zapp = e->zapp,
+                  .region = reg,
+                  .label = std::format(
+                      "Z({}) in zone {}", e->zapp.label, r.zone.value_or(1)),
+              },
+          .threshold = 0.0,
+          .below = true,
+      });
+      if (r.power_swing) {
+        const auto it = swing_of.find(*r.power_swing);
+        if (it == swing_of.end()) {
+          return std::unexpected(
+              std::format("{}: unknown power_swing {}", what, *r.power_swing));
+        }
+        s.conditions.push_back(Condition {
+            .measure =
+                Measure {
+                    .kind = Measure::Kind::flag,
+                    .flag = it->second->blocking_flag(),
+                    .label = std::format("psb({})", it->second->name()),
+                },
+            .threshold = 0.5,
+            .below = true,
+        });
+      }
+      auto acts =
+          open_lines(what, r.open_line, e->branch, r.monitor.value_or(false));
+      if (!acts) {
+        return std::unexpected(acts.error());
+      }
+      s.actions = std::move(*acts);
+      std::vector<RelayStage> st;
+      st.push_back(std::move(s));
+      add_relay("distance_relay", r.name, std::move(st), e->bus);
+      zone_of.emplace(
+          r.uid,
+          dynamic_cast<const RelayDae*>(pb.problem->devices().back().get()));
+    }
+    return {};
+  }
+
+  [[nodiscard]] std::expected<void, std::string> teleprotections()
+  {
+    for (const auto& r : dyn.teleprotection_array) {
+      const auto what = std::format("teleprotection '{}'", r.name);
+      const auto loc = zone_of.find(r.local_zone);
+      const auto rem = zone_of.find(r.remote_zone);
+      if (loc == zone_of.end() || rem == zone_of.end()) {
+        return std::unexpected(
+            std::format("{}: unknown distance zone {}",
+                        what,
+                        loc == zone_of.end() ? r.local_zone : r.remote_zone));
+      }
+      const auto& lm = loc->second->stages().front().conditions.front().measure;
+      const auto& rm = rem->second->stages().front().conditions.front().measure;
+      // a circuit of series segments has its ends on different lines
+      if (lm.zapp.branch == rm.zapp.branch && lm.zapp.from == rm.zapp.from) {
+        return std::unexpected(std::format(
+            "{}: local_zone and remote_zone are at the same line end", what));
+      }
+      const auto scheme = prot_lower(r.scheme);
+      TeleprotectionDae::Scheme sc = TeleprotectionDae::Scheme::pott;
+      if (scheme == "acceleration") {
+        sc = TeleprotectionDae::Scheme::acceleration;
+      } else if (scheme != "pott") {
+        return std::unexpected(std::format(
+            "{}: scheme '{}' is not pott | acceleration", what, r.scheme));
+      }
+      auto acts = open_lines(
+          what, r.open_line, lm.zapp.branch, r.monitor.value_or(false));
+      if (!acts) {
+        return std::unexpected(acts.error());
+      }
+      TeleprotectionDae::Data d {
+          .name = r.name,
+          .scheme = sc,
+          .local = loc->second,
+          .remote = rem->second,
+          .channel_time = r.channel_time.value_or(0.02),
+          .delay = r.delay.value_or(0.0),
+          .breaker_time = r.breaker_time.value_or(0.0),
+          .stage = loc->second->stages().front().number,
+          .actions = std::move(*acts),
+      };
+      const auto& br = pb.network->branch(lm.zapp.branch);
+      const int b = lm.zapp.from ? br.from : br.to;
+      pb.problem->add_device(
+          std::make_unique<TeleprotectionDae>(std::move(d), *pb.topology));
+      pb.topology->add_bus_device(last_device(), b);
     }
     return {};
   }
@@ -1061,8 +2672,13 @@ std::expected<void, std::string> build_protections(const DynamicSystem& dyn,
     for (const auto step : {&ProtBuilder::frequency_relays,
                             &ProtBuilder::voltage_relays,
                             &ProtBuilder::generator_protections,
+                            &ProtBuilder::ibr_protections,
                             &ProtBuilder::edac,
-                            &ProtBuilder::edag})
+                            &ProtBuilder::edag,
+                            &ProtBuilder::special_protections,
+                            &ProtBuilder::power_swings,
+                            &ProtBuilder::distance_relays,
+                            &ProtBuilder::teleprotections})
     {
       if (auto r = (b.*step)(); !r) {
         return std::unexpected(r.error());

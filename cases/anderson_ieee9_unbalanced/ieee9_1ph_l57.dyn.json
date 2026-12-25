@@ -1,0 +1,59 @@
+{
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "G1.gencls",
+   "generator": 1,
+   "mbase": 100,
+   "h": 23.64,
+   "d": 0.0,
+   "xdp": 0.0608,
+   "swing": "power"
+  },
+  {
+   "uid": 2,
+   "name": "G2.gencls",
+   "generator": 2,
+   "mbase": 100,
+   "h": 6.4,
+   "d": 0.0,
+   "xdp": 0.1198,
+   "swing": "power"
+  },
+  {
+   "uid": 3,
+   "name": "G3.gencls",
+   "generator": 3,
+   "mbase": 100,
+   "h": 3.01,
+   "d": 0.0,
+   "xdp": 0.1813,
+   "swing": "power"
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "fault_L5-7",
+   "time": 1.0,
+   "type": "line_fault",
+   "line": 6,
+   "fraction": 0.5,
+   "fault_type": "1ph"
+  },
+  {
+   "uid": 2,
+   "name": "clear_L5-7",
+   "time": 1.083,
+   "type": "clear_fault",
+   "line": 6
+  },
+  {
+   "uid": 3,
+   "name": "open_L5-7",
+   "time": 1.083,
+   "type": "line_trip",
+   "line": 6
+  }
+ ]
+}

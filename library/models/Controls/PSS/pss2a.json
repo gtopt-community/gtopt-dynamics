@@ -1,0 +1,559 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "pss2a",
+      "reference": "IEEE 421.5-2005 PSS2A / PSS2B; PSS/E PSS2A, PSS2B, PSS/E Model Library",
+      "inputs": [
+        {
+          "id": "u1",
+          "label": "VSI1 (ICS1)",
+          "unit": "p.u.",
+          "endpoint": "select",
+          "param": 0.02,
+          "select": "ics1",
+          "choices": [
+            "machine.dw",
+            "bus.f",
+            "machine.pe",
+            "machine.pacc",
+            "machine.vt",
+            ""
+          ]
+        },
+        {
+          "id": "u2",
+          "label": "VSI2 (ICS2)",
+          "unit": "p.u.",
+          "endpoint": "select",
+          "param": 0.02,
+          "select": "ics2",
+          "choices": [
+            "machine.dw",
+            "bus.f",
+            "machine.pe",
+            "machine.pacc",
+            "machine.vt",
+            ""
+          ]
+        },
+        {
+          "id": "zero",
+          "label": "0",
+          "unit": "p.u.",
+          "endpoint": "const"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vs",
+          "label": "VST",
+          "unit": "p.u.",
+          "endpoint": "slot.exciter.vs"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "vsi1",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vsi1min",
+          "lim_max": "vsi1max",
+          "state": "vsi1"
+        },
+        {
+          "id": "wo1",
+          "kernel": "washout",
+          "params": {
+            "k": "=if(tw1>0,tw1,1)",
+            "t": "=if(tw1>0,tw1,1)"
+          },
+          "state": "w1"
+        },
+        {
+          "id": "sw1",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "=1-2*(tw1>0)"
+          }
+        },
+        {
+          "id": "wo2",
+          "kernel": "washout",
+          "params": {
+            "k": "=if(tw2>0,tw2,1)",
+            "t": "=if(tw2>0,tw2,1)"
+          },
+          "state": "w2"
+        },
+        {
+          "id": "sw2",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "=1-2*(tw2>0)"
+          }
+        },
+        {
+          "id": "lag6",
+          "kernel": "lag",
+          "params": {
+            "k": 1,
+            "t": "t6"
+          },
+          "state": "x6"
+        },
+        {
+          "id": "vsi2",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vsi2min",
+          "lim_max": "vsi2max",
+          "state": "vsi2"
+        },
+        {
+          "id": "wo3",
+          "kernel": "washout",
+          "params": {
+            "k": "=if(tw3>0,tw3,1)",
+            "t": "=if(tw3>0,tw3,1)"
+          },
+          "state": "w3"
+        },
+        {
+          "id": "sw3",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "=1-2*(tw3>0)"
+          }
+        },
+        {
+          "id": "wo4",
+          "kernel": "washout",
+          "params": {
+            "k": "=if(tw4>0,tw4,1)",
+            "t": "=if(tw4>0,tw4,1)"
+          },
+          "state": "w4"
+        },
+        {
+          "id": "sw4",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "=1-2*(tw4>0)"
+          }
+        },
+        {
+          "id": "lag7",
+          "kernel": "lag",
+          "params": {
+            "k": "ks2",
+            "t": "t7"
+          },
+          "state": "x7"
+        },
+        {
+          "id": "ks3",
+          "kernel": "gain",
+          "params": {
+            "k": "ks3"
+          }
+        },
+        {
+          "id": "sum1",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "rtf0",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "=min(max(n-0,0),2)*t8",
+            "b2": "=(n-0>1)*t8*t8",
+            "a1": "=min(max(m*n-0,0),2)*t9",
+            "a2": "=(m*n-0>1)*t9*t9"
+          },
+          "state": "r0"
+        },
+        {
+          "id": "rtf1",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "=min(max(n-2,0),2)*t8",
+            "b2": "=(n-2>1)*t8*t8",
+            "a1": "=min(max(m*n-2,0),2)*t9",
+            "a2": "=(m*n-2>1)*t9*t9"
+          },
+          "state": "r1"
+        },
+        {
+          "id": "rtf2",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "=min(max(n-4,0),2)*t8",
+            "b2": "=(n-4>1)*t8*t8",
+            "a1": "=min(max(m*n-4,0),2)*t9",
+            "a2": "=(m*n-4>1)*t9*t9"
+          },
+          "state": "r2"
+        },
+        {
+          "id": "rtf3",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "=min(max(n-6,0),2)*t8",
+            "b2": "=(n-6>1)*t8*t8",
+            "a1": "=min(max(m*n-6,0),2)*t9",
+            "a2": "=(m*n-6>1)*t9*t9"
+          },
+          "state": "r3"
+        },
+        {
+          "id": "sum2",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-"
+        },
+        {
+          "id": "ks1",
+          "kernel": "gain",
+          "params": {
+            "k": "ks1"
+          }
+        },
+        {
+          "id": "ll1",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "t1",
+            "b2": 0,
+            "a1": "t2",
+            "a2": 0
+          },
+          "state": "l1"
+        },
+        {
+          "id": "ll2",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "t3",
+            "b2": 0,
+            "a1": "t4",
+            "a2": 0
+          },
+          "state": "l2"
+        },
+        {
+          "id": "ll3",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "t10",
+            "b2": 0,
+            "a1": "t11",
+            "a2": 0
+          },
+          "state": "l3"
+        },
+        {
+          "id": "vst",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vstmin",
+          "lim_max": "vstmax",
+          "state": "vst"
+        }
+      ],
+      "edges": [
+        {
+          "from": "u1",
+          "to": "vsi1.in"
+        },
+        {
+          "from": "vsi1.out",
+          "to": "wo1.in"
+        },
+        {
+          "from": "wo1.out",
+          "to": "sw1.in"
+        },
+        {
+          "from": "vsi1.out",
+          "to": "sw1.in2"
+        },
+        {
+          "from": "zero",
+          "to": "sw1.in3"
+        },
+        {
+          "from": "sw1.out",
+          "to": "wo2.in"
+        },
+        {
+          "from": "wo2.out",
+          "to": "sw2.in"
+        },
+        {
+          "from": "sw1.out",
+          "to": "sw2.in2"
+        },
+        {
+          "from": "zero",
+          "to": "sw2.in3"
+        },
+        {
+          "from": "sw2.out",
+          "to": "lag6.in"
+        },
+        {
+          "from": "u2",
+          "to": "vsi2.in"
+        },
+        {
+          "from": "vsi2.out",
+          "to": "wo3.in"
+        },
+        {
+          "from": "wo3.out",
+          "to": "sw3.in"
+        },
+        {
+          "from": "vsi2.out",
+          "to": "sw3.in2"
+        },
+        {
+          "from": "zero",
+          "to": "sw3.in3"
+        },
+        {
+          "from": "sw3.out",
+          "to": "wo4.in"
+        },
+        {
+          "from": "wo4.out",
+          "to": "sw4.in"
+        },
+        {
+          "from": "sw3.out",
+          "to": "sw4.in2"
+        },
+        {
+          "from": "zero",
+          "to": "sw4.in3"
+        },
+        {
+          "from": "sw4.out",
+          "to": "lag7.in"
+        },
+        {
+          "from": "lag7.out",
+          "to": "ks3.in"
+        },
+        {
+          "from": "lag6.out",
+          "to": "sum1.in"
+        },
+        {
+          "from": "ks3.out",
+          "to": "sum1.in2"
+        },
+        {
+          "from": "sum1.out",
+          "to": "rtf0.in"
+        },
+        {
+          "from": "rtf0.out",
+          "to": "rtf1.in"
+        },
+        {
+          "from": "rtf1.out",
+          "to": "rtf2.in"
+        },
+        {
+          "from": "rtf2.out",
+          "to": "rtf3.in"
+        },
+        {
+          "from": "rtf3.out",
+          "to": "sum2.in"
+        },
+        {
+          "from": "lag7.out",
+          "to": "sum2.in2"
+        },
+        {
+          "from": "sum2.out",
+          "to": "ks1.in"
+        },
+        {
+          "from": "ks1.out",
+          "to": "ll1.in"
+        },
+        {
+          "from": "ll1.out",
+          "to": "ll2.in"
+        },
+        {
+          "from": "ll2.out",
+          "to": "ll3.in"
+        },
+        {
+          "from": "ll3.out",
+          "to": "vst.in"
+        },
+        {
+          "from": "vst.out",
+          "to": "vs"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "IEEE 421.5 PSS2A dual-input stabilizer (PSS2B options)",
+        "references": [
+          {
+            "title": "IEEE 421.5-2005 PSS2A / PSS2B; PSS/E PSS2A, PSS2B, PSS/E Model Library"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/PSS/PSS2A.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "pss_e-verified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "vsi1",
+            "x": 110.0,
+            "y": 404.0
+          },
+          {
+            "id": "wo1",
+            "x": 198.0,
+            "y": 372.0
+          },
+          {
+            "id": "sw1",
+            "x": 384.0,
+            "y": 372.0
+          },
+          {
+            "id": "wo2",
+            "x": 558.0,
+            "y": 322.0
+          },
+          {
+            "id": "sw2",
+            "x": 744.0,
+            "y": 306.0
+          },
+          {
+            "id": "lag6",
+            "x": 1006.0,
+            "y": 294.0
+          },
+          {
+            "id": "vsi2",
+            "x": 110.0,
+            "y": 70.0
+          },
+          {
+            "id": "wo3",
+            "x": 198.0,
+            "y": 100.0
+          },
+          {
+            "id": "sw3",
+            "x": 384.0,
+            "y": 100.0
+          },
+          {
+            "id": "wo4",
+            "x": 558.0,
+            "y": 100.0
+          },
+          {
+            "id": "sw4",
+            "x": 744.0,
+            "y": 162.0
+          },
+          {
+            "id": "lag7",
+            "x": 918.0,
+            "y": 164.0
+          },
+          {
+            "id": "ks3",
+            "x": 1010.0,
+            "y": 224.0
+          },
+          {
+            "id": "sum1",
+            "x": 1094.0,
+            "y": 230.0
+          },
+          {
+            "id": "rtf0",
+            "x": 1156.0,
+            "y": 224.0
+          },
+          {
+            "id": "rtf1",
+            "x": 1528.0,
+            "y": 224.0
+          },
+          {
+            "id": "rtf2",
+            "x": 1900.0,
+            "y": 224.0
+          },
+          {
+            "id": "rtf3",
+            "x": 2272.0,
+            "y": 224.0
+          },
+          {
+            "id": "sum2",
+            "x": 2644.0,
+            "y": 200.0
+          },
+          {
+            "id": "ks1",
+            "x": 2706.0,
+            "y": 192.0
+          },
+          {
+            "id": "ll1",
+            "x": 2786.0,
+            "y": 192.0
+          },
+          {
+            "id": "ll2",
+            "x": 2906.0,
+            "y": 192.0
+          },
+          {
+            "id": "ll3",
+            "x": 3026.0,
+            "y": 192.0
+          },
+          {
+            "id": "vst",
+            "x": 3154.0,
+            "y": 192.0
+          }
+        ],
+        "canvas": {
+          "w": 3300.0,
+          "h": 488.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

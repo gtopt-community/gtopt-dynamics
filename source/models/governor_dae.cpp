@@ -97,31 +97,31 @@ void HygovDae::jacobian(double /*t*/,
   const double g = floored ? k_g_floor : graw;
   const double q = at(z, m_q_);
   // filter
-  jac.add(eq_of(m_x_), m_x_, 1.0);
-  jac.add(eq_of(m_x_), dwv, 1.0);
-  jac.add(eq_of(m_x_), m_c_, m_p_.r_perm);
+  jac.add_unsymmetric(eq_of(m_x_), m_x_, 1.0);
+  jac.add_unsymmetric(eq_of(m_x_), dwv, 1.0);
+  jac.add_unsymmetric(eq_of(m_x_), m_c_, m_p_.r_perm);
   // gate: free and below the velocity limit reads v
   const double through = (m_gate_.free() && m_rate_.mode == 0) ? 1.0 : 0.0;
   const auto r = rate(z);
-  jac.add(eq_of(m_c_), m_x_, -through * r.dx);
-  jac.add(eq_of(m_c_), dwv, -through * r.ddw);
-  jac.add(eq_of(m_c_), m_c_, -through * r.dc);
+  jac.add_unsymmetric(eq_of(m_c_), m_x_, -through * r.dx);
+  jac.add_unsymmetric(eq_of(m_c_), dwv, -through * r.ddw);
+  jac.add_unsymmetric(eq_of(m_c_), m_c_, -through * r.dc);
   // servo
-  jac.add(eq_of(m_g_), m_g_, 1.0);
-  jac.add(eq_of(m_g_), m_c_, -1.0);
+  jac.add_unsymmetric(eq_of(m_g_), m_g_, 1.0);
+  jac.add_unsymmetric(eq_of(m_g_), m_c_, -1.0);
   // water column and turbine power
   const double dg_on = floored ? 0.0 : 1.0;
   const double h = (q / g) * (q / g);
   const double dh_dq = 2.0 * q / (g * g);
   const double dh_dg = -2.0 * h / g * dg_on;
-  jac.add(eq_of(m_q_), m_q_, dh_dq);
-  jac.add(eq_of(m_q_), m_g_, dh_dg);
+  jac.add_unsymmetric(eq_of(m_q_), m_q_, dh_dq);
+  jac.add_unsymmetric(eq_of(m_q_), m_g_, dh_dg);
   const double at_ = m_p_.at;
   const double qn = q - m_p_.qnl;
-  jac.add(eq_of(m_pm_), m_pm_, 1.0);
-  jac.add(eq_of(m_pm_), m_q_, -at_ * ((dh_dq * qn) + h));
-  jac.add(eq_of(m_pm_), m_g_, (-at_ * dh_dg * qn) + (m_p_.dturb * dw * dg_on));
-  jac.add(eq_of(m_pm_), dwv, m_p_.dturb * g);
+  jac.add_unsymmetric(eq_of(m_pm_), m_pm_, 1.0);
+  jac.add_unsymmetric(eq_of(m_pm_), m_q_, -at_ * ((dh_dq * qn) + h));
+  jac.add_unsymmetric(eq_of(m_pm_), m_g_, (-at_ * dh_dg * qn) + (m_p_.dturb * dw * dg_on));
+  jac.add_unsymmetric(eq_of(m_pm_), dwv, m_p_.dturb * g);
 }
 
 std::expected<void, std::string> HygovDae::initialize(std::span<double> z)
@@ -168,7 +168,11 @@ void HygovDae::roots(double /*t*/,
 {
   const double v = rate(z).v;
   m_rate_.roots(v, g.subspan(0, 2));
-  m_gate_.roots(at(z, m_c_), clipped(v), g.subspan(2, 2));
+  m_gate_.roots(at(z, m_c_),
+                clipped(v),
+                g.subspan(2, 2),
+                roundoff_factor(),
+                release_floor());
 }
 
 bool HygovDae::on_root(int k, double /*t*/, std::span<double> z)
@@ -176,15 +180,32 @@ bool HygovDae::on_root(int k, double /*t*/, std::span<double> z)
   if (k < 2) {
     return m_rate_.on_root(k);
   }
-  return m_gate_.on_root(k - 2, z[m_c_.pos()]);
+  const double f = clipped(rate(z).v);  // the drive of update_modes
+  return m_gate_.on_root(k - 2,
+                         z[m_c_.pos()],
+                         f,
+                         mode_hold_tol(),
+                         roundoff_factor(),
+                         release_floor());
 }
 
 bool HygovDae::update_modes(double /*t*/, std::span<const double> z)
 {
   const double v = rate(z).v;
-  const bool a = m_rate_.update(v);
-  const bool b = m_gate_.update(at(z, m_c_), clipped(v));
+  const bool a = m_rate_.update(v, mode_hold_tol());
+  const bool b = m_gate_.update(
+      at(z, m_c_), clipped(v), mode_hold_tol(), roundoff_factor());
   return a || b;
+}
+
+int HygovDae::root_hold_sign(int k) const
+{
+  return k < 2 ? OutputClamp::hold_sign() : m_gate_.hold_sign();
+}
+
+RootPolicy HygovDae::root_policy(int k) const
+{
+  return k < 2 ? OutputClamp::policy() : NonWindup::policy();
 }
 
 // ---- IEEEG1
@@ -283,24 +304,24 @@ void Ieeeg1Dae::jacobian(double /*t*/,
 {
   const VarIdx dwv = m_machine_.var_dw();
   if (m_ll_) {
-    jac.add(eq_of(m_ll_.value()), m_ll_.value(), 1.0);
-    jac.add(eq_of(m_ll_.value()), dwv, -1.0);
+    jac.add_unsymmetric(eq_of(m_ll_.value()), m_ll_.value(), 1.0);
+    jac.add_unsymmetric(eq_of(m_ll_.value()), dwv, -1.0);
   }
   const auto r = rate(z);
   const double through = (m_valve_.free() && m_rate_.passes(r.v)) ? 1.0 : 0.0;
-  jac.add(eq_of(m_x_), m_x_, -through * r.dx);
-  jac.add(eq_of(m_x_), dwv, -through * r.ddw);
+  jac.add_unsymmetric(eq_of(m_x_), m_x_, -through * r.dx);
+  jac.add_unsymmetric(eq_of(m_x_), dwv, -through * r.ddw);
   if (m_ll_) {
-    jac.add(eq_of(m_x_), m_ll_.value(), -through * r.dll);
+    jac.add_unsymmetric(eq_of(m_x_), m_ll_.value(), -through * r.dll);
   }
   VarIdx prev = m_x_;
   for (std::size_t i = 0; i < 4; ++i) {
-    jac.add(eq_of(m_y_[i]), m_y_[i], 1.0);
-    jac.add(eq_of(m_y_[i]), prev, -1.0);
-    jac.add(eq_of(m_pm_), m_y_[i], -m_k_[i]);
+    jac.add_unsymmetric(eq_of(m_y_[i]), m_y_[i], 1.0);
+    jac.add_unsymmetric(eq_of(m_y_[i]), prev, -1.0);
+    jac.add_unsymmetric(eq_of(m_pm_), m_y_[i], -m_k_[i]);
     prev = m_y_[i];
   }
-  jac.add(eq_of(m_pm_), m_pm_, 1.0);
+  jac.add_unsymmetric(eq_of(m_pm_), m_pm_, 1.0);
 }
 
 std::expected<void, std::string> Ieeeg1Dae::initialize(std::span<double> z)
@@ -345,7 +366,11 @@ void Ieeeg1Dae::roots(double /*t*/,
 {
   const double v = rate(z).v;
   m_rate_.roots(v, g.subspan(0, 2));
-  m_valve_.roots(at(z, m_x_), clipped(v), g.subspan(2, 2));
+  m_valve_.roots(at(z, m_x_),
+                 clipped(v),
+                 g.subspan(2, 2),
+                 roundoff_factor(),
+                 release_floor());
 }
 
 bool Ieeeg1Dae::on_root(int k, double /*t*/, std::span<double> z)
@@ -353,15 +378,32 @@ bool Ieeeg1Dae::on_root(int k, double /*t*/, std::span<double> z)
   if (k < 2) {
     return m_rate_.on_root(k);
   }
-  return m_valve_.on_root(k - 2, z[m_x_.pos()]);
+  const double f = clipped(rate(z).v);  // the drive of update_modes
+  return m_valve_.on_root(k - 2,
+                          z[m_x_.pos()],
+                          f,
+                          mode_hold_tol(),
+                          roundoff_factor(),
+                          release_floor());
 }
 
 bool Ieeeg1Dae::update_modes(double /*t*/, std::span<const double> z)
 {
   const double v = rate(z).v;
-  const bool a = m_rate_.update(v);
-  const bool b = m_valve_.update(at(z, m_x_), clipped(v));
+  const bool a = m_rate_.update(v, mode_hold_tol());
+  const bool b = m_valve_.update(
+      at(z, m_x_), clipped(v), mode_hold_tol(), roundoff_factor());
   return a || b;
+}
+
+int Ieeeg1Dae::root_hold_sign(int k) const
+{
+  return k < 2 ? OutputClamp::hold_sign() : m_valve_.hold_sign();
+}
+
+RootPolicy Ieeeg1Dae::root_policy(int k) const
+{
+  return k < 2 ? OutputClamp::policy() : NonWindup::policy();
 }
 
 }  // namespace gtopt::stab

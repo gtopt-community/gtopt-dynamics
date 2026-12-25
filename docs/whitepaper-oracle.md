@@ -1,8 +1,9 @@
 # The gtopt-dynamics Stability Oracle
 
 *Embedding RMS simulation in energy-system optimization.*
-Product paper — December 2026. Status annotations are explicit:
-**[shipped]** is in the public repository today; **[in development]** is
+Product paper — December 2026 (revised for gtopt 1.5.0 and gtopt-lu 0.2.0).
+Status annotations are explicit: **[shipped]** is on the repository's
+main branch today; **[in development]** is
 designed and scheduled but not merged; **[planned]** is specified, not
 scheduled.
 
@@ -51,8 +52,8 @@ and frequency metrics — nadir, RoCoF, quasi-steady-state deviation —
 with verdicts against selectable criteria. This is the DIgSILENT /
 NEPLAN / PSS®E / ANDES role: case in, trajectories and metrics out.
 
-**Role 2 — oracle plugin [in development].** The same engine is wrapped
-as `libgtopt_oracle_stability.so`, a run-time plugin implementing the C
+**Role 2 — oracle plugin [shipped; its gtopt consumer planned].** The
+same engine is wrapped as `libgtopt_oracle_stability.so`, a run-time plugin implementing the C
 operations table `gtopt_oracle_ops` of the oracle ABI published by
 gtopt. In this role the engine answers a different question, many times
 per optimization run and in milliseconds: *"given this operating point
@@ -62,7 +63,9 @@ changes?"* No trajectory is written; the result is margins and
 gradients, sized for living inside a MIP callback.
 
 Both roles run the identical numerical core: the initialization power
-flow is gtopt's own `acpf::solve` (Newton on gtopt's sparse LU), the DAE
+flow is gtopt's own `acpf::solve` (Newton on gtopt's sparse LU, the
+[gtopt-lu](https://github.com/gtopt-community/gtopt-lu) library, 0.2.0
+with gtopt 1.5.0), the DAE
 is assembled and integrated by the same code, and the same event system
 drives switching, limiter mode changes and protection operation. A
 result reproducible in the standalone program is, bit for bit, what the
@@ -176,7 +179,7 @@ both the constraint and its price.
 ### 4.1 The C operations table
 
 The contract between master and slave is a plain C table —
-`gtopt_oracle_ops`, ABI 1 — owned by gtopt (the host defines the ABI,
+`gtopt_oracle_ops`, oracle ABI 2 — owned by gtopt (the host defines the ABI,
 as it does for the sparse-LU and NLP plugin tables) and implemented by
 the plugin behind one entry point:
 
@@ -184,7 +187,7 @@ the plugin behind one entry point:
 extern "C" const gtopt_oracle_ops* gtopt_oracle_stability_v1(void);
 ```
 
-The table: `create` · `destroy` · `workspace_bytes` · `lookup` ·
+The table, after its own `struct_size` and `abi`: `version` · `create` · `destroy` · `workspace_bytes` · `lookup` ·
 `set_generators` · `set_demands` · `set_bus_voltages` ·
 `set_branch_status` · `set_gradient_generators` · `initialize` ·
 `solve` · `snapshot` · `restore`. The call order is a state machine:
@@ -195,7 +198,9 @@ A setter invalidates the point until the next `initialize`;
 commitment patterns without rebuilding the environment.
 
 The header is `include/gtopt/oracle_plugin.h` in the gtopt repository
-(ABI 1); this paper follows that document, which is normative.
+(ABI 2, shipped with gtopt 1.5.0 together with the plugin loader
+`load_oracle_plugin`); this paper follows that document, which is
+normative.
 
 ### 4.2 ABI stability
 
@@ -205,6 +210,13 @@ C++ runtimes on the two sides:
 - every options struct carries `abi` and `struct_size`, so a newer host
   can call an older plugin and vice versa; a mismatch is a status code,
   never a crash (`GTOPT_ORACLE_E_ABI`);
+- the operations table itself leads with `struct_size` (ABI 2): the host
+  refuses a table too small for the entry it is about to call, so an
+  ABI 1 plugin is refused, never called through garbage pointers;
+- every input count (files, events, contingencies, uids) is checked
+  against `GTOPT_ORACLE_MAX_INPUT_ENTRIES` before the caller's arrays
+  are walked: a hostile case fails with `GTOPT_ORACLE_E_INPUT`, never
+  with an out-of-memory crash;
 - no entry point throws — failures are `gtopt_oracle_status` codes plus
   a NUL-terminated message in the caller's buffer;
 - the plugin never frees host memory nor hands out its own: result and
@@ -283,18 +295,21 @@ vocabularies, hard caps on blocks and signals per model, no shadowing of
 a library name), and compiles to the same internal graph the built-in
 models produce.
 
-### 5.2 Derived models and layout [in development]
+### 5.2 Derived models and layout [shipped]
 
-Two extensions are in development on the `feat/models-derived-and-layout`
-branch: **derived models** — a declaration that names a base model and
+Two extensions complete the format (`docs/models-json.md`):
+**derived models** — a declaration that names a base model and
 overrides selected parameters, so a fleet of units sharing a structure
 is one graph plus a table of deltas, and the base fix propagates
 automatically; and **layout** — iconography and drawing hints per block
 and port, so the same declaration that the engine executes is also the
-diagram a reviewer reads, rendered automatically. The loader
+diagram a reviewer reads, rendered automatically (`draw_models`, SVG).
+Model **instances** compose a model from others. The loader
 (`ModelLoader`: schema check → graph validation → compile → cache)
-exists on that branch; until it merges, models ship compiled into the
-library and the case side-car, per the current schema.
+produces a graph bit-identical to the compiled tables; the oracle
+already instantiates `models.json` models by generator uid, while the
+standalone build still takes its models from the compiled library and
+the case side-car (§7, item 1).
 
 ### 5.3 An OpenIPSL-style library, with a different center of gravity
 
@@ -368,20 +383,22 @@ produce.
 
 The honest order of construction:
 
-1. **Loader → build wiring [in development].** The `models.json` loader
-   of §5 merges into the DAE factory: runtime model declarations become
+1. **Loader → build wiring [in development].** The oracle already
+   builds its machines from `models.json` by generator uid; next, the
+   loader of §5 merges into the general DAE factory: runtime model declarations become
    first-class citizens of `Simulation::build`, and the compiled library
    shrinks to the validated core.
-2. **The gtopt consumer [in development → planned].** The gtopt side of
-   the ABI is committed in its development repository (the
-   `oracle_plugin.h` header and the oracle plugin-loader kind); the
-   consumer option — `stability_oracle`, with `--emit-operating-points`
-   delivering block operating points from `ac_check` and the
-   master–slave loop of §3.2 around the PCP — is the integration
-   milestone. Until it lands, the standalone program already reads a
+2. **The gtopt consumer [planned].** The gtopt side of the ABI ships
+   with gtopt 1.5.0 (the `oracle_plugin.h` header, ABI 2, and the
+   oracle plugin-loader kind), and so does the operating-point emit
+   (`model_options.ac_check_emit_operating_points`, block operating
+   points written by `ac_check`); the consumer option that queries the
+   oracle per block — the master–slave loop of §3.2 around the PCP — is
+   the integration milestone and is not in 1.5.0. Until it lands, the standalone program already reads a
    planning case and its emitted operating point directly
    (`--gtopt-case … --operating-point … --block s,t,b`).
-3. **ABI v2 [planned].** Per-contingency margin detail in the result
+3. **Next ABI revision [planned].** (ABI 2 went to the table's
+   `struct_size` and the input caps of §4.2.) Per-contingency margin detail in the result
    (today the result carries the worst margin per criterion plus its
    signature), and a cancellation channel so a MIP stop or a timeout
    aborts a batch of evaluations cleanly.
@@ -424,7 +441,6 @@ Power-System Planning and Operation*, 2026.
 
 Companion documents: the engine design ([`stability-env.md`](stability-env.md)),
 the ABI (`gtopt_oracle_ops` in the gtopt repository,
-`include/gtopt/oracle_plugin.h`), the integration plan
-(`docs/gtopt-integration.md`, development repository), the model
+`include/gtopt/oracle_plugin.h`), the model
 declarations ([`model-blocks.md`](model-blocks.md)) and the validation
 record ([`dae-validation.md`](dae-validation.md)).

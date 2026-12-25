@@ -1,0 +1,80 @@
+{
+ "network": "openipsl_psse.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "gENCLS",
+   "generator": 2,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.2,
+   "infinite_inertia": true
+  }
+ ],
+ "genroe_array": [
+  {
+   "uid": 1,
+   "name": "gENROE",
+   "generator": 1,
+   "mbase": 100.0,
+   "td0p": 5.0,
+   "td0pp": 0.07,
+   "tq0pp": 0.09,
+   "h": 4.28,
+   "d": 0.0,
+   "xd": 1.84,
+   "xq": 1.75,
+   "xdp": 0.41,
+   "xdpp": 0.2,
+   "xl": 0.12,
+   "s10": 0.11,
+   "s12": 0.39,
+   "tq0p": 0.9,
+   "xqp": 0.6
+  }
+ ],
+ "esac1a_array": [
+  {
+   "uid": 1,
+   "name": "eSAC1A",
+   "generator": 1,
+   "tr": 0.04,
+   "tb": 2.0,
+   "tc": 10.0,
+   "ka": 400.0,
+   "ta": 0.02,
+   "vamax": 9.0,
+   "vamin": -5.34,
+   "te": 0.8,
+   "kf": 0.03,
+   "tf": 1.0,
+   "kc": 0.2,
+   "kd": 0.48,
+   "ke": 1.0,
+   "e1": 5.25,
+   "e2": 7.0,
+   "se1": 0.03,
+   "se2": 0.1,
+   "vrmax": 3.0,
+   "vrmin": -3.0
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "pwFault",
+   "time": 2.0,
+   "type": "bus_fault",
+   "bus": 4,
+   "x": 1e-06
+  },
+  {
+   "uid": 2,
+   "name": "pwFault_clear",
+   "time": 2.15,
+   "type": "clear_fault",
+   "bus": 4
+  }
+ ]
+}

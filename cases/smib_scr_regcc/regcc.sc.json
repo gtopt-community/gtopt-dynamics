@@ -1,0 +1,13 @@
+{
+  "sc_machine_array": [
+    {
+      "uid": 1,
+      "name": "PV",
+      "generator": 2,
+      "kind": "full_converter",
+      "sn_mva": 100.0,
+      "p_rated_mw": 100.0,
+      "poi": 2
+    }
+  ]
+}

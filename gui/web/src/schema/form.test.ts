@@ -175,8 +175,12 @@ describe("elements", () => {
 describe("models and references", () => {
   it("lists array models by role", () => {
     const names = (ms: ModelSchema[]) => ms.map((m) => m.title).sort();
-    expect(names(arrayModels(dynamic, "exciter"))).toEqual(["esst1a", "esst4b", "ieeet1", "sexs"]);
-    expect(names(arrayModels(dynamic, "machine"))).toEqual(["gencls", "genrou", "gensal", "sixth"]);
+    expect(names(arrayModels(dynamic, "exciter"))).toEqual([
+      "esac1a", "esac7b", "esac8b", "esdc1a", "esdc4b", "esst1a", "esst4b", "exac1", "exac2", "ieeet1", "ieeex1", "scrx", "sexs",
+    ]);
+    expect(names(arrayModels(dynamic, "machine"))).toEqual([
+      "gencls", "genroe", "genrou", "gensae", "gensal", "sixth",
+    ]);
     expect(arrayModels(dynamic).every((m) => m["x-kind"] === "array")).toBe(true);
   });
 
@@ -184,11 +188,14 @@ describe("models and references", () => {
     const gen = attachableModels(dynamic).map((m) => m.title);
     expect(gen).toContain("tgov1");
     expect(gen).not.toContain("zip_load");
-    // the load models of the engine registry (ZIP, exponential, CIM5, EDAC)
+    // the load models of the engine registry (ZIP, exponential, CIM5,
+    // CMPLDW, exponential recovery, EDAC)
     expect(attachableModels(dynamic, "demand").map((m) => m.title)).toEqual([
       "zip_load",
       "exp_load",
       "cim5",
+      "cmpldw",
+      "exp_recovery_load",
       "edac",
     ]);
   });

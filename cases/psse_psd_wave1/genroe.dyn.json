@@ -1,0 +1,46 @@
+{
+ "network": "psse_psd_wave1.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "GENCLS 101",
+   "generator": 1,
+   "mbase": 100.0,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 1e-05,
+   "infinite_inertia": true
+  }
+ ],
+ "genroe_array": [
+  {
+   "uid": 1,
+   "name": "GENROE 102",
+   "generator": 2,
+   "mbase": 100.0,
+   "td0p": 8.0,
+   "td0pp": 0.03,
+   "tq0p": 0.4,
+   "tq0pp": 0.05,
+   "h": 6.175,
+   "d": 0.05,
+   "xd": 1.8,
+   "xq": 1.7,
+   "xdp": 0.3,
+   "xqp": 0.55,
+   "xdpp": 0.25,
+   "xl": 0.2,
+   "s10": 0.0392,
+   "s12": 0.2672
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "trip",
+   "time": 1.0,
+   "type": "line_trip",
+   "line": 1
+  }
+ ]
+}

@@ -29,3 +29,12 @@ PSD accepts its own trajectory against these PSS/E results within 1e-3
 p.u. on each |V|.  gtopt-dynamics matches them within 1.9e-6 p.u.
 (|V1| 6.8e-7, |V2| 1.2e-6, |V3| 1.9e-6); the test
 ("CSVGN1: 3-bus load step vs PSS/E") requires 1e-5.
+
+## Licence of the data
+
+The data derived from PowerSimulationsDynamics.jl
+(<https://github.com/NREL-Sienna/PowerSimulationsDynamics.jl>),
+BSD-3-Clause, Copyright (c) 2020, 2023 Alliance for Sustainable Energy,
+LLC and The Regents of the University of California, stay under that
+licence:
+[`LICENSE-PowerSimulationsDynamics`](LICENSE-PowerSimulationsDynamics).

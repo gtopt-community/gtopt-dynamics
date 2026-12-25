@@ -38,7 +38,11 @@ struct SlideRun
 
 /// The OpenIPSL ESST4B SMIB (bolted fault 2.00–2.15 s) with the inner
 /// loop's upper limit VMMAX at `vmmax`; 4 s.
-SlideRun st4b_run(bool sliding, double vmmax, double rtol, double h_max)
+SlideRun st4b_run(bool sliding,
+                  double vmmax,
+                  double rtol,
+                  double h_max,
+                  EventState event_state = EventState::interpolant)
 {
   LoadedCase c = load_case("openipsl_esst4b/openipsl_esst4b.json",
                            "openipsl_esst4b/openipsl_esst4b.dyn.json");
@@ -54,6 +58,7 @@ SlideRun st4b_run(bool sliding, double vmmax, double rtol, double h_max)
   opts.dae.rtol = rtol;
   opts.dae.atol = rtol * 1e-2;
   opts.dae.h_max = h_max;
+  opts.dae.event_state = event_state;
   SlideRun out;
   auto rep = (*sim)->run(opts, out.tr);
   REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
@@ -127,12 +132,41 @@ TEST_CASE("pi sliding: ESST4B inner loop on VMMAX")  // NOLINT
 }
 
 TEST_CASE(
-    "pi sliding: off by default, no effect without a limit hit")  // NOLINT
+    "pi sliding: under event_state consistent the held pi does not "
+    "chatter")  // NOLINT
+{
+  // the chatter of "ESST4B inner loop on VMMAX" (duplicate crossings
+  // without sliding) comes from releases decided on the interpolant that
+  // the consistent restart undoes; decided on the consistent state
+  // (DaeOptions::event_state) there is none with or without sliding, so
+  // pi sliding may be redundant under consistent
+  for (const double vmmax : {0.6, 0.5, 0.45}) {
+    CAPTURE(vmmax);
+    const auto off = st4b_run(
+        /*sliding=*/false, vmmax, 1e-4, 0.1, EventState::consistent);
+    const auto on = st4b_run(
+        /*sliding=*/true, vmmax, 1e-4, 0.1, EventState::consistent);
+    std::println(
+        "| consistent, VMMAX {:.2f} p.u. | off: roots {}, duplicates {} | "
+        "on: roots {}, duplicates {} |",
+        vmmax,
+        off.roots,
+        off.duplicates,
+        on.roots,
+        on.duplicates);
+    CHECK(off.duplicates == 0);
+    CHECK(on.duplicates == 0);
+    CHECK(off.roots <= on.roots);
+    CHECK(off.violations == 0);
+  }
+}
+
+TEST_CASE("pi sliding: on by default, no effect without a limit hit")  // NOLINT
 {
   // VMMAX 1.0 is never reached: on and off are the same run, bit for bit
   const auto off = st4b_run(/*sliding=*/false, 1.0, 1e-4, 0.1);
   const auto on = st4b_run(/*sliding=*/true, 1.0, 1e-4, 0.1);
-  CHECK(BuildOptions {}.pi_sliding == false);
+  CHECK(BuildOptions {}.pi_sliding);
   CHECK(off.roots == 0);
   CHECK(on.roots == off.roots);
   CHECK(on.steps == off.steps);

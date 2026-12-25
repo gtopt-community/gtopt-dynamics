@@ -1,0 +1,166 @@
+{
+ "network": "dynawo_hvdc_vsc.json",
+ "gencls_array": [
+  {
+   "uid": 1,
+   "name": "InfBus1",
+   "generator": 1,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.0001
+  },
+  {
+   "uid": 4,
+   "name": "InfBus2",
+   "generator": 4,
+   "h": 0.0,
+   "d": 0.0,
+   "xdp": 0.0001
+  }
+ ],
+ "vsc_hvdc_array": [
+  {
+   "uid": 1,
+   "name": "hvdc",
+   "generator_a": 2,
+   "generator_b": 3,
+   "p_end": "a",
+   "sbase": 1000,
+   "r_dc": 0.0024,
+   "c_dc_a": 0.168,
+   "c_dc_b": 0.168,
+   "dc_imbalance_max": 0.1,
+   "vdc_ref": 1.0,
+   "in": 1.081,
+   "ipmax": 2.0,
+   "priority": "rte",
+   "kp_pll": 2.0,
+   "ki_pll": 1.0,
+   "kp_p": 0.4,
+   "ki_p": 100.0,
+   "t_mp": 0.0001,
+   "dpref_max": 0.083333,
+   "pmax": 1.05,
+   "pmin": -1.05,
+   "kp_dc": 40.0,
+   "ki_dc": 20.0,
+   "r_comp": 0.0024,
+   "comp_max": 0.15,
+   "vdcref_max": 1.15,
+   "vdcref_min": 0.95,
+   "kp_dp": 10.0,
+   "ki_dp": 20.0,
+   "udc_max": 1.05,
+   "udc_min": 0.95,
+   "ip_deadband": 0.01,
+   "mode_a": "v",
+   "mode_b": "v",
+   "kp_ac": 0.0,
+   "ki_ac": 33.5,
+   "lambda": 0.1316,
+   "t_mu": 0.01,
+   "t_mq": 0.01,
+   "t_q": 0.01,
+   "duref_max": 100.0,
+   "dqref_max": 100.0,
+   "qmax": 0.34,
+   "qmin": -0.34,
+   "u_qmax": 1.1,
+   "u_qmin": 0.85,
+   "du_q": 0.001,
+   "k_iqmod": 3.003,
+   "u_iqmod_low": 0.8,
+   "u_iqmod_high": 1.2
+  }
+ ],
+ "event_array": [
+  {
+   "uid": 1,
+   "name": "PRef -0.9 -> -0.45 p.u.",
+   "time": 1,
+   "type": "reference_change",
+   "generator": 2,
+   "ref": "pref",
+   "value": -0.45
+  },
+  {
+   "uid": 2,
+   "name": "PRef back to -0.9 p.u.",
+   "time": 2,
+   "type": "reference_change",
+   "generator": 2,
+   "ref": "pref",
+   "value": -0.9
+  },
+  {
+   "uid": 3,
+   "name": "UDcRef 1 -> 0.95 p.u.",
+   "time": 3,
+   "type": "reference_change",
+   "generator": 2,
+   "ref": "vdc_ref",
+   "value": 0.95
+  },
+  {
+   "uid": 4,
+   "name": "UDcRef back to 1 p.u.",
+   "time": 4,
+   "type": "reference_change",
+   "generator": 2,
+   "ref": "vdc_ref",
+   "value": 1.0
+  },
+  {
+   "uid": 5,
+   "name": "URef1 1.0016 -> 0.9 p.u.",
+   "time": 5,
+   "type": "reference_change",
+   "generator": 2,
+   "ref": "vref_a",
+   "value": 0.9
+  },
+  {
+   "uid": 6,
+   "name": "URef1 back to 1.0016 p.u.",
+   "time": 6,
+   "type": "reference_change",
+   "generator": 2,
+   "ref": "vref_a",
+   "value": 1.0016
+  },
+  {
+   "uid": 7,
+   "name": "URef2 0.9797 -> 1 p.u.",
+   "time": 7,
+   "type": "reference_change",
+   "generator": 2,
+   "ref": "vref_b",
+   "value": 1.0
+  },
+  {
+   "uid": 8,
+   "name": "URef2 back to 0.9797 p.u.",
+   "time": 8,
+   "type": "reference_change",
+   "generator": 2,
+   "ref": "vref_b",
+   "value": 0.9797
+  },
+  {
+   "uid": 9,
+   "name": "fault at Conv2 (X = 1e-4 p.u.)",
+   "time": 8,
+   "type": "bus_fault",
+   "bus": 3,
+   "r": 0.0,
+   "x": 0.0001
+  },
+  {
+   "uid": 10,
+   "name": "fault cleared",
+   "time": 9,
+   "type": "clear_fault",
+   "bus": 3
+  }
+ ]
+}

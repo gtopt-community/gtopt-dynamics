@@ -1,0 +1,131 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "stab1",
+      "reference": "PSS/E STAB1 (speed-sensitive stabilising model), PSS/E Model Library",
+      "inputs": [
+        {
+          "id": "dw",
+          "label": "Δω",
+          "unit": "p.u.",
+          "endpoint": "machine.dw"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vs",
+          "label": "Vs",
+          "unit": "p.u.",
+          "endpoint": "slot.exciter.vs"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "washout",
+          "kernel": "washout",
+          "params": {
+            "k": "=k_t*t",
+            "t": "t"
+          },
+          "state": "w"
+        },
+        {
+          "id": "ll1",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "=t1_t3*t3",
+            "t2": "t3"
+          },
+          "state": "l1"
+        },
+        {
+          "id": "ll2",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "=t2_t4*t4",
+            "t2": "t4"
+          },
+          "state": "l2"
+        },
+        {
+          "id": "lim",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "=-hlim",
+          "lim_max": "hlim",
+          "state": "vs"
+        }
+      ],
+      "edges": [
+        {
+          "from": "dw",
+          "to": "washout.in"
+        },
+        {
+          "from": "washout.out",
+          "to": "ll1.in"
+        },
+        {
+          "from": "ll1.out",
+          "to": "ll2.in"
+        },
+        {
+          "from": "ll2.out",
+          "to": "lim.in"
+        },
+        {
+          "from": "lim.out",
+          "to": "vs"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E STAB1 power system stabiliser (speed input)",
+        "references": [
+          {
+            "title": "PSS/E STAB1 (speed-sensitive stabilising model), PSS/E Model Library"
+          },
+          {
+            "title": "PSS/E Model Library (Siemens PSS/E)",
+            "url": "https://www.siemens.com/global/en/products/energy/energy-automation-and-smart-grid/pss-software/pss-e.html"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "no external reference yet"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "washout",
+            "x": 110.0,
+            "y": 70.0
+          },
+          {
+            "id": "ll1",
+            "x": 218.0,
+            "y": 70.0
+          },
+          {
+            "id": "ll2",
+            "x": 358.0,
+            "y": 70.0
+          },
+          {
+            "id": "lim",
+            "x": 498.0,
+            "y": 70.0
+          }
+        ],
+        "canvas": {
+          "w": 644.0,
+          "h": 154.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

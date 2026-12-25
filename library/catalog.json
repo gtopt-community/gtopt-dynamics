@@ -1,0 +1,3229 @@
+[
+  {
+    "name": "ltc",
+    "package": "Branches",
+    "role": "discrete_control",
+    "kind": "native",
+    "psse": "LTC",
+    "wecc": "",
+    "openipsl": "",
+    "description": "on-load tap changer of a branch: deadband, first and next delays, tap limits (long-term voltage)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Branches/ltc.md",
+    "diagram": "",
+    "cases": [
+      "cases/openipsl_ultc",
+      "cases/stepss_nordic"
+    ],
+    "reference_cases": [
+      "cases/openipsl_ultc"
+    ],
+    "tests": [
+      "test_ltc_shunts.cpp"
+    ]
+  },
+  {
+    "name": "switched_shunt",
+    "package": "Branches",
+    "role": "discrete_control",
+    "kind": "native",
+    "psse": "SWITCHED_SHUNT",
+    "wecc": "",
+    "openipsl": "",
+    "description": "mechanically switched capacitor / reactor bank (MSC / MSR) with voltage band and delays",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Branches/switched_shunt.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_ltc_shunts.cpp"
+    ]
+  },
+  {
+    "name": "esac1a",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "ESAC1A",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.ESAC1A",
+    "description": "IEEE 421.5 AC1A alternator-rectifier exciter (PSS/E ESAC1A)",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2005 AC1A; PSS/E ESAC1A (OpenIPSL PSSE.ES.ESAC1A, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/ESAC1A.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/esac1a.json",
+    "readme": "library/models/Controls/ES/esac1a.md",
+    "page": "docs/library/Controls/ES/esac1a.md",
+    "diagram": "docs/library/Controls/ES/esac1a.svg",
+    "cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_exciter_field_vl_jacobian.cpp",
+      "test_openipsl_controls.cpp",
+      "test_psse_psd_wave1.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "ifd",
+      "ke_c",
+      "vemax",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "exciter_field_vl",
+      "gain",
+      "lag",
+      "lead_lag",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "product",
+      "rectifier_efd",
+      "saturation",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "esac7b",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "ESAC7B",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.AC7B",
+    "description": "IEEE 421.5 AC7B rotating exciter (PSS/E ESAC7B)",
+    "validation": "openipsl-unverified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE Std 421.5-2016 AC7B; PSS/E ESAC7B (OpenIPSL PSSE.ES.AC7B, not marked verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/AC7B.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/esac7b.json",
+    "readme": "library/models/Controls/ES/esac7b.md",
+    "page": "docs/library/Controls/ES/esac7b.md",
+    "diagram": "docs/library/Controls/ES/esac7b.svg",
+    "cases": [
+      "cases/openipsl_esac7b"
+    ],
+    "reference_cases": [
+      "cases/openipsl_esac7b"
+    ],
+    "tests": [
+      "test_esac7b.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "ifd",
+      "ke_c",
+      "vfemax_c",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "divide",
+      "exciter_field_vl",
+      "gain",
+      "lag",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "pi",
+      "product",
+      "rectifier_efd",
+      "saturation",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "esac8b",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "ESAC8B",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.AC8B",
+    "description": "IEEE 421.5 AC8B rotating exciter (PSS/E ESAC8B)",
+    "validation": "openipsl-unverified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE Std 421.5-2016 AC8B; PSS/E ESAC8B (OpenIPSL PSSE.ES.AC8B, not marked verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/AC8B.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/esac8b.json",
+    "readme": "library/models/Controls/ES/esac8b.md",
+    "page": "docs/library/Controls/ES/esac8b.md",
+    "diagram": "docs/library/Controls/ES/esac8b.svg",
+    "cases": [
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "ifd",
+      "ke_c",
+      "vfemax_c",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "divide",
+      "exciter_field_vl",
+      "gain",
+      "lag",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "pi",
+      "rectifier_efd",
+      "saturation",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "esdc1a",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "ESDC1A",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.ESDC1A",
+    "description": "IEEE 421.5 DC1A DC commutator exciter (PSS/E ESDC1A)",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2005 DC1A; PSS/E ESDC1A (OpenIPSL PSSE.ES.ESDC1A, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/ESDC1A.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/esdc1a.json",
+    "readme": "library/models/Controls/ES/esdc1a.md",
+    "page": "docs/library/Controls/ES/esdc1a.md",
+    "diagram": "docs/library/Controls/ES/esdc1a.svg",
+    "cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_openipsl_controls.cpp",
+      "test_validate_case.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "efdmax",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "exciter_field_vl",
+      "lag",
+      "lead_lag",
+      "max_gate",
+      "min_gate",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "esdc4b",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "ESDC4B",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.DC4B",
+    "description": "IEEE 421.5 DC4B PID DC exciter (PSS/E ESDC4B)",
+    "validation": "openipsl-unverified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2016 DC4B; PSS/E ESDC4B (OpenIPSL PSSE.ES.DC4B)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/DC4B.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/esdc4b.json",
+    "readme": "library/models/Controls/ES/esdc4b.md",
+    "page": "docs/library/Controls/ES/esdc4b.md",
+    "diagram": "docs/library/Controls/ES/esdc4b.svg",
+    "cases": [
+      "cases/openipsl_psse"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse"
+    ],
+    "tests": [
+      "test_excitation_limiters.cpp",
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "efdmax",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "exciter_field_vl",
+      "gain",
+      "lag",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "pi",
+      "product",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "esst1a",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "ESST1A",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.ESST1A",
+    "description": "IEEE 421.5 ST1A static exciter (PSS/E ESST1A)",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2016 ST1A; PSS/E ESST1A (OpenIPSL PSSE.ES.ESST1A, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/ESST1A.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/esst1a.json",
+    "readme": "library/models/Controls/ES/esst1a.md",
+    "page": "docs/library/Controls/ES/esst1a.md",
+    "diagram": "docs/library/Controls/ES/esst1a.svg",
+    "cases": [
+      "cases/ieee39_tr18",
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_dyn_schema.cpp",
+      "test_excitation_limiters.cpp",
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "ifd",
+      "ilr_c",
+      "zero",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g",
+      "uel2_c",
+      "uel3_c"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "gain",
+      "lag",
+      "lead_lag",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "sum",
+      "var_clamp",
+      "washout"
+    ]
+  },
+  {
+    "name": "esst4b",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "ESST4B",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.ESST4B",
+    "description": "IEEE 421.5 ST4B static exciter (PSS/E ESST4B)",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2016 ST4B; PSS/E ESST4B, PSS/E Model Library (OpenIPSL PSSE.ES.ESST4B, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/ESST4B.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/esst4b.json",
+    "readme": "library/models/Controls/ES/esst4b.md",
+    "page": "docs/library/Controls/ES/esst4b.md",
+    "diagram": "docs/library/Controls/ES/esst4b.svg",
+    "cases": [
+      "cases/openipsl_esst4b"
+    ],
+    "reference_cases": [
+      "cases/openipsl_esst4b"
+    ],
+    "tests": [
+      "test_esst4b.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "vre",
+      "vim",
+      "ire",
+      "iim",
+      "ifd",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "divide",
+      "gain",
+      "lag",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "pi",
+      "product",
+      "rectifier_fex",
+      "sqrt",
+      "sum"
+    ]
+  },
+  {
+    "name": "exac1",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "EXAC1",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.EXAC1",
+    "description": "IEEE 1981 AC1 alternator-rectifier exciter (PSS/E EXAC1)",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 1981 AC1; PSS/E EXAC1 (OpenIPSL PSSE.ES.EXAC1, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/EXAC1.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/exac1.json",
+    "readme": "library/models/Controls/ES/exac1.md",
+    "page": "docs/library/Controls/ES/exac1.md",
+    "diagram": "docs/library/Controls/ES/exac1.svg",
+    "cases": [
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_exciter_field_vl_jacobian.cpp",
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "ifd",
+      "ke_c",
+      "vemax",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "exciter_field_vl",
+      "gain",
+      "lag",
+      "lead_lag",
+      "max_gate",
+      "min_gate",
+      "product",
+      "rectifier_efd",
+      "saturation",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "exac2",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "EXAC2",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.EXAC2",
+    "description": "IEEE 1981 AC2 alternator-rectifier exciter (PSS/E EXAC2)",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 1981 AC2; PSS/E EXAC2 (OpenIPSL PSSE.ES.EXAC2, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/EXAC2.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/exac2.json",
+    "readme": "library/models/Controls/ES/exac2.md",
+    "page": "docs/library/Controls/ES/exac2.md",
+    "diagram": "docs/library/Controls/ES/exac2.svg",
+    "cases": [
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "ifd",
+      "ke_c",
+      "vlr_c",
+      "vemax",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "exciter_field_vl",
+      "gain",
+      "lag",
+      "lead_lag",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "product",
+      "rectifier_efd",
+      "saturation",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "ieeet1",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "IEEET1",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.IEEET1",
+    "description": "IEEE type 1 exciter (PSS/E IEEET1)",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE type 1 (DC1) exciter, IEEE Committee Report 1968; PSS/E IEEET1"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/IEEET1.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/ieeet1.json",
+    "readme": "library/models/Controls/ES/ieeet1.md",
+    "page": "docs/library/Controls/ES/ieeet1.md",
+    "diagram": "docs/library/Controls/ES/ieeet1.svg",
+    "cases": [
+      "cases/ieee39_digsilent_ref",
+      "cases/openipsl_psse",
+      "cases/pf2gtopt_wscc9"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse"
+    ],
+    "tests": [
+      "test_dyn_schema.cpp",
+      "test_openipsl_controls.cpp",
+      "test_validate_case.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "exciter_field",
+      "lag",
+      "max_gate",
+      "min_gate",
+      "sum",
+      "washout_ff"
+    ]
+  },
+  {
+    "name": "ieeex1",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "IEEEX1",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.IEEEX1",
+    "description": "IEEE 1979 type 1 exciter with lead-lag (PSS/E IEEEX1)",
+    "validation": "openipsl-unverified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 1979 type 1 / PSS/E IEEEX1 (OpenIPSL PSSE.ES.IEEEX1)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/IEEEX1.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/ieeex1.json",
+    "readme": "library/models/Controls/ES/ieeex1.md",
+    "page": "docs/library/Controls/ES/ieeex1.md",
+    "diagram": "docs/library/Controls/ES/ieeex1.svg",
+    "cases": [
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "exciter_field",
+      "lag",
+      "lead_lag",
+      "max_gate",
+      "min_gate",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "scrx",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "SCRX",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.SCRX",
+    "description": "PSS/E SCRX bus- or solid-fed SCR exciter",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E SCRX, PSS/E Model Library (OpenIPSL PSSE.ES.SCRX, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/SCRX.mo"
+      },
+      {
+        "title": "PowerWorld, Exciter SCRX: RC/RFD equal 0 for exciter negative field capability (Efd follows the regulator for Ifd < 0; the OpenIPSL model gives Efd = 0 there)",
+        "url": "https://www.powerworld.com/WebHelp/Content/TransientModels_HTML/Exciter%20SCRX.htm"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/scrx.json",
+    "readme": "library/models/Controls/ES/scrx.md",
+    "page": "docs/library/Controls/ES/scrx.md",
+    "diagram": "docs/library/Controls/ES/scrx.svg",
+    "cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse"
+    ],
+    "tests": [
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "ifd",
+      "cs_c",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "gain",
+      "lag",
+      "lead_lag",
+      "max_gate",
+      "min_gate",
+      "product",
+      "select_switch",
+      "sum"
+    ]
+  },
+  {
+    "name": "sexs",
+    "package": "Controls/ES",
+    "role": "exciter",
+    "kind": "graph",
+    "psse": "SEXS",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.ES.SEXS",
+    "description": "PSS/E SEXS simplified excitation system",
+    "validation": "pss_e-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E SEXS (simplified excitation system), PSS/E Model Library"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/SEXS.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/ES/sexs.json",
+    "readme": "library/models/Controls/ES/sexs.md",
+    "page": "docs/library/Controls/ES/sexs.md",
+    "diagram": "docs/library/Controls/ES/sexs.svg",
+    "cases": [
+      "cases/kundur_edac",
+      "cases/kundur_edac/collapse",
+      "cases/kundur_k2a",
+      "cases/kundur_sps",
+      "cases/kundur_unbalanced",
+      "cases/openipsl_psse",
+      "cases/psd_pidgov",
+      "cases/psd_three_bus",
+      "cases/psse_hygov",
+      "cases/psse_ieeest",
+      "cases/psse_pss2a",
+      "cases/sen_kimal_hvdc",
+      "cases/stepss_nordic"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psd_pidgov",
+      "cases/psd_three_bus",
+      "cases/psse_hygov",
+      "cases/psse_ieeest",
+      "cases/psse_pss2a"
+    ],
+    "tests": [
+      "test_dyn_schema.cpp",
+      "test_inverter.cpp",
+      "test_openipsl_controls.cpp",
+      "test_playback.cpp",
+      "test_schema.cpp",
+      "test_validate_case.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "vref",
+      "vs",
+      "voel",
+      "vuel",
+      "vscl",
+      "voel_g",
+      "vuel_g"
+    ],
+    "outputs": [
+      "efd"
+    ],
+    "kernels": [
+      "lag",
+      "lead_lag",
+      "max_gate",
+      "min_gate",
+      "sum"
+    ]
+  },
+  {
+    "name": "oel2c",
+    "package": "Controls/Limiters",
+    "role": "oel",
+    "kind": "graph",
+    "psse": "OEL2C",
+    "wecc": "",
+    "openipsl": "",
+    "description": "IEEE 421.5-2016 OEL2C over-excitation limiter",
+    "validation": "no external reference yet",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2016 OEL2C; Dynawo Oel2c (RTE, MPL-2.0)"
+      },
+      {
+        "title": "IEEE Std 421.5-2016",
+        "url": "https://standards.ieee.org/ieee/421.5/6713/"
+      },
+      {
+        "title": "Dynawo (RTE, MPL-2.0)",
+        "url": "https://github.com/dynawo/dynawo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/Limiters/oel2c.json",
+    "readme": "library/models/Controls/Limiters/oel2c.md",
+    "page": "docs/library/Controls/Limiters/oel2c.md",
+    "diagram": "docs/library/Controls/Limiters/oel2c.svg",
+    "cases": [
+      "cases/stepss_nordic"
+    ],
+    "reference_cases": [],
+    "tests": [
+      "test_excitation_limiters.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "ifd",
+      "one",
+      "zero",
+      "fixedru_c",
+      "fixedrd_c",
+      "tfcl_c",
+      "kru_c",
+      "krd_c",
+      "sw1_c",
+      "iinst_c",
+      "ilim_c",
+      "g_off"
+    ],
+    "outputs": [
+      "voel",
+      "voel_g"
+    ],
+    "kernels": [
+      "gain",
+      "integrator",
+      "lag",
+      "lead_lag",
+      "limiter",
+      "pi",
+      "power",
+      "select_switch",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "scl1c",
+    "package": "Controls/Limiters",
+    "role": "scl",
+    "kind": "graph",
+    "psse": "SCL1C",
+    "wecc": "",
+    "openipsl": "",
+    "description": "IEEE 421.5-2016 SCL1C stator current limiter",
+    "validation": "no external reference yet",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2016 SCL1C; Dynawo Scl1c (RTE, MPL-2.0)"
+      },
+      {
+        "title": "IEEE Std 421.5-2016",
+        "url": "https://standards.ieee.org/ieee/421.5/6713/"
+      },
+      {
+        "title": "Dynawo (RTE, MPL-2.0)",
+        "url": "https://github.com/dynawo/dynawo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/Limiters/scl1c.json",
+    "readme": "library/models/Controls/Limiters/scl1c.md",
+    "page": "docs/library/Controls/Limiters/scl1c.md",
+    "diagram": "docs/library/Controls/Limiters/scl1c.svg",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_excitation_limiters.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "ir",
+      "ii",
+      "vt",
+      "qe",
+      "zero",
+      "isclim_c",
+      "iqmin_c",
+      "tdscl_c",
+      "sw1_c",
+      "sw2_c"
+    ],
+    "outputs": [
+      "vscl"
+    ],
+    "kernels": [
+      "divide",
+      "gain",
+      "lag",
+      "limiter",
+      "min_gate",
+      "pi",
+      "power",
+      "product",
+      "select_switch",
+      "sqrt",
+      "sum",
+      "timer"
+    ]
+  },
+  {
+    "name": "uel1",
+    "package": "Controls/Limiters",
+    "role": "uel",
+    "kind": "graph",
+    "psse": "UEL1",
+    "wecc": "",
+    "openipsl": "",
+    "description": "IEEE 421.5-2016 UEL1 circular under-excitation limiter",
+    "validation": "no external reference yet",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2016 UEL1; Dynawo Uel1 (RTE, MPL-2.0)"
+      },
+      {
+        "title": "IEEE Std 421.5-2016",
+        "url": "https://standards.ieee.org/ieee/421.5/6713/"
+      },
+      {
+        "title": "Dynawo (RTE, MPL-2.0)",
+        "url": "https://github.com/dynawo/dynawo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/Limiters/uel1.json",
+    "readme": "library/models/Controls/Limiters/uel1.md",
+    "page": "docs/library/Controls/Limiters/uel1.md",
+    "diagram": "docs/library/Controls/Limiters/uel1.svg",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_excitation_limiters.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vr",
+      "vi",
+      "ir",
+      "ii",
+      "vt",
+      "g_off"
+    ],
+    "outputs": [
+      "vuel",
+      "vuel_g"
+    ],
+    "kernels": [
+      "gain",
+      "lead_lag",
+      "limiter",
+      "pi",
+      "product",
+      "sqrt",
+      "sum"
+    ]
+  },
+  {
+    "name": "uel2c",
+    "package": "Controls/Limiters",
+    "role": "uel",
+    "kind": "graph",
+    "psse": "UEL2C",
+    "wecc": "",
+    "openipsl": "",
+    "description": "IEEE 421.5-2016 UEL2C P-Q under-excitation limiter",
+    "validation": "no external reference yet",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2016 UEL2C; Dynawo Uel2c (RTE, MPL-2.0)"
+      },
+      {
+        "title": "IEEE Std 421.5-2016",
+        "url": "https://standards.ieee.org/ieee/421.5/6713/"
+      },
+      {
+        "title": "Dynawo (RTE, MPL-2.0)",
+        "url": "https://github.com/dynawo/dynawo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/Limiters/uel2c.json",
+    "readme": "library/models/Controls/Limiters/uel2c.md",
+    "page": "docs/library/Controls/Limiters/uel2c.md",
+    "diagram": "docs/library/Controls/Limiters/uel2c.svg",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_excitation_limiters.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "vt",
+      "pe",
+      "qe",
+      "one",
+      "kfix_c",
+      "sw1_c",
+      "q4_c",
+      "g_off"
+    ],
+    "outputs": [
+      "vuel",
+      "vuel_g"
+    ],
+    "kernels": [
+      "divide",
+      "gain",
+      "lag",
+      "lead_lag",
+      "limiter",
+      "pi",
+      "power",
+      "product",
+      "select_switch",
+      "sqrt",
+      "sum",
+      "table"
+    ]
+  },
+  {
+    "name": "ieeest",
+    "package": "Controls/PSS",
+    "role": "pss",
+    "kind": "graph",
+    "psse": "IEEEST",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.PSS.IEEEST",
+    "description": "PSS/E IEEEST power system stabilizer",
+    "validation": "pss_e-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E IEEEST (IEEE 421.5-1981 PSS), PSS/E Model Library"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/PSS/IEEEST.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/PSS/ieeest.json",
+    "readme": "library/models/Controls/PSS/ieeest.md",
+    "page": "docs/library/Controls/PSS/ieeest.md",
+    "diagram": "docs/library/Controls/PSS/ieeest.svg",
+    "cases": [
+      "cases/openipsl_psse",
+      "cases/psse_ieeest",
+      "cases/stepss_nordic"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse",
+      "cases/psse_ieeest"
+    ],
+    "tests": [
+      "test_ieeest.cpp",
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "u",
+      "vt",
+      "zero"
+    ],
+    "outputs": [
+      "vs"
+    ],
+    "kernels": [
+      "lead_lag2",
+      "limiter",
+      "select_switch",
+      "washout"
+    ]
+  },
+  {
+    "name": "pss1a",
+    "package": "Controls/PSS",
+    "role": "pss",
+    "kind": "graph",
+    "psse": "PSS1A",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.PSS.IEEEST",
+    "description": "IEEE 421.5 PSS1A single-input stabilizer",
+    "validation": "openipsl-unverified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2016 PSS1A (the IEEEST graph with A3..A6 = 0)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/PSS/IEEEST.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/PSS/pss1a.json",
+    "readme": "library/models/Controls/PSS/pss1a.md",
+    "page": "docs/library/Controls/PSS/pss1a.md",
+    "diagram": "docs/library/Controls/PSS/pss1a.svg",
+    "cases": [
+      "cases/ieee39_tr18",
+      "cases/kundur_k2a",
+      "cases/openipsl_psse"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse"
+    ],
+    "tests": [
+      "test_openipsl_controls.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "u",
+      "vt",
+      "zero"
+    ],
+    "outputs": [
+      "vs"
+    ],
+    "kernels": [
+      "lead_lag2",
+      "limiter",
+      "select_switch",
+      "washout"
+    ]
+  },
+  {
+    "name": "pss2a",
+    "package": "Controls/PSS",
+    "role": "pss",
+    "kind": "graph",
+    "psse": "PSS2A / PSS2B",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.PSS.PSS2A",
+    "description": "IEEE 421.5 PSS2A dual-input stabilizer (PSS2B options)",
+    "validation": "pss_e-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE 421.5-2005 PSS2A / PSS2B; PSS/E PSS2A, PSS2B, PSS/E Model Library"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/PSS/PSS2A.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/PSS/pss2a.json",
+    "readme": "library/models/Controls/PSS/pss2a.md",
+    "page": "docs/library/Controls/PSS/pss2a.md",
+    "diagram": "docs/library/Controls/PSS/pss2a.svg",
+    "cases": [
+      "cases/openipsl_psse",
+      "cases/psse_pss2a"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse",
+      "cases/psse_pss2a"
+    ],
+    "tests": [
+      "test_dyn_schema.cpp",
+      "test_pss2a.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "u1",
+      "u2",
+      "zero"
+    ],
+    "outputs": [
+      "vs"
+    ],
+    "kernels": [
+      "gain",
+      "lag",
+      "lead_lag2",
+      "limiter",
+      "select_switch",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "stab1",
+    "package": "Controls/PSS",
+    "role": "pss",
+    "kind": "graph",
+    "psse": "STAB1",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E STAB1 power system stabiliser (speed input)",
+    "validation": "no external reference yet",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E STAB1 (speed-sensitive stabilising model), PSS/E Model Library"
+      },
+      {
+        "title": "PSS/E Model Library (Siemens PSS/E)",
+        "url": "https://www.siemens.com/global/en/products/energy/energy-automation-and-smart-grid/pss-software/pss-e.html"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/PSS/stab1.json",
+    "readme": "library/models/Controls/PSS/stab1.md",
+    "page": "docs/library/Controls/PSS/stab1.md",
+    "diagram": "docs/library/Controls/PSS/stab1.svg",
+    "cases": [
+      "cases/kundur_edac",
+      "cases/kundur_edac/collapse",
+      "cases/kundur_k2a",
+      "cases/kundur_sps",
+      "cases/kundur_unbalanced"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a"
+    ],
+    "tests": [
+      "test_validate_case.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "dw"
+    ],
+    "outputs": [
+      "vs"
+    ],
+    "kernels": [
+      "lead_lag",
+      "limiter",
+      "washout"
+    ]
+  },
+  {
+    "name": "gast",
+    "package": "Controls/TG",
+    "role": "governor",
+    "kind": "graph",
+    "psse": "GAST",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.TG.GAST",
+    "description": "PSS/E GAST gas turbine-governor",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E GAST, PSS/E Model Library (OpenIPSL PSSE.TG.GAST, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/TG/GAST.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/TG/gast.json",
+    "readme": "library/models/Controls/TG/gast.md",
+    "page": "docs/library/Controls/TG/gast.md",
+    "diagram": "docs/library/Controls/TG/gast.svg",
+    "cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_openipsl_controls.cpp",
+      "test_psse_psd_wave1.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "dw",
+      "pref",
+      "at_c"
+    ],
+    "outputs": [
+      "pm"
+    ],
+    "kernels": [
+      "gain",
+      "gain_inv",
+      "lag",
+      "min_gate",
+      "sum"
+    ]
+  },
+  {
+    "name": "ggov1",
+    "package": "Controls/TG",
+    "role": "governor",
+    "kind": "graph",
+    "psse": "GGOV1",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.TG.GGOV1",
+    "description": "PSS/E GGOV1 general governor-turbine (GE)",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E GGOV1; IEEE PES TR, Dynamic Models for Turbine-Governors in Power System Studies (2013), §4.1 (OpenIPSL PSSE.TG.GGOV1, PSS/E verified)"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/TG/GGOV1.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/TG/ggov1.json",
+    "readme": "library/models/Controls/TG/ggov1.md",
+    "page": "docs/library/Controls/TG/ggov1.md",
+    "diagram": "docs/library/Controls/TG/ggov1.svg",
+    "cases": [
+      "cases/openipsl_ggov1"
+    ],
+    "reference_cases": [
+      "cases/openipsl_ggov1"
+    ],
+    "tests": [
+      "test_ggov1.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "pref",
+      "dw",
+      "pe",
+      "one",
+      "wfnl_c",
+      "ldref_c",
+      "aset_c",
+      "mbase",
+      "trate_c"
+    ],
+    "outputs": [
+      "pm"
+    ],
+    "kernels": [
+      "deadband",
+      "divide",
+      "gain",
+      "integrator",
+      "lag",
+      "lead_lag",
+      "limiter",
+      "min_gate",
+      "pi",
+      "product",
+      "rate_integrator",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "hygov",
+    "package": "Controls/TG",
+    "role": "governor",
+    "kind": "native",
+    "psse": "HYGOV",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.TG.HYGOV",
+    "description": "PSS/E HYGOV hydro turbine governor",
+    "validation": "pss_e-verified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Controls/TG/hygov.md",
+    "diagram": "",
+    "cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_hygov",
+      "cases/sen_kimal_hvdc",
+      "cases/stepss_nordic"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_hygov"
+    ],
+    "tests": [
+      "test_hygov.cpp",
+      "test_openipsl_controls.cpp"
+    ]
+  },
+  {
+    "name": "ieeeg1",
+    "package": "Controls/TG",
+    "role": "governor",
+    "kind": "graph",
+    "psse": "IEEEG1",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.TG.IEEEG1",
+    "description": "IEEE type 1 steam turbine governor (PSS/E IEEEG1)",
+    "validation": "andes",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "IEEE type 1 speed-governing model (PSS/E IEEEG1); IEEE PES-TR1 (2013) Fig. 2-2"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/TG/IEEEG1.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/TG/ieeeg1.json",
+    "readme": "library/models/Controls/TG/ieeeg1.md",
+    "page": "docs/library/Controls/TG/ieeeg1.md",
+    "diagram": "docs/library/Controls/TG/ieeeg1.svg",
+    "cases": [
+      "cases/openipsl_psse"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse"
+    ],
+    "tests": [
+      "test_ieeeg1.cpp",
+      "test_openipsl_controls.cpp",
+      "test_tgov5.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "dw",
+      "pref"
+    ],
+    "outputs": [
+      "pm"
+    ],
+    "kernels": [
+      "gain",
+      "gain_inv",
+      "lag",
+      "lead_lag",
+      "rate_integrator",
+      "sum"
+    ]
+  },
+  {
+    "name": "ieeeg3",
+    "package": "Controls/TG",
+    "role": "governor",
+    "kind": "graph",
+    "psse": "IEEEG3",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E IEEEG3 hydro governor-turbine (IEEE 1973 mechanical-hydraulic governor)",
+    "validation": "analytic",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E IEEEG3 (IEEE type 3 speed-governing model), PSS/E Model Library; IEEE Committee Report, Dynamic models for steam and hydro turbines in power system studies, IEEE Trans. PAS-92 (1973) 1904-1915"
+      },
+      {
+        "title": "PSS/E Model Library (Siemens PSS/E)",
+        "url": "https://www.siemens.com/global/en/products/energy/energy-automation-and-smart-grid/pss-software/pss-e.html"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/TG/ieeeg3.json",
+    "readme": "library/models/Controls/TG/ieeeg3.md",
+    "page": "docs/library/Controls/TG/ieeeg3.md",
+    "diagram": "docs/library/Controls/TG/ieeeg3.svg",
+    "cases": [
+      "cases/kundur_k2a"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a"
+    ],
+    "tests": [
+      "test_ieeeg3.cpp",
+      "test_root_policy.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "pref",
+      "dw"
+    ],
+    "outputs": [
+      "pm"
+    ],
+    "kernels": [
+      "gain",
+      "integrator",
+      "lag",
+      "lead_lag",
+      "sum",
+      "washout"
+    ]
+  },
+  {
+    "name": "pidgov",
+    "package": "Controls/TG",
+    "role": "governor",
+    "kind": "graph",
+    "psse": "PIDGOV",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E PIDGOV hydro turbine-governor (PID)",
+    "validation": "psd-only",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E PIDGOV; PowerSimulationsDynamics.jl PIDGOV (its PSS/E comparison has no published results)"
+      },
+      {
+        "title": "PowerSimulationsDynamics.jl (NREL-Sienna)",
+        "url": "https://github.com/NREL-Sienna/PowerSimulationsDynamics.jl"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/TG/pidgov.json",
+    "readme": "library/models/Controls/TG/pidgov.md",
+    "page": "docs/library/Controls/TG/pidgov.md",
+    "diagram": "docs/library/Controls/TG/pidgov.svg",
+    "cases": [
+      "cases/psd_pidgov"
+    ],
+    "reference_cases": [
+      "cases/psd_pidgov"
+    ],
+    "tests": [
+      "test_pidgov.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "pref",
+      "dw",
+      "pe"
+    ],
+    "outputs": [
+      "pm"
+    ],
+    "kernels": [
+      "gain",
+      "lag",
+      "lead_lag",
+      "pi",
+      "rate_integrator",
+      "sum",
+      "table",
+      "washout"
+    ]
+  },
+  {
+    "name": "tgov1",
+    "package": "Controls/TG",
+    "role": "governor",
+    "kind": "graph",
+    "psse": "TGOV1",
+    "wecc": "",
+    "openipsl": "OpenIPSL.Electrical.Controls.PSSE.TG.TGOV1",
+    "description": "PSS/E TGOV1 steam turbine-governor",
+    "validation": "openipsl-verified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E TGOV1 (steam turbine-governor), PSS/E Model Library"
+      },
+      {
+        "title": "OpenIPSL equivalent",
+        "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/TG/TGOV1.mo"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/TG/tgov1.json",
+    "readme": "library/models/Controls/TG/tgov1.md",
+    "page": "docs/library/Controls/TG/tgov1.md",
+    "diagram": "docs/library/Controls/TG/tgov1.svg",
+    "cases": [
+      "cases/gb_nemo_2019",
+      "cases/ieee39_ufls",
+      "cases/kundur_edac",
+      "cases/kundur_edac/collapse",
+      "cases/kundur_k2a",
+      "cases/kundur_sps",
+      "cases/kundur_unbalanced",
+      "cases/openipsl_psse",
+      "cases/quiroz2022_sen_345mw",
+      "cases/sen_kimal_hvdc"
+    ],
+    "reference_cases": [
+      "cases/gb_nemo_2019",
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/quiroz2022_sen_345mw"
+    ],
+    "tests": [
+      "test_gfm.cpp",
+      "test_openipsl_controls.cpp",
+      "test_playback.cpp",
+      "test_validate_case.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "dw",
+      "pref"
+    ],
+    "outputs": [
+      "pm"
+    ],
+    "kernels": [
+      "gain",
+      "gain_inv",
+      "lag",
+      "lead_lag_inc",
+      "sum"
+    ]
+  },
+  {
+    "name": "tgov5",
+    "package": "Controls/TG",
+    "role": "governor",
+    "kind": "graph",
+    "psse": "TGOV5",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E TGOV5 steam turbine-governor with boiler and coordinated control",
+    "validation": "reduction-only",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "PSS/E TGOV5; IEEE PES-TR1 (2013) Fig. 2-10 (the fuel delay as a Padé 2/2)"
+      },
+      {
+        "title": "IEEE PES-TR1 (2013), Steam Turbine Modeling for the 21st Century",
+        "url": "https://www.pes-psrc.org/kbase/reports/"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Controls/TG/tgov5.json",
+    "readme": "library/models/Controls/TG/tgov5.md",
+    "page": "docs/library/Controls/TG/tgov5.md",
+    "diagram": "docs/library/Controls/TG/tgov5.svg",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_root_policy.cpp",
+      "test_tgov5.cpp"
+    ],
+    "target": "machine",
+    "inputs": [
+      "dw",
+      "pe",
+      "pref",
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "outputs": [
+      "pm"
+    ],
+    "kernels": [
+      "deadband",
+      "gain",
+      "gain_inv",
+      "integrator",
+      "lag",
+      "lead_lag",
+      "lead_lag2",
+      "pi",
+      "product",
+      "rate_integrator",
+      "sum"
+    ]
+  },
+  {
+    "name": "csvgn1",
+    "package": "FACTS",
+    "role": "facts",
+    "kind": "native",
+    "psse": "CSVGN1",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E CSVGN1 static var compensator (capacitor bank and thyristor-controlled reactor)",
+    "validation": "pss_e-verified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/FACTS/csvgn1.md",
+    "diagram": "",
+    "cases": [
+      "cases/psse_csvgn1"
+    ],
+    "reference_cases": [
+      "cases/psse_csvgn1"
+    ],
+    "tests": [
+      "test_svc.cpp"
+    ]
+  },
+  {
+    "name": "lcc_hvdc",
+    "package": "HVDC",
+    "role": "hvdc",
+    "kind": "native",
+    "psse": "LCC_HVDC",
+    "wecc": "",
+    "openipsl": "",
+    "description": "two-terminal LCC-HVDC link, quasi-steady-state RMS model (PSS/E CDC4T / CDC6T structure)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/HVDC/lcc_hvdc.md",
+    "diagram": "",
+    "cases": [
+      "cases/sen_kimal_hvdc"
+    ],
+    "reference_cases": [],
+    "tests": [
+      "test_lcc_hvdc.cpp"
+    ]
+  },
+  {
+    "name": "vsc_hvdc",
+    "package": "HVDC",
+    "role": "hvdc",
+    "kind": "native",
+    "psse": "VSC_HVDC",
+    "wecc": "",
+    "openipsl": "",
+    "description": "two-terminal VSC-HVDC link, RMS averaged model (RTE / Dynawo HvdcVsc structure, CIGRE TB 604)",
+    "validation": "dynawo",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/HVDC/vsc_hvdc.md",
+    "diagram": "",
+    "cases": [
+      "cases/dynawo_hvdc_vsc",
+      "cases/sen_kimal_hvdc"
+    ],
+    "reference_cases": [
+      "cases/dynawo_hvdc_vsc"
+    ],
+    "tests": [
+      "test_hvdc.cpp"
+    ]
+  },
+  {
+    "name": "cim5",
+    "package": "Loads",
+    "role": "load",
+    "kind": "native",
+    "psse": "CIM5",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E CIM5 induction motor taking a demand's P",
+    "validation": "andes",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Loads/cim5.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_load_models.cpp"
+    ]
+  },
+  {
+    "name": "cmpldw",
+    "package": "Loads",
+    "role": "load",
+    "kind": "native",
+    "psse": "CMPLDW",
+    "wecc": "",
+    "openipsl": "",
+    "description": "WECC composite load CMPLDW: substation transformer, feeder, motors A/B/C, single-phase A/C motor D, electronic and static load",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Loads/cmpldw.md",
+    "diagram": "",
+    "cases": [
+      "cases/cmpldw_twobus"
+    ],
+    "reference_cases": [],
+    "tests": [
+      "test_cmpldw.cpp"
+    ]
+  },
+  {
+    "name": "exp_load",
+    "package": "Loads",
+    "role": "load",
+    "kind": "native",
+    "psse": "EXP_LOAD",
+    "wecc": "",
+    "openipsl": "",
+    "description": "exponential, frequency-dependent load of a demand",
+    "validation": "andes",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Loads/exp_load.md",
+    "diagram": "",
+    "cases": [
+      "cases/gb_nemo_2019",
+      "cases/ieee39_digsilent_ref",
+      "cases/ieee39_ufls",
+      "cases/pf2gtopt_ieee39",
+      "cases/quiroz2022_sen_345mw",
+      "cases/stepss_nordic"
+    ],
+    "reference_cases": [
+      "cases/gb_nemo_2019",
+      "cases/quiroz2022_sen_345mw"
+    ],
+    "tests": [
+      "test_load_models.cpp",
+      "test_ltc_shunts.cpp",
+      "test_pf2gtopt_e2e.cpp"
+    ]
+  },
+  {
+    "name": "exp_recovery_load",
+    "package": "Loads",
+    "role": "load",
+    "kind": "native",
+    "psse": "EXP_RECOVERY_LOAD",
+    "wecc": "",
+    "openipsl": "",
+    "description": "exponential-recovery (restorative) load of a demand (Karlsson-Hill; PSAT / OpenIPSL ExponentialRecovery)",
+    "validation": "openipsl-unverified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Loads/exp_recovery_load.md",
+    "diagram": "",
+    "cases": [
+      "cases/openipsl_ultc"
+    ],
+    "reference_cases": [
+      "cases/openipsl_ultc"
+    ],
+    "tests": [
+      "test_load_models.cpp",
+      "test_ltc_shunts.cpp"
+    ]
+  },
+  {
+    "name": "zip_load",
+    "package": "Loads",
+    "role": "load",
+    "kind": "native",
+    "psse": "ZIP_LOAD",
+    "wecc": "",
+    "openipsl": "",
+    "description": "ZIP load shares of the demand's P and Q",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Loads/zip_load.md",
+    "diagram": "",
+    "cases": [
+      "cases/ieee39_tr18",
+      "cases/kundur_edac",
+      "cases/kundur_edac/collapse"
+    ],
+    "reference_cases": [],
+    "tests": [
+      "test_load_models.cpp",
+      "test_rotation_invariance.cpp",
+      "test_validate_case.cpp"
+    ]
+  },
+  {
+    "name": "gencls",
+    "package": "Machines",
+    "role": "machine",
+    "kind": "native",
+    "psse": "GENCLS",
+    "wecc": "",
+    "openipsl": "",
+    "description": "classical machine: constant |E'| behind X'd",
+    "validation": "pss_e-verified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Machines/gencls.md",
+    "diagram": "",
+    "cases": [
+      "cases/anderson_ieee9_unbalanced",
+      "cases/at_ibr_fig2",
+      "cases/bangladesh_1995",
+      "cases/cmpldw_twobus",
+      "cases/dynawo_hvdc_vsc",
+      "cases/dynawo_weccpv_vsource",
+      "cases/gb_nemo_2019",
+      "cases/ieee39_ufls",
+      "cases/ieee9_classical",
+      "cases/openipsl_esac7b",
+      "cases/openipsl_esst4b",
+      "cases/openipsl_ggov1",
+      "cases/openipsl_psse",
+      "cases/openipsl_reeca1",
+      "cases/openipsl_reecb1",
+      "cases/openipsl_reecc1",
+      "cases/openipsl_repca1",
+      "cases/openipsl_ultc",
+      "cases/pf2gtopt_ieee39",
+      "cases/pnnl_regfma1",
+      "cases/psd_omib",
+      "cases/psd_pidgov",
+      "cases/psd_three_bus",
+      "cases/psrc_power_swing",
+      "cases/psse_csvgn1",
+      "cases/psse_genrou_knee",
+      "cases/psse_hygov",
+      "cases/psse_ieeest",
+      "cases/psse_psd_wave1",
+      "cases/psse_pss2a",
+      "cases/quiroz2022_sen_345mw",
+      "cases/smib_scr_regcc"
+    ],
+    "reference_cases": [
+      "cases/anderson_ieee9_unbalanced",
+      "cases/dynawo_hvdc_vsc",
+      "cases/dynawo_weccpv_vsource",
+      "cases/gb_nemo_2019",
+      "cases/openipsl_esac7b",
+      "cases/openipsl_esst4b",
+      "cases/openipsl_ggov1",
+      "cases/openipsl_psse",
+      "cases/openipsl_reeca1",
+      "cases/openipsl_reecb1",
+      "cases/openipsl_reecc1",
+      "cases/openipsl_repca1",
+      "cases/openipsl_ultc",
+      "cases/pnnl_regfma1",
+      "cases/psd_omib",
+      "cases/psd_pidgov",
+      "cases/psd_three_bus",
+      "cases/psrc_power_swing",
+      "cases/psse_csvgn1",
+      "cases/psse_genrou_knee",
+      "cases/psse_hygov",
+      "cases/psse_ieeest",
+      "cases/psse_psd_wave1",
+      "cases/psse_pss2a",
+      "cases/quiroz2022_sen_345mw"
+    ],
+    "tests": [
+      "test_converter_signals.cpp",
+      "test_dyn_schema.cpp",
+      "test_gen_trip_index.cpp",
+      "test_gfm.cpp",
+      "test_hvdc.cpp",
+      "test_ibr_protection.cpp",
+      "test_inverter.cpp",
+      "test_lcc_hvdc.cpp",
+      "test_load_models.cpp",
+      "test_ltc_shunts.cpp",
+      "test_models_derived_layout.cpp",
+      "test_models_instances.cpp",
+      "test_pf2gtopt_e2e.cpp",
+      "test_playback.cpp",
+      "test_regc_vs.cpp",
+      "test_root_policy.cpp",
+      "test_rotation_invariance.cpp",
+      "test_svc.cpp",
+      "test_switching_topology.cpp"
+    ]
+  },
+  {
+    "name": "genroe",
+    "package": "Machines",
+    "role": "machine",
+    "kind": "native",
+    "psse": "GENROE",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E GENROE round rotor, exponential saturation",
+    "validation": "openipsl-verified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Machines/genroe.md",
+    "diagram": "",
+    "cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1",
+      "cases/stepss_nordic"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_openipsl_machines.cpp",
+      "test_psse_psd_wave1.cpp"
+    ]
+  },
+  {
+    "name": "genrou",
+    "package": "Machines",
+    "role": "machine",
+    "kind": "native",
+    "psse": "GENROU",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E GENROU round rotor, quadratic saturation",
+    "validation": "pss_e-verified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Machines/genrou.md",
+    "diagram": "",
+    "cases": [
+      "cases/bangladesh_1995",
+      "cases/ieee39_digsilent_ref",
+      "cases/kundur_k2a",
+      "cases/openipsl_esac7b",
+      "cases/openipsl_esst4b",
+      "cases/openipsl_ggov1",
+      "cases/openipsl_psse",
+      "cases/pf2gtopt_wscc9",
+      "cases/psd_pidgov",
+      "cases/psd_three_bus",
+      "cases/psse_genrou_knee",
+      "cases/psse_hygov",
+      "cases/psse_ieeest",
+      "cases/psse_psd_wave1",
+      "cases/psse_pss2a",
+      "cases/sen_kimal_hvdc"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_esac7b",
+      "cases/openipsl_esst4b",
+      "cases/openipsl_ggov1",
+      "cases/openipsl_psse",
+      "cases/psd_pidgov",
+      "cases/psd_three_bus",
+      "cases/psse_genrou_knee",
+      "cases/psse_hygov",
+      "cases/psse_ieeest",
+      "cases/psse_psd_wave1",
+      "cases/psse_pss2a"
+    ],
+    "tests": [
+      "test_genrou_knee.cpp",
+      "test_hvdc.cpp",
+      "test_inverter.cpp",
+      "test_openipsl_machines.cpp",
+      "test_playback.cpp",
+      "test_pss2a.cpp",
+      "test_rotation_invariance.cpp",
+      "test_svc.cpp",
+      "test_validate_case.cpp"
+    ]
+  },
+  {
+    "name": "gensae",
+    "package": "Machines",
+    "role": "machine",
+    "kind": "native",
+    "psse": "GENSAE",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E GENSAE salient pole, exponential saturation",
+    "validation": "openipsl-verified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Machines/gensae.md",
+    "diagram": "",
+    "cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1",
+      "cases/stepss_nordic"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a",
+      "cases/openipsl_psse",
+      "cases/psse_psd_wave1"
+    ],
+    "tests": [
+      "test_openipsl_machines.cpp",
+      "test_psse_psd_wave1.cpp"
+    ]
+  },
+  {
+    "name": "gensal",
+    "package": "Machines",
+    "role": "machine",
+    "kind": "native",
+    "psse": "GENSAL",
+    "wecc": "",
+    "openipsl": "",
+    "description": "PSS/E GENSAL salient pole, quadratic saturation",
+    "validation": "openipsl-verified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Machines/gensal.md",
+    "diagram": "",
+    "cases": [
+      "cases/bangladesh_1995",
+      "cases/ieee39_digsilent_ref",
+      "cases/openipsl_psse",
+      "cases/pf2gtopt_wscc9"
+    ],
+    "reference_cases": [
+      "cases/openipsl_psse"
+    ],
+    "tests": [
+      "test_dyn_schema.cpp",
+      "test_openipsl_machines.cpp",
+      "test_rotation_invariance.cpp",
+      "test_validate_case.cpp"
+    ]
+  },
+  {
+    "name": "sixth",
+    "package": "Machines",
+    "role": "machine",
+    "kind": "native",
+    "psse": "SIXTH",
+    "wecc": "",
+    "openipsl": "",
+    "description": "sixth-order subtransient machine (Anderson-Fouad)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Machines/sixth.md",
+    "diagram": "",
+    "cases": [
+      "cases/ieee39_digsilent_ref",
+      "cases/ieee39_tr18",
+      "cases/kundur_edac",
+      "cases/kundur_edac/collapse",
+      "cases/kundur_k2a",
+      "cases/kundur_sps",
+      "cases/kundur_unbalanced"
+    ],
+    "reference_cases": [
+      "cases/kundur_k2a"
+    ],
+    "tests": [
+      "test_validate_case.cpp"
+    ]
+  },
+  {
+    "name": "distance_relay",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "DISTANCE_RELAY",
+    "wecc": "",
+    "openipsl": "",
+    "description": "distance relay zone (21): mho or quadrilateral on the apparent impedance at a line end",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/distance_relay.md",
+    "diagram": "",
+    "cases": [
+      "cases/psrc_power_swing"
+    ],
+    "reference_cases": [
+      "cases/psrc_power_swing"
+    ],
+    "tests": [
+      "test_protection_distance_e2e.cpp"
+    ]
+  },
+  {
+    "name": "edac",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "EDAC",
+    "wecc": "",
+    "openipsl": "",
+    "description": "EDAC table row: under-frequency load shedding stage",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/edac.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_protection_schema.cpp"
+    ]
+  },
+  {
+    "name": "edag",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "EDAG",
+    "wecc": "",
+    "openipsl": "",
+    "description": "EDAG/ERAG: automatic generation disconnection or reduction",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/edag.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": []
+  },
+  {
+    "name": "frequency_meter",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "FREQUENCY_METER",
+    "wecc": "",
+    "openipsl": "",
+    "description": "bus frequency and RoCoF measurement",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/frequency_meter.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": []
+  },
+  {
+    "name": "frequency_relay",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "FREQUENCY_RELAY",
+    "wecc": "",
+    "openipsl": "",
+    "description": "under/over-frequency and RoCoF relay stage",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/frequency_relay.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_protection_schema.cpp"
+    ]
+  },
+  {
+    "name": "generator_protection",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "GENERATOR_PROTECTION",
+    "wecc": "",
+    "openipsl": "",
+    "description": "generator over/under-speed, pole slip and Efd trips",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/generator_protection.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": []
+  },
+  {
+    "name": "ibr_protection",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "IBR_PROTECTION",
+    "wecc": "",
+    "openipsl": "",
+    "description": "IBR ride-through: V / f curves, RoCoF and phase jump trips of an inverter-based resource",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/ibr_protection.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_ibr_protection.cpp"
+    ]
+  },
+  {
+    "name": "power_swing",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "POWER_SWING",
+    "wecc": "",
+    "openipsl": "",
+    "description": "power-swing blocking (68) and out-of-step tripping (78) between two concentric characteristics (blinders, rectangles or mho circles)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/power_swing.md",
+    "diagram": "",
+    "cases": [
+      "cases/psrc_power_swing"
+    ],
+    "reference_cases": [
+      "cases/psrc_power_swing"
+    ],
+    "tests": [
+      "test_protection_distance_e2e.cpp"
+    ]
+  },
+  {
+    "name": "scheme_action",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "SCHEME_ACTION",
+    "wecc": "",
+    "openipsl": "",
+    "description": "action of a special protection scheme (EDAG, ERAG, EDAC, line opening, reclose blocking)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/scheme_action.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_protection_sps.cpp"
+    ]
+  },
+  {
+    "name": "scheme_condition",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "SCHEME_CONDITION",
+    "wecc": "",
+    "openipsl": "",
+    "description": "condition of a special protection scheme (f, RoCoF, |V|, line flow or state, bus angle difference)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/scheme_condition.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_protection_sps.cpp"
+    ]
+  },
+  {
+    "name": "special_protection",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "SPECIAL_PROTECTION",
+    "wecc": "",
+    "openipsl": "",
+    "description": "special protection scheme / multi-area protection: OR of AND-groups, arming, communication delay",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/special_protection.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_protection_sps.cpp"
+    ]
+  },
+  {
+    "name": "teleprotection",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "TELEPROTECTION",
+    "wecc": "",
+    "openipsl": "",
+    "description": "teleprotection (POTT, zone acceleration) between the two ends of a line",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/teleprotection.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_protection_distance_e2e.cpp"
+    ]
+  },
+  {
+    "name": "voltage_relay",
+    "package": "Protections",
+    "role": "protection",
+    "kind": "native",
+    "psse": "VOLTAGE_RELAY",
+    "wecc": "",
+    "openipsl": "",
+    "description": "under/over-voltage relay stage (definite or inverse time)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Protections/voltage_relay.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": []
+  },
+  {
+    "name": "reeca",
+    "package": "Renewables/REEC",
+    "role": "converter_control",
+    "kind": "graph",
+    "psse": "REECA1",
+    "wecc": "REEC_A",
+    "openipsl": "",
+    "description": "WECC REEC_A electrical control of a REGC_A converter (PSS/E REECA1)",
+    "validation": "openipsl-unverified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "WECC REMTF (2014) REEC_A; PSS/E REECA1; OpenIPSL REECA1 (46b137b1) wiring"
+      },
+      {
+        "title": "WECC REMTF / second-generation renewable models (2014)",
+        "url": "https://www.wecc.biz/"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Renewables/REEC/reeca.json",
+    "readme": "library/models/Renewables/REEC/reeca.md",
+    "page": "docs/library/Renewables/REEC/reeca.md",
+    "diagram": "docs/library/Renewables/REEC/reeca.svg",
+    "cases": [
+      "cases/openipsl_reeca1"
+    ],
+    "reference_cases": [
+      "cases/openipsl_reeca1"
+    ],
+    "tests": [
+      "test_regc_vs.cpp"
+    ],
+    "target": "converter",
+    "inputs": [
+      "vt",
+      "pe",
+      "qe",
+      "pref",
+      "qext",
+      "tanpf",
+      "zero",
+      "c_vref0",
+      "c_vdip",
+      "c_vup",
+      "c_vmin",
+      "c_vmax",
+      "c_vref1",
+      "c_imax",
+      "f_pf",
+      "f_v",
+      "f_q",
+      "f_pq"
+    ],
+    "outputs": [
+      "iqcmd",
+      "ipcmd"
+    ],
+    "kernels": [
+      "deadband",
+      "divide",
+      "gain",
+      "integrator",
+      "lag",
+      "lag_freeze",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "pi_vl",
+      "product",
+      "rate_limiter",
+      "select_switch",
+      "sqrt",
+      "sum",
+      "table",
+      "var_clamp"
+    ]
+  },
+  {
+    "name": "reecb",
+    "package": "Renewables/REEC",
+    "role": "converter_control",
+    "kind": "graph",
+    "psse": "REECB1",
+    "wecc": "REEC_B",
+    "openipsl": "",
+    "description": "WECC REEC_B electrical control of a REGC_A converter (PSS/E REECB1)",
+    "validation": "openipsl-unverified",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "WECC REMTF (2014) REEC_B; PSS/E REECB1; the REEC_A graph without VDL1/VDL2, Vref1 and the dip switch on Iqinj"
+      },
+      {
+        "title": "WECC REMTF / second-generation renewable models (2014)",
+        "url": "https://www.wecc.biz/"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Renewables/REEC/reecb.json",
+    "readme": "library/models/Renewables/REEC/reecb.md",
+    "page": "docs/library/Renewables/REEC/reecb.md",
+    "diagram": "docs/library/Renewables/REEC/reecb.svg",
+    "cases": [
+      "cases/dynawo_weccpv_vsource",
+      "cases/openipsl_reecb1",
+      "cases/openipsl_repca1"
+    ],
+    "reference_cases": [
+      "cases/dynawo_weccpv_vsource",
+      "cases/openipsl_reecb1",
+      "cases/openipsl_repca1"
+    ],
+    "tests": [],
+    "target": "converter",
+    "inputs": [
+      "vt",
+      "pe",
+      "qe",
+      "pref",
+      "qext",
+      "tanpf",
+      "zero",
+      "c_vref0",
+      "c_vdip",
+      "c_vup",
+      "c_vmin",
+      "c_vmax",
+      "c_imax",
+      "f_pf",
+      "f_v",
+      "f_q",
+      "f_pq"
+    ],
+    "outputs": [
+      "iqcmd",
+      "ipcmd"
+    ],
+    "kernels": [
+      "deadband",
+      "divide",
+      "gain",
+      "integrator",
+      "lag",
+      "lag_freeze",
+      "limiter",
+      "max_gate",
+      "pi_vl",
+      "product",
+      "rate_limiter",
+      "select_switch",
+      "sqrt",
+      "sum",
+      "var_clamp"
+    ]
+  },
+  {
+    "name": "reecc",
+    "package": "Renewables/REEC",
+    "role": "converter_control",
+    "kind": "graph",
+    "psse": "REECCU1",
+    "wecc": "REEC_C",
+    "openipsl": "",
+    "description": "WECC REEC_C electrical control of a battery (PSS/E REECCU1): REEC_A with Ipmin = -Ipmax and the state-of-charge limits",
+    "validation": "no external reference yet",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "EPRI 3002027129 (2023) Fig. 4-7 REEC_C; PSS/E REECCU1; the REEC_A graph with the SOC logic of OpenIPSL REECCU1"
+      },
+      {
+        "title": "EPRI 3002027129 (2023)",
+        "url": "https://www.epri.com/"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Renewables/REEC/reecc.json",
+    "readme": "library/models/Renewables/REEC/reecc.md",
+    "page": "docs/library/Renewables/REEC/reecc.md",
+    "diagram": "docs/library/Renewables/REEC/reecc.svg",
+    "cases": [
+      "cases/openipsl_reecc1"
+    ],
+    "reference_cases": [
+      "cases/openipsl_reecc1"
+    ],
+    "tests": [
+      "test_regc_vs.cpp"
+    ],
+    "target": "converter",
+    "inputs": [
+      "vt",
+      "pe",
+      "qe",
+      "pref",
+      "qext",
+      "tanpf",
+      "zero",
+      "c_vref0",
+      "c_vdip",
+      "c_vup",
+      "c_vmin",
+      "c_vmax",
+      "c_vref1",
+      "c_imax",
+      "f_pf",
+      "f_v",
+      "f_q",
+      "f_pq"
+    ],
+    "outputs": [
+      "iqcmd",
+      "ipcmd"
+    ],
+    "kernels": [
+      "deadband",
+      "divide",
+      "gain",
+      "integrator",
+      "lag",
+      "lag_freeze",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "pi_vl",
+      "product",
+      "rate_limiter",
+      "select_switch",
+      "sqrt",
+      "sum",
+      "table",
+      "var_clamp"
+    ]
+  },
+  {
+    "name": "reecd",
+    "package": "Renewables/REEC",
+    "role": "converter_control",
+    "kind": "graph",
+    "psse": "REECD",
+    "wecc": "REEC_D",
+    "openipsl": "",
+    "description": "WECC REEC_D electrical control (PSS/E REECDU1): compensated voltage, 10-point VDL, Ke, current blocking of a REGC_B / REGC_C",
+    "validation": "no external reference yet",
+    "authors": [
+      "Marcelo Matus, gtopt-dynamics"
+    ],
+    "references": [
+      {
+        "title": "EPRI 3002027129 (2023) Fig. 4-8 and App. B REEC_D; PSS/E REECDU1; the REEC_A graph with the REEC_D blocks"
+      },
+      {
+        "title": "EPRI 3002027129 (2023)",
+        "url": "https://www.epri.com/"
+      }
+    ],
+    "updated": "2026-12-15",
+    "definition": "library/models/Renewables/REEC/reecd.json",
+    "readme": "library/models/Renewables/REEC/reecd.md",
+    "page": "docs/library/Renewables/REEC/reecd.md",
+    "diagram": "docs/library/Renewables/REEC/reecd.svg",
+    "cases": [
+      "cases/at_ibr_fig2",
+      "cases/smib_scr_regcc"
+    ],
+    "reference_cases": [],
+    "tests": [
+      "test_regc_vs.cpp"
+    ],
+    "target": "converter",
+    "inputs": [
+      "vt",
+      "pe",
+      "qe",
+      "pref",
+      "qext",
+      "tanpf",
+      "zero",
+      "c_vref0",
+      "c_vdip",
+      "c_vup",
+      "c_vmin",
+      "c_vmax",
+      "c_vref1",
+      "c_imax",
+      "f_pf",
+      "f_v",
+      "f_q",
+      "f_pq",
+      "vt_re",
+      "vt_im",
+      "it_re",
+      "it_im",
+      "f_vcmp",
+      "c_vblkl",
+      "c_vblkh",
+      "one"
+    ],
+    "outputs": [
+      "iqcmd",
+      "ipcmd",
+      "block"
+    ],
+    "kernels": [
+      "deadband",
+      "divide",
+      "gain",
+      "integrator",
+      "lag",
+      "lag_freeze",
+      "limiter",
+      "max_gate",
+      "min_gate",
+      "pi_vl",
+      "product",
+      "rate_limiter",
+      "select_switch",
+      "sqrt",
+      "sum",
+      "table",
+      "var_clamp"
+    ]
+  },
+  {
+    "name": "dvoc",
+    "package": "Renewables/REGC",
+    "role": "converter",
+    "kind": "native",
+    "psse": "DVOC",
+    "wecc": "",
+    "openipsl": "",
+    "description": "dispatchable virtual oscillator control grid-forming inverter (Colombino 2019, Lu 2022)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Renewables/REGC/dvoc.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_gfm.cpp",
+      "test_root_policy.cpp"
+    ]
+  },
+  {
+    "name": "regca",
+    "package": "Renewables/REGC",
+    "role": "converter",
+    "kind": "native",
+    "psse": "REGCA1",
+    "wecc": "REGC_A",
+    "openipsl": "",
+    "description": "WECC REGC_A renewable generator/converter interface (controlled current source)",
+    "validation": "andes",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Renewables/REGC/regca.md",
+    "diagram": "",
+    "cases": [
+      "cases/openipsl_reeca1",
+      "cases/openipsl_reecb1",
+      "cases/openipsl_reecc1",
+      "cases/openipsl_repca1"
+    ],
+    "reference_cases": [
+      "cases/openipsl_reeca1",
+      "cases/openipsl_reecb1",
+      "cases/openipsl_reecc1",
+      "cases/openipsl_repca1"
+    ],
+    "tests": [
+      "test_converter_signals.cpp",
+      "test_gen_trip_index.cpp",
+      "test_ibr_protection.cpp",
+      "test_inverter.cpp"
+    ]
+  },
+  {
+    "name": "regcb",
+    "package": "Renewables/REGC",
+    "role": "converter",
+    "kind": "native",
+    "psse": "REGCB",
+    "wecc": "REGC_B",
+    "openipsl": "",
+    "description": "WECC REGC_B generator/converter: voltage source behind re + j*xe, Tg current lags, P / Q priority current limit (EPRI 3002027129)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Renewables/REGC/regcb.md",
+    "diagram": "",
+    "cases": [
+      "cases/at_ibr_fig2",
+      "cases/dynawo_weccpv_vsource"
+    ],
+    "reference_cases": [
+      "cases/dynawo_weccpv_vsource"
+    ],
+    "tests": [
+      "test_regc_vs.cpp"
+    ]
+  },
+  {
+    "name": "regcc",
+    "package": "Renewables/REGC",
+    "role": "converter",
+    "kind": "native",
+    "psse": "REGCC",
+    "wecc": "REGC_C",
+    "openipsl": "",
+    "description": "WECC REGC_C generator/converter: REGC_B with the inner current PI loops and a second-order PLL (EPRI 3002027129)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Renewables/REGC/regcc.md",
+    "diagram": "",
+    "cases": [
+      "cases/dynawo_weccpv_vsource",
+      "cases/smib_scr_regcc"
+    ],
+    "reference_cases": [
+      "cases/dynawo_weccpv_vsource"
+    ],
+    "tests": [
+      "test_regc_vs.cpp"
+    ]
+  },
+  {
+    "name": "regfma1",
+    "package": "Renewables/REGC",
+    "role": "converter",
+    "kind": "native",
+    "psse": "REGFMA1",
+    "wecc": "REGFM_A1",
+    "openipsl": "",
+    "description": "WECC REGFM_A1 droop grid-forming inverter (voltage source behind re + j*xl, P-f / Q-V droop, P / Q overload limiters, clamp or virtual-resistor current limit)",
+    "validation": "pss_e-verified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Renewables/REGC/regfma1.md",
+    "diagram": "",
+    "cases": [
+      "cases/pnnl_regfma1"
+    ],
+    "reference_cases": [
+      "cases/pnnl_regfma1"
+    ],
+    "tests": [
+      "test_gfm.cpp"
+    ]
+  },
+  {
+    "name": "regfmb1",
+    "package": "Renewables/REGC",
+    "role": "converter",
+    "kind": "native",
+    "psse": "REGFMB1",
+    "wecc": "REGFM_B1",
+    "openipsl": "",
+    "description": "WECC REGFM_B1 virtual synchronous machine grid-forming inverter (swing, PLL damping, active / transient current limits)",
+    "validation": "",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Renewables/REGC/regfmb1.md",
+    "diagram": "",
+    "cases": [],
+    "reference_cases": [],
+    "tests": [
+      "test_gfm.cpp",
+      "test_root_policy.cpp"
+    ]
+  },
+  {
+    "name": "repca",
+    "package": "Renewables/REPC",
+    "role": "plant_control",
+    "kind": "native",
+    "psse": "REPCA1",
+    "wecc": "REPC_A",
+    "openipsl": "",
+    "description": "WECC REPC_A plant controller of REEC_A / REEC_B units (PSS/E REPCA1)",
+    "validation": "openipsl-unverified",
+    "authors": [],
+    "references": [],
+    "updated": "",
+    "definition": "",
+    "readme": "",
+    "page": "docs/library/Renewables/REPC/repca.md",
+    "diagram": "",
+    "cases": [
+      "cases/dynawo_weccpv_vsource",
+      "cases/openipsl_reecc1",
+      "cases/openipsl_repca1"
+    ],
+    "reference_cases": [
+      "cases/dynawo_weccpv_vsource",
+      "cases/openipsl_reecc1",
+      "cases/openipsl_repca1"
+    ],
+    "tests": []
+  }
+]

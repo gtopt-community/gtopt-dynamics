@@ -34,3 +34,10 @@ Differences of the two implementations that this case does not reach:
 OpenIPSL limits the PI integrators at V/K (VRMAX/KPR); gtopt uses the
 421.5 §E.7 non-windup PI.  The OEL low-value gate (VOEL = +inf here) is
 not modelled in gtopt-dynamics.
+
+## Licence of the data
+
+The data derived from OpenIPSL (<https://github.com/OpenIPSL/OpenIPSL>),
+BSD-3-Clause, Copyright (c) 2016-2026 Luigi Vanfretti, ALSETLab
+(formerly SmarTS Lab) and contributors, stay under that licence:
+[`LICENSE-OpenIPSL`](LICENSE-OpenIPSL).

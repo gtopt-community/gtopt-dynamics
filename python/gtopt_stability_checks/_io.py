@@ -7,12 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
 import pyarrow.csv as pacsv
+import pyarrow.parquet as pq
 
 
 @dataclass
 class Table:
-    """Named float columns of a CSV (``t`` first in a trajectory)."""
+    """Named float columns of a table (``t`` first in a trajectory)."""
 
     columns: dict[str, np.ndarray]
 
@@ -44,6 +46,90 @@ def read_csv(
     return Table(nums), texts
 
 
+#: Columns of the engine's ``ntsycs_compliance`` table (write_ntsycs).
+NTSYCS_TEXT = ("criterion", "article", "element", "unit", "verdict", "detail")
+#: Values of its ``verdict`` column.  ``not_evaluated``: the run did not
+#: measure the criterion, which is not a pass.
+NTSYCS_VERDICTS = ("pass", "fail", "not_evaluated")
+NTSYCS_REAL = ("value", "limit", "margin", "t_s")
+NTSYCS_STEM = "ntsycs_compliance"
+
+
+@dataclass(frozen=True)
+class NtsycsRow:
+    """One verdict row of the engine (one criterion, one element)."""
+
+    criterion: str
+    article: str
+    element: str
+    value: float
+    limit: float
+    margin: float
+    unit: str
+    verdict: str
+    t_s: float
+    detail: str
+
+
+def find_ntsycs(path: Path) -> list[Path]:
+    """The ``ntsycs_compliance`` tables under *path* (a file, or the
+    ``--ntsycs-out`` directory: ``.parquet`` and / or ``.csv``)."""
+    if path.is_file():
+        return [path]
+    return [
+        f
+        for f in (path / f"{NTSYCS_STEM}.parquet", path / f"{NTSYCS_STEM}.csv")
+        if f.is_file()
+    ]
+
+
+def read_ntsycs(path: Path) -> list[NtsycsRow]:
+    """The rows of an engine ``ntsycs_compliance`` table, CSV or Parquet
+    (``ValueError`` on a missing column or an unknown verdict)."""
+    if path.suffix == ".parquet":
+        tab = pq.read_table(path)
+    else:
+        convert = pacsv.ConvertOptions(
+            column_types={c: pa.string() for c in NTSYCS_TEXT},
+            strings_can_be_null=False,
+        )
+        tab = pacsv.read_csv(path, convert_options=convert)
+    missing = [c for c in (*NTSYCS_TEXT, *NTSYCS_REAL) if c not in tab.column_names]
+    if missing:
+        raise ValueError(
+            f"{path}: not an engine ntsycs_compliance table "
+            f"(missing column(s) {', '.join(missing)})"
+        )
+    cols = {c: tab.column(c).to_pylist() for c in (*NTSYCS_TEXT, *NTSYCS_REAL)}
+    rows: list[NtsycsRow] = []
+    for k in range(tab.num_rows):
+        verdict = str(cols["verdict"][k])
+        if verdict not in NTSYCS_VERDICTS:
+            raise ValueError(f"{path}: row {k + 1}: verdict {verdict!r}")
+        rows.append(
+            NtsycsRow(
+                criterion=str(cols["criterion"][k]),
+                article=str(cols["article"][k]),
+                element=str(cols["element"][k]),
+                value=_real(cols["value"][k]),
+                limit=_real(cols["limit"][k]),
+                margin=_real(cols["margin"][k]),
+                unit=str(cols["unit"][k]),
+                verdict=verdict,
+                t_s=_real(cols["t_s"][k]),
+                detail=str(cols["detail"][k] or ""),
+            )
+        )
+    return rows
+
+
+def _real(x: object) -> float:
+    """A table cell as float (a null is NaN)."""
+    if isinstance(x, (int, float)):
+        return float(x)
+    return float("nan") if x is None else float(str(x))
+
+
 def read_trips(path: Path) -> dict[str, float]:
     """``target -> t_s`` of the generator trips of an ``events.csv``."""
     table, texts = read_csv(path, ("device", "action", "target", "detail"))
@@ -55,8 +141,18 @@ def read_trips(path: Path) -> dict[str, float]:
 
 
 def read_trajectory(path: Path) -> Table:
-    """A ``--out`` trajectory: ``t`` and every unknown."""
-    table, _ = read_csv(path)
+    """A ``--out`` trajectory (``.parquet``, else CSV): ``t`` and every
+    unknown."""
+    if path.suffix == ".parquet":
+        tab = pq.read_table(path)
+        table = Table(
+            {
+                name: tab.column(name).to_numpy(zero_copy_only=False)
+                for name in tab.column_names
+            }
+        )
+    else:
+        table, _ = read_csv(path)
     if "t" not in table.columns:
         raise ValueError(f"{path}: no 't' column (not a gtopt_dyn trajectory)")
     return table

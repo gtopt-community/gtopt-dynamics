@@ -62,7 +62,7 @@ Fig.~\ref{fig:arch_layers} illustrates the layered architecture.
       {\small\textbf{Two Doors} (identical core)\\[1pt]
        \scriptsize\color{black!65}\texttt{gtopt\_dyn} (standalone
        studies) \quad $\vert$ \quad
-       \texttt{libgtopt\_oracle\_stability.so} (oracle ABI 1)};
+       \texttt{libgtopt\_oracle\_stability.so} (oracle ABI 2)};
     \draw[arr] (data.north) -- (merge.south);
     \draw[arr] (merge.north) -- (engine.south);
     \draw[arr] (engine.north) -- (doors.south);
@@ -99,6 +99,15 @@ C++ runtimes on the two sides:
         so a newer host can call an older plugin and vice versa; a
         mismatch is a status code, never a crash
         (\texttt{GTOPT\_ORACLE\_E\_ABI});
+  \item the operations table itself leads with \texttt{struct\_size}
+        (ABI~2): the host refuses a table too small for the entry it is
+        about to call, so an ABI~1 plugin is refused, never called
+        through invalid pointers;
+  \item every input count (files, events, contingencies, identifiers)
+        is checked against \texttt{GTOPT\_ORACLE\_MAX\_INPUT\_ENTRIES}
+        before the caller's arrays are read, so a hostile case fails
+        with \texttt{GTOPT\_ORACLE\_E\_INPUT}, never with an
+        out-of-memory crash;
   \item no entry point throws---failures are \texttt{gtopt\_oracle\_status}
         codes plus a NUL-terminated message in the caller's buffer;
   \item the plugin never frees host memory nor hands out its own:
@@ -136,17 +145,20 @@ tables (schema, closed vocabularies, hard caps on blocks and signals per
 model, no shadowing of a library name), and compiles to the same
 internal graph the built-in models produce.
 
-Two extensions are in development on the modelling branch:
+Two extensions complete the format and are shipped:
 \textbf{derived models}---a declaration that names a base model and
 overrides selected parameters, so a fleet of units sharing a structure
 is one graph plus a table of deltas, and a base fix propagates
 automatically---and \textbf{layout}---iconography and drawing hints per
 block and port, so the same declaration that the engine executes is
 also the diagram a reviewer reads, rendered automatically and exported
-to SVG.  The loader (\texttt{ModelLoader}: schema check $\rightarrow$
-graph validation $\rightarrow$ compile $\rightarrow$ cache) exists on
-that branch; until it merges, models ship compiled into the library and
-the case side-car, per the current schema.
+to SVG; model instances compose a model from others.  The loader
+(\texttt{ModelLoader}: schema check $\rightarrow$ graph validation
+$\rightarrow$ compile $\rightarrow$ cache) produces a graph
+bit-identical to the compiled tables.  The oracle already instantiates
+\texttt{models.json} models by generator \texttt{uid}; the standalone
+build still takes its models from the compiled library and the case
+side-car (Section~\ref{sec:roadmap}).
 
 The design goal is an open, inspectable model library in the spirit of
 OpenIPSL~\cite{vanfretti2016,openipsl_repo}---equations that can be
@@ -174,5 +186,5 @@ input---case files, \texttt{models.json}, operating points, contingency
 lists---is untrusted, schema-checked, capped (graph size, signal count,
 string lengths) and validated \emph{before} any of it reaches the
 engine; no entry point throws across the boundary; and the shared-memory
-backend planned for ABI~v2 will put an address-space wall between the
+backend planned after ABI~2 will put an address-space wall between the
 master and any crash the slave can produce.

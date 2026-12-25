@@ -114,19 +114,19 @@ void SvcDae::jacobian(double /*t*/,
   const auto& bv = m_ctx_.bus_vars(m_d_.bus);
   const auto e = eval(z);
   const double k = m_d_.k;
-  jac.add(eq_of(m_x1_), m_x1_, m_a1_);
-  jac.add(eq_of(m_x1_), m_x2_, 1.0);
-  jac.add(eq_of(m_x1_), bv.vr, -k * e.dm_dr);
-  jac.add(eq_of(m_x1_), bv.vi, -k * e.dm_di);
-  jac.add(eq_of(m_x2_), m_x1_, -1.0);
+  jac.add_unsymmetric(eq_of(m_x1_), m_x1_, m_a1_);
+  jac.add_unsymmetric(eq_of(m_x1_), m_x2_, 1.0);
+  jac.add_unsymmetric(eq_of(m_x1_), bv.vr, -k * e.dm_dr);
+  jac.add_unsymmetric(eq_of(m_x1_), bv.vi, -k * e.dm_di);
+  jac.add_unsymmetric(eq_of(m_x2_), m_x1_, -1.0);
   // thyristor lag: free and unclamped reads y(u, x1, x2)
   const double on = m_lim_.free() ? 1.0 : 0.0;
   const double through = (m_lim_.free() && m_out_.passes(e.y)) ? 1.0 : 0.0;
-  jac.add(eq_of(m_r_), m_r_, on);
-  jac.add(eq_of(m_r_), m_x1_, -through * e.dy_dx1);
-  jac.add(eq_of(m_r_), m_x2_, -through * e.dy_dx2);
-  jac.add(eq_of(m_r_), bv.vr, -through * e.dy_du * k * e.dm_dr);
-  jac.add(eq_of(m_r_), bv.vi, -through * e.dy_du * k * e.dm_di);
+  jac.add_unsymmetric(eq_of(m_r_), m_r_, on);
+  jac.add_unsymmetric(eq_of(m_r_), m_x1_, -through * e.dy_dx1);
+  jac.add_unsymmetric(eq_of(m_r_), m_x2_, -through * e.dy_dx2);
+  jac.add_unsymmetric(eq_of(m_r_), bv.vr, -through * e.dy_du * k * e.dm_dr);
+  jac.add_unsymmetric(eq_of(m_r_), bv.vi, -through * e.dy_du * k * e.dm_di);
   // I = −j B V, B = (cbase − R mbase)/S_base
   const Complex mjb = -k_j_svc * susceptance(z);
   inject_jac(jac, bv, bv.vr, mjb);
@@ -184,7 +184,11 @@ void SvcDae::roots(double /*t*/,
   const auto e = eval(z);
   m_out_.roots(e.y, g.subspan(0, 2));
   const double yc = clamped(e.y);
-  m_lim_.roots(at(z, m_r_), yc - at(z, m_r_), g.subspan(2, 2));
+  m_lim_.roots(at(z, m_r_),
+               yc - at(z, m_r_),
+               g.subspan(2, 2),
+               roundoff_factor(),
+               release_floor());
 }
 
 bool SvcDae::on_root(int k, double /*t*/, std::span<double> z)
@@ -192,16 +196,34 @@ bool SvcDae::on_root(int k, double /*t*/, std::span<double> z)
   if (k < 2) {
     return m_out_.on_root(k);
   }
-  return m_lim_.on_root(k - 2, z[m_r_.pos()]);
+  // the drive of the update (the output clamp's mode is the current one)
+  const double f = clamped(eval(z).y) - at(z, m_r_);
+  return m_lim_.on_root(k - 2,
+                        z[m_r_.pos()],
+                        f,
+                        mode_hold_tol(),
+                        roundoff_factor(),
+                        release_floor());
 }
 
 bool SvcDae::update_modes(double /*t*/, std::span<const double> z)
 {
   const auto e = eval(z);
-  const bool a = m_out_.update(e.y);
+  const bool a = m_out_.update(e.y, mode_hold_tol());
   const double yc = clamped(e.y);
-  const bool b = m_lim_.update(at(z, m_r_), yc - at(z, m_r_));
+  const bool b = m_lim_.update(
+      at(z, m_r_), yc - at(z, m_r_), mode_hold_tol(), roundoff_factor());
   return a || b;
+}
+
+int SvcDae::root_hold_sign(int k) const
+{
+  return k < 2 ? OutputClamp::hold_sign() : m_lim_.hold_sign();
+}
+
+RootPolicy SvcDae::root_policy(int k) const
+{
+  return k < 2 ? OutputClamp::policy() : NonWindup::policy();
 }
 
 double SvcDae::limit_overshoot(std::span<const double> z) const

@@ -23,13 +23,17 @@ describe("controller block diagrams", () => {
   it("lays out SEXS left to right", () => {
     const l = layoutBlocks(graphOf("sexs"));
     const layer = (id: string) => l.nodes.find((n) => n.id === id)?.layer;
+    // Vref - |Vt| + Vs + VOEL + VUEL + VSCL, then the UEL high value and
+    // the OEL low value gates ahead of the lead-lag
     expect(layer("vt")).toBe(0);
     expect(layer("sum")).toBe(1);
-    expect(layer("leadlag")).toBe(2);
-    expect(layer("exc")).toBe(3);
-    expect(layer("efd")).toBe(4);
+    expect(layer("uel_hv")).toBe(2);
+    expect(layer("oel_lv")).toBe(3);
+    expect(layer("leadlag")).toBe(4);
+    expect(layer("exc")).toBe(5);
+    expect(layer("efd")).toBe(6);
     expect(l.wires.every((w) => !w.back)).toBe(true);
-    expect(l.nodes.find((n) => n.id === "sum")?.ports).toBe(3);
+    expect(l.nodes.find((n) => n.id === "sum")?.ports).toBe(6);
   });
 
   it("finds the IEEET1 rate feedback as a back wire", () => {
@@ -94,15 +98,17 @@ describe("block diagram rows", () => {
 });
 
 describe("summing junction ports", () => {
-  it("SEXS: Vref from the left, |Vt| and Vs from below, nearest first", () => {
+  it("SEXS: six inputs, Vref first, one distinct angle per port in order", () => {
     const a = sumAngles(layoutBlocks(graphOf("sexs")), "sum");
-    expect([a.get(0), a.get(1), a.get(2)]).toEqual([180, 225, 270]);
+    const angles = [0, 1, 2, 3, 4, 5].map((p) => a.get(p) ?? Number.NaN);
+    expect(a.size).toBe(6);
+    expect(angles.every((x, i) => i === 0 || x > (angles[i - 1] ?? x))).toBe(true);
   });
   it("IEEET1: the rate feedback enters from below", () => {
     const l = layoutBlocks(graphOf("ieeet1"));
     const a = sumAngles(l, "sum");
     expect(a.get(3)).toBeGreaterThan(180);
-    expect(new Set(a.values()).size).toBe(4);
+    expect(new Set(a.values()).size).toBe(7);
   });
   it("unknown sum: empty", () => {
     expect(sumAngles(layoutBlocks(graphOf("sexs")), "nope").size).toBe(0);

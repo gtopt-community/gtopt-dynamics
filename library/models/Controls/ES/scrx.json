@@ -1,0 +1,345 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "scrx",
+      "reference": "PSS/E SCRX, PSS/E Model Library (OpenIPSL PSSE.ES.SCRX, PSS/E verified)",
+      "inputs": [
+        {
+          "id": "vt",
+          "label": "|Vt|",
+          "unit": "p.u.",
+          "endpoint": "machine.vt"
+        },
+        {
+          "id": "vref",
+          "label": "Vref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        },
+        {
+          "id": "vs",
+          "label": "VOTHSG",
+          "unit": "p.u.",
+          "endpoint": "slot.pss.vs",
+          "optional": true
+        },
+        {
+          "id": "ifd",
+          "label": "IFD",
+          "unit": "p.u.",
+          "endpoint": "machine.ifd"
+        },
+        {
+          "id": "cs_c",
+          "label": "CSWITCH",
+          "unit": "p.u.",
+          "endpoint": "const",
+          "param": "cswitch"
+        },
+        {
+          "id": "voel",
+          "label": "VOEL",
+          "unit": "p.u.",
+          "endpoint": "slot.oel.voel",
+          "optional": true
+        },
+        {
+          "id": "vuel",
+          "label": "VUEL",
+          "unit": "p.u.",
+          "endpoint": "slot.uel.vuel",
+          "optional": true
+        },
+        {
+          "id": "vscl",
+          "label": "VSCL",
+          "unit": "p.u.",
+          "endpoint": "slot.scl.vscl",
+          "optional": true
+        },
+        {
+          "id": "voel_g",
+          "label": "VOEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.oel.voel_g",
+          "optional": true,
+          "param": 10000
+        },
+        {
+          "id": "vuel_g",
+          "label": "VUEL (gate)",
+          "unit": "p.u.",
+          "endpoint": "slot.uel.vuel_g",
+          "optional": true,
+          "param": -10000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "efd",
+          "label": "Efd",
+          "unit": "p.u.",
+          "endpoint": "machine.efd"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "verr",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+-++++"
+        },
+        {
+          "id": "ll",
+          "kernel": "lead_lag",
+          "params": {
+            "t2": "tb",
+            "ratio": "ta_tb"
+          },
+          "state": "x1"
+        },
+        {
+          "id": "vr",
+          "kernel": "lag",
+          "params": {
+            "k": "k",
+            "t": "te"
+          },
+          "limit": "nonwindup",
+          "lim_min": "emin",
+          "lim_max": "emax",
+          "state": "vr"
+        },
+        {
+          "id": "g_bus",
+          "kernel": "gain",
+          "params": {
+            "k": "=1-cswitch"
+          }
+        },
+        {
+          "id": "mult",
+          "kernel": "sum",
+          "params": {},
+          "signs": "++"
+        },
+        {
+          "id": "vd",
+          "kernel": "product",
+          "params": {}
+        },
+        {
+          "id": "g_rc",
+          "kernel": "gain",
+          "params": {
+            "k": "=-rc_rfd"
+          }
+        },
+        {
+          "id": "neg",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "=if(rc_rfd>0,0,-1e30)"
+          }
+        },
+        {
+          "id": "out",
+          "kernel": "sum",
+          "params": {},
+          "state": "efd",
+          "signs": "+"
+        },
+        {
+          "id": "uel_hv",
+          "kernel": "max_gate",
+          "params": {}
+        },
+        {
+          "id": "oel_lv",
+          "kernel": "min_gate",
+          "params": {}
+        }
+      ],
+      "edges": [
+        {
+          "from": "vref",
+          "to": "verr.in"
+        },
+        {
+          "from": "vt",
+          "to": "verr.in2"
+        },
+        {
+          "from": "vs",
+          "to": "verr.in3"
+        },
+        {
+          "from": "oel_lv.out",
+          "to": "ll.in"
+        },
+        {
+          "from": "ll.out",
+          "to": "vr.in"
+        },
+        {
+          "from": "vt",
+          "to": "g_bus.in"
+        },
+        {
+          "from": "g_bus.out",
+          "to": "mult.in"
+        },
+        {
+          "from": "cs_c",
+          "to": "mult.in2"
+        },
+        {
+          "from": "vr.out",
+          "to": "vd.in"
+        },
+        {
+          "from": "mult.out",
+          "to": "vd.in2"
+        },
+        {
+          "from": "ifd",
+          "to": "g_rc.in"
+        },
+        {
+          "from": "vd.out",
+          "to": "neg.in"
+        },
+        {
+          "from": "g_rc.out",
+          "to": "neg.in2"
+        },
+        {
+          "from": "ifd",
+          "to": "neg.in3"
+        },
+        {
+          "from": "neg.out",
+          "to": "out.in"
+        },
+        {
+          "from": "out.out",
+          "to": "efd"
+        },
+        {
+          "from": "voel",
+          "to": "verr.in4"
+        },
+        {
+          "from": "vuel",
+          "to": "verr.in5"
+        },
+        {
+          "from": "vscl",
+          "to": "verr.in6"
+        },
+        {
+          "from": "verr.out",
+          "to": "uel_hv.in"
+        },
+        {
+          "from": "vuel_g",
+          "to": "uel_hv.in2"
+        },
+        {
+          "from": "uel_hv.out",
+          "to": "oel_lv.in"
+        },
+        {
+          "from": "voel_g",
+          "to": "oel_lv.in2"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "PSS/E SCRX bus- or solid-fed SCR exciter",
+        "references": [
+          {
+            "title": "PSS/E SCRX, PSS/E Model Library (OpenIPSL PSSE.ES.SCRX, PSS/E verified)"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/ES/SCRX.mo"
+          },
+          {
+            "title": "PowerWorld, Exciter SCRX: RC/RFD equal 0 for exciter negative field capability (Efd follows the regulator for Ifd < 0; the OpenIPSL model gives Efd = 0 there)",
+            "url": "https://www.powerworld.com/WebHelp/Content/TransientModels_HTML/Exciter%20SCRX.htm"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "openipsl-verified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "verr",
+            "x": 138.0,
+            "y": 128.0
+          },
+          {
+            "id": "ll",
+            "x": 420.0,
+            "y": 108.0
+          },
+          {
+            "id": "vr",
+            "x": 548.0,
+            "y": 146.0
+          },
+          {
+            "id": "g_bus",
+            "x": 110.0,
+            "y": 228.0
+          },
+          {
+            "id": "mult",
+            "x": 240.0,
+            "y": 260.0
+          },
+          {
+            "id": "vd",
+            "x": 636.0,
+            "y": 254.0
+          },
+          {
+            "id": "g_rc",
+            "x": 316.0,
+            "y": 398.0
+          },
+          {
+            "id": "neg",
+            "x": 724.0,
+            "y": 338.0
+          },
+          {
+            "id": "out",
+            "x": 960.0,
+            "y": 344.0
+          },
+          {
+            "id": "uel_hv",
+            "x": 228.0,
+            "y": 70.0
+          },
+          {
+            "id": "oel_lv",
+            "x": 324.0,
+            "y": 70.0
+          }
+        ],
+        "canvas": {
+          "w": 1080.0,
+          "h": 482.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

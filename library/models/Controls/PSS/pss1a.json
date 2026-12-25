@@ -1,0 +1,205 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "pss1a",
+      "reference": "IEEE 421.5-2016 PSS1A (the IEEEST graph with A3..A6 = 0)",
+      "inputs": [
+        {
+          "id": "u",
+          "label": "input (ICS)",
+          "unit": "p.u.",
+          "endpoint": "select",
+          "param": 0.02,
+          "select": "ics",
+          "choices": [
+            "machine.dw",
+            "bus.f",
+            "machine.pe",
+            "machine.pacc",
+            "machine.vt",
+            ""
+          ]
+        },
+        {
+          "id": "vt",
+          "label": "VCT",
+          "unit": "p.u.",
+          "endpoint": "machine.vt"
+        },
+        {
+          "id": "zero",
+          "label": "0",
+          "unit": "p.u.",
+          "endpoint": "const"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vs",
+          "label": "VOTHSG",
+          "unit": "p.u.",
+          "endpoint": "slot.exciter.vs"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "f",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": 0,
+            "b2": 0,
+            "a1": "a1",
+            "a2": "a2"
+          },
+          "state": "f"
+        },
+        {
+          "id": "ll",
+          "kernel": "lead_lag2",
+          "params": {
+            "b1": "=t1+t3",
+            "b2": "=t1*t3",
+            "a1": "=t2+t4",
+            "a2": "=t2*t4"
+          },
+          "state": "ll"
+        },
+        {
+          "id": "wo",
+          "kernel": "washout",
+          "params": {
+            "k": "=ks*t5",
+            "t": "t6"
+          },
+          "state": "w"
+        },
+        {
+          "id": "lim",
+          "kernel": "limiter",
+          "params": {},
+          "limit": "output",
+          "lim_min": "vstmin",
+          "lim_max": "vstmax",
+          "state": "vss"
+        },
+        {
+          "id": "cu",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "=if(vcu>0,vcu,1e30)"
+          }
+        },
+        {
+          "id": "cl",
+          "kernel": "select_switch",
+          "params": {
+            "thr": "=if(vcl>0,vcl,-1e30)"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "u",
+          "to": "f.in"
+        },
+        {
+          "from": "f.out",
+          "to": "ll.in"
+        },
+        {
+          "from": "ll.out",
+          "to": "wo.in"
+        },
+        {
+          "from": "zero",
+          "to": "cu.in"
+        },
+        {
+          "from": "wo.out",
+          "to": "cu.in2"
+        },
+        {
+          "from": "vt",
+          "to": "cu.in3"
+        },
+        {
+          "from": "cu.out",
+          "to": "cl.in"
+        },
+        {
+          "from": "zero",
+          "to": "cl.in2"
+        },
+        {
+          "from": "vt",
+          "to": "cl.in3"
+        },
+        {
+          "from": "cl.out",
+          "to": "lim.in"
+        },
+        {
+          "from": "lim.out",
+          "to": "vs"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "IEEE 421.5 PSS1A single-input stabilizer",
+        "references": [
+          {
+            "title": "IEEE 421.5-2016 PSS1A (the IEEEST graph with A3..A6 = 0)"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/PSS/IEEEST.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "openipsl-unverified"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "f",
+            "x": 110.0,
+            "y": 70.0
+          },
+          {
+            "id": "ll",
+            "x": 238.0,
+            "y": 70.0
+          },
+          {
+            "id": "wo",
+            "x": 432.0,
+            "y": 70.0
+          },
+          {
+            "id": "lim",
+            "x": 986.0,
+            "y": 70.0
+          },
+          {
+            "id": "cu",
+            "x": 540.0,
+            "y": 70.0
+          },
+          {
+            "id": "cl",
+            "x": 760.0,
+            "y": 70.0
+          }
+        ],
+        "canvas": {
+          "w": 1132.0,
+          "h": 154.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@
  * Operating point of a run, chosen among the points gtopt wrote for this
  * case (scenario, stage, block).  The point's network fingerprint must be
  * the case's: otherwise the run is refused unless the mismatch is allowed,
- * which the run records (docs/gtopt-integration.md §4.3, §4.5).
+ * which the run records.
  */
 
 import { useState } from "react";

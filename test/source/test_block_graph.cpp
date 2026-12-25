@@ -235,10 +235,13 @@ struct Run
   RunReport rep {};
 };
 
+/// `holds` false: DaeOptions::root_hold and mode_hold off, the decisions
+/// of the legacy devices (which declare no hold) on both sides.
 Run run_with(const test::LoadedCase& c,
              ControllerImpl impl,
              const std::string& solver,
-             double t_end)
+             double t_end,
+             bool holds = true)
 {
   auto sim = Simulation::build(c.net, c.dyn, {.controllers = impl});
   REQUIRE_MESSAGE(sim.has_value(), gtopt::stab::test::error_of(sim));
@@ -246,6 +249,8 @@ Run run_with(const test::LoadedCase& c,
   opts.solver = solver;
   opts.t_end = t_end;
   opts.output_dt = 0.01;
+  opts.dae.root_hold = holds;
+  opts.dae.mode_hold = holds;
   Run r;
   auto rep = (*sim)->run(opts, r.traj);
   REQUIRE_MESSAGE(rep.has_value(), gtopt::stab::test::error_of(rep));
@@ -270,7 +275,9 @@ TEST_CASE("Block graph declarations are checked")  // NOLINT
         CHECK_MESSAGE(p.empty(), first);
       }
     }
-    CHECK(graphs == 15);
+    // 15 + the 11 graphs of OpenIPSL wave 1 + the 4 excitation limiters
+    // + REEC_C and REEC_D + IEEEG3
+    CHECK(graphs == 33);
   }
   SUBCASE("malformed declarations name the problem")
   {
@@ -321,13 +328,25 @@ TEST_CASE("Block graph field tables match the contracts")  // NOLINT
       CAPTURE(n);
       CHECK(is_field(n));
     }
-    // and every parameter / limit the diagram names is one of them
+    // and every parameter / limit the diagram names is one of them --
+    // a record field or a derived field of the graph table (REEC_D
+    // binds its VDL table points vq1.. vq10, derived from the record
+    // arrays; the engine resolves bindings through the graph table)
+    const auto all_fields = k.field_names_all != nullptr ? k.field_names_all()
+                                                         : k.field_names();
+    const auto is_graph_field = [&](std::string_view n)
+    {
+      return std::ranges::find(all_fields, n) != all_fields.end();
+    };
     REQUIRE(model->blocks.has_value());
     for (const auto& b : model->blocks.value_or(SchemaBlockGraph {}).blocks) {
       for (const auto& [name, text] : b.params) {
-        if (!text.starts_with('=')) {
+        // literals are values, not field references (the library form of
+        // what a table wrote as "=1"; an expression starts with '=')
+        if (!text.starts_with('=') && !graph_detail::is_number(text)) {
           CAPTURE(text);
-          CHECK(is_field(text));
+          const bool names_a_field = is_field(text) || is_graph_field(text);
+          CHECK(names_a_field);
         }
       }
     }
@@ -340,19 +359,30 @@ TEST_CASE("Schema block diagram of SEXS follows the GUI shape")  // NOLINT
   REQUIRE(opt.has_value());
   const auto g = opt.value_or(SchemaBlockGraph {});
   CHECK(g.version == 1);
-  REQUIRE(g.inputs.size() == 3);
+  // vt, vref, the PSS slot, then the excitation-limiter slots: VOEL,
+  // VUEL, VSCL at the summing point, VOEL / VUEL at the take-over gates
+  REQUIRE(g.inputs.size() == 8);
   CHECK(g.inputs[0].id == "vt");
   CHECK(g.inputs[0].source.value_or("") == "machine.vt");
   CHECK(g.inputs[2].source.value_or("") == "slot.pss.vs");
   CHECK(g.inputs[2].optional.value_or(false));
+  for (std::size_t i = 3; i < g.inputs.size(); ++i) {
+    CAPTURE(g.inputs[i].id);
+    CHECK(g.inputs[i].optional.value_or(false));
+  }
+  CHECK(g.inputs[3].source.value_or("") == "slot.oel.voel");
+  CHECK(g.inputs[4].source.value_or("") == "slot.uel.vuel");
+  CHECK(g.inputs[5].source.value_or("") == "slot.scl.vscl");
+  CHECK(g.inputs[6].source.value_or("") == "slot.oel.voel_g");
+  CHECK(g.inputs[7].source.value_or("") == "slot.uel.vuel_g");
   REQUIRE(g.outputs.size() == 1);
   CHECK(g.outputs[0].sink.value_or("") == "machine.efd");
-  REQUIRE(g.blocks.size() == 3);
+  REQUIRE(g.blocks.size() == 5);
   const auto& sum = g.blocks[0];
   CHECK(sum.type == "sum");
-  CHECK(sum.signs.value_or("") == "+-+");
+  CHECK(sum.signs.value_or("") == "+-++++");
   CHECK(sum.inputs.value_or(Array<Name> {})
-        == Array<Name> {"vref", "vt", "vs"});
+        == Array<Name> {"vref", "vt", "vs", "voel", "vuel", "vscl"});
   const auto& ll = g.blocks[1];
   CHECK(ll.type == "lead_lag");
   CHECK(ll.params.at("t1") == "=ta_tb*tb");
@@ -367,9 +397,12 @@ TEST_CASE("Schema block diagram of SEXS follows the GUI shape")  // NOLINT
   CHECK(lim.max.value_or("") == "emax");
   CHECK(lim.kind.value_or("") == "nonwindup");
   CHECK(exc.state.value_or("") == "efd");
+  CHECK(g.blocks[3].type == "max");  // the UEL take-over gate (HV)
+  CHECK(g.blocks[4].type == "min");  // the OEL take-over gate (LV)
   REQUIRE_FALSE(g.edges.empty());
-  CHECK(g.edges.back().from == "exc.out");
-  CHECK(g.edges.back().to == "efd");
+  CHECK(std::ranges::any_of(g.edges,
+                            [](const auto& e)
+                            { return e.from == "exc.out" && e.to == "efd"; }));
   // machines declare no diagram (yet)
   CHECK_FALSE(schema_block_graph("genrou").has_value());
 }
@@ -481,8 +514,14 @@ TEST_CASE(  // NOLINT
         CAPTURE(fault);
         CAPTURE(solver);
         const double t_end = 3.0;
-        const auto a = run_with(c, ControllerImpl::legacy, solver, t_end);
-        const auto b = run_with(c, ControllerImpl::block_graph, solver, t_end);
+        // the legacy path is the reference: root_hold / mode_hold are
+        // declared by the block graphs only (BlockDiagramDae), so both
+        // run without them; with them the graphs keep a decision inside
+        // the re-arm band where the legacy device re-decides
+        const auto a =
+            run_with(c, ControllerImpl::legacy, solver, t_end, /*holds=*/false);
+        const auto b = run_with(
+            c, ControllerImpl::block_graph, solver, t_end, /*holds=*/false);
         REQUIRE(a.traj.names == b.traj.names);
         REQUIRE(a.traj.t.size() == b.traj.t.size());
         std::size_t differ = 0;

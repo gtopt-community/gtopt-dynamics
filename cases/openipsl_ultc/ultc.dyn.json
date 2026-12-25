@@ -1,0 +1,57 @@
+{
+  "network": "openipsl_ultc.json",
+  "gencls_array": [
+    {
+      "uid": 1,
+      "name": "slack",
+      "generator": 1,
+      "h": 0.0,
+      "xdp": 0.0001
+    }
+  ],
+  "exp_recovery_load_array": [
+    {
+      "uid": 1,
+      "name": "load",
+      "demand": 1,
+      "tp": 5.0,
+      "tq": 5.0,
+      "alpha_s": 0.0,
+      "alpha_t": 2.0,
+      "beta_s": 0.0,
+      "beta_t": 2.0
+    }
+  ],
+  "ltc_array": [
+    {
+      "uid": 1,
+      "name": "ultc",
+      "line": 3,
+      "bus": 3,
+      "v_set": 1.05,
+      "deadband": 0.01,
+      "tap_min": 0.9,
+      "tap_max": 1.1,
+      "tap_step": 0.0125,
+      "delay_first": 20.0,
+      "delay_next": 20.0,
+      "timer": "integrate"
+    }
+  ],
+  "event_array": [
+    {
+      "uid": 1,
+      "name": "open_Line12_b",
+      "time": 20.0,
+      "type": "line_trip",
+      "line": 2
+    },
+    {
+      "uid": 2,
+      "name": "close_Line12_b",
+      "time": 200.0,
+      "type": "line_close",
+      "line": 2
+    }
+  ]
+}

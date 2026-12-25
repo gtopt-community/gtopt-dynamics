@@ -3,7 +3,7 @@
 # Modelos F5 como grafos de bloques estándar
 
 Declaración de cada modelo pendiente como grafo de bloques para la
-interfaz `ModelKind` + `BlockDiagramDae` (feat/review-refactor).  Nombres
+interfaz `ModelKind` + `BlockDiagramDae`.  Nombres
 de parámetro = `docs/dyn-json.md` (CON de PSS/E en minúsculas).
 Referencias: IEEE Std 421.5-2016 (excitatrices y PSS), PSS/E Model
 Library (HYGOV, IEEEG1, IEEEST), WECC "Solar PV Power Plant Dynamic
@@ -50,10 +50,9 @@ Notación: `Lag(K,T)` = K/(1+sT); `LeadLag(Tc,Tb)` = (1+sTc)/(1+sTb);
 Las entradas de máquina (VT, IT, IFD, ω, Pe, Pm) son puertos del modelo
 de máquina; los ICON de PSS (`ics`) eligen la señal de entrada.
 
-### Qué falta además de los bloques (interfaz 90d8ffc)
+### Qué falta además de los bloques (interfaz de kernels)
 
-Revisado contra `block_graph.hpp` / `block_diagram_dae.cpp` de
-feat/review-refactor 82df6b1: ningún modelo F5 pendiente se declara
+Revisado contra `block_graph.hpp` / `block_diagram_dae.cpp`: ningún modelo F5 pendiente se declara
 completo con los kernels actuales (sum, gain, gain_inv, lag, lead_lag,
 washout, exciter_field, limiter).  Además del vocabulario de la tabla:
 
@@ -299,7 +298,7 @@ reproducidas:
   queda en Imax hasta 0.1 s después del despeje y Vt sube a 1.507 p.u.
   (REECB1 no tiene antiwindup; REECA1 usa `PIwithVariableLimiter` /
   `PIwithNoVariableLimiter`, cuyo antiwindup OpenIPSL rehízo en #467 /
-  #476; borrador de reporte sin publicar en
+  #476; reporte en
   `cases/openipsl_reecb1/reference/upstream_reecb1_windup.md`).
   gtopt usa la PI sin windup de PSS/E; en los tres ensayos de control de
   tensión REEC_B coincide con REEC_A hasta 1e-7 p.u. (`test_reecb.cpp`),
@@ -346,8 +345,8 @@ listados en `reec` (por omisión, los del propio generador).
   porque la banda muerta anula el error).  Los escalones de consigna
   son `reference_change` con `ref` = `ref` o `plant_pref`.
 
-Validación (`cases/openipsl_repca1/README.md`,
-`cases/andes_ieee14_regca/README.md`, `test_repca.cpp`):
+Validación (`cases/openipsl_repca1/README.md`, `test_repca.cpp`; el caso de
+ANDES no se distribuye aquí):
 - OpenIPSL `Tests.Renewable.PSSE.PVPlant` (REGCA1 + REECB1 + REPCA1) y
   variantes de control Q, Q + P, V con compensación de caída y V con
   estatismo: con tolerancia estricta hasta 2.1e-7 p.u. en Vt, 9.6e-8

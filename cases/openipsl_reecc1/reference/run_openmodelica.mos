@@ -1,0 +1,8 @@
+// OpenIPSL BESSPlant (REGCA1 + REECCU1 + REPCA1) with Zerox = 0.05 and its SOC variants
+// (REECC1_Z.mo), each into <test>_res.csv (tolerance 1e-9, 1 ms).
+loadModel(Modelica, {"4.0.0"}); getErrorString();
+loadFile("/openipsl/OpenIPSL/package.mo"); getErrorString();
+loadFile("REECC1_Z.mo"); getErrorString();
+simulate(REECC1_Z.BESSPlant, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="BESSPlant", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|bESS\\.PlantController\\..*|bESS\\.RenewableController\\..*|bESS\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECC1_Z.BESSPlantSOCmin, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="BESSPlantSOCmin", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|bESS\\.PlantController\\..*|bESS\\.RenewableController\\..*|bESS\\.RenewableGenerator\\..*"); getErrorString();
+simulate(REECC1_Z.BESSPlantSOCminAsIs, stopTime=5, numberOfIntervals=5000, tolerance=1e-9, outputFormat="csv", fileNamePrefix="BESSPlantSOCminAsIs", variableFilter="time|GEN1\\.v|GEN1\\.angle|FAULT\\.v|bESS\\.PlantController\\..*|bESS\\.RenewableController\\..*|bESS\\.RenewableGenerator\\..*"); getErrorString();

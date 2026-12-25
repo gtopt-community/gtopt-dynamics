@@ -1,0 +1,291 @@
+{
+ "options": {
+  "name": "sen_kimal_hvdc",
+  "s_base": 100,
+  "f_base": 50
+ },
+ "bus_array": [
+  {
+   "uid": 1,
+   "name": "Kimal",
+   "type": "pv",
+   "voltage": 500.0
+  },
+  {
+   "uid": 2,
+   "name": "Los Changos",
+   "type": "pv",
+   "voltage": 500.0
+  },
+  {
+   "uid": 3,
+   "name": "Cumbre",
+   "type": "pv",
+   "voltage": 500.0
+  },
+  {
+   "uid": 4,
+   "name": "Nueva Cardones",
+   "type": "pq",
+   "voltage": 500.0
+  },
+  {
+   "uid": 5,
+   "name": "Nueva Maitencillo",
+   "type": "pq",
+   "voltage": 500.0
+  },
+  {
+   "uid": 6,
+   "name": "Nueva Pan de Azucar",
+   "type": "pv",
+   "voltage": 500.0
+  },
+  {
+   "uid": 7,
+   "name": "Polpaico",
+   "type": "pq",
+   "voltage": 500.0
+  },
+  {
+   "uid": 8,
+   "name": "Lo Aguirre",
+   "type": "pq",
+   "voltage": 500.0
+  },
+  {
+   "uid": 9,
+   "name": "Alto Jahuel",
+   "type": "pv",
+   "voltage": 500.0
+  },
+  {
+   "uid": 10,
+   "name": "Charrua",
+   "type": "slack",
+   "voltage": 500.0
+  }
+ ],
+ "line_array": [
+  {
+   "uid": 1,
+   "name": "Kimal - Los Changos 2x500 kV",
+   "bus_a": 1,
+   "bus_b": 2,
+   "r": 0.0007,
+   "x": 0.00924,
+   "b": 1.4
+  },
+  {
+   "uid": 2,
+   "name": "Los Changos - Cumbre 2x500 kV",
+   "bus_a": 2,
+   "bus_b": 3,
+   "r": 0.00205,
+   "x": 0.01353,
+   "b": 4.1
+  },
+  {
+   "uid": 3,
+   "name": "Cumbre - Nueva Cardones 2x500 kV",
+   "bus_a": 3,
+   "bus_b": 4,
+   "r": 0.00095,
+   "x": 0.01254,
+   "b": 1.9
+  },
+  {
+   "uid": 4,
+   "name": "Nueva Cardones - Nueva Maitencillo 2x500 kV",
+   "bus_a": 4,
+   "bus_b": 5,
+   "r": 0.0007,
+   "x": 0.00924,
+   "b": 1.4
+  },
+  {
+   "uid": 5,
+   "name": "Nueva Maitencillo - Nueva Pan de Azucar 2x500 kV",
+   "bus_a": 5,
+   "bus_b": 6,
+   "r": 0.001,
+   "x": 0.0132,
+   "b": 2.0
+  },
+  {
+   "uid": 6,
+   "name": "Nueva Pan de Azucar - Polpaico 2x500 kV",
+   "bus_a": 6,
+   "bus_b": 7,
+   "r": 0.002,
+   "x": 0.0132,
+   "b": 4.0
+  },
+  {
+   "uid": 7,
+   "name": "Polpaico - Lo Aguirre 2x500 kV",
+   "bus_a": 7,
+   "bus_b": 8,
+   "r": 0.0002,
+   "x": 0.00264,
+   "b": 0.4
+  },
+  {
+   "uid": 8,
+   "name": "Lo Aguirre - Alto Jahuel 2x500 kV",
+   "bus_a": 8,
+   "bus_b": 9,
+   "r": 0.000225,
+   "x": 0.00297,
+   "b": 0.45
+  },
+  {
+   "uid": 9,
+   "name": "Polpaico - Alto Jahuel 2x500 kV",
+   "bus_a": 7,
+   "bus_b": 9,
+   "r": 0.00035,
+   "x": 0.00462,
+   "b": 0.7
+  },
+  {
+   "uid": 10,
+   "name": "Alto Jahuel - Charrua 4x500 kV",
+   "bus_a": 9,
+   "bus_b": 10,
+   "r": 0.001,
+   "x": 0.0066,
+   "b": 8.0
+  }
+ ],
+ "generator_array": [
+  {
+   "uid": 1,
+   "name": "G Kimal",
+   "bus": 1,
+   "pgen": 3500,
+   "v_set": 1.02
+  },
+  {
+   "uid": 2,
+   "name": "G Los Changos",
+   "bus": 2,
+   "pgen": 2000,
+   "v_set": 1.02
+  },
+  {
+   "uid": 3,
+   "name": "G Cumbre",
+   "bus": 3,
+   "pgen": 800,
+   "v_set": 1.02
+  },
+  {
+   "uid": 6,
+   "name": "G Pan de Azucar",
+   "bus": 6,
+   "pgen": 600,
+   "v_set": 1.02
+  },
+  {
+   "uid": 9,
+   "name": "G Alto Jahuel",
+   "bus": 9,
+   "pgen": 1500,
+   "v_set": 1.02
+  },
+  {
+   "uid": 10,
+   "name": "G Charrua",
+   "bus": 10,
+   "pgen": 2600,
+   "v_set": 1.02
+  },
+  {
+   "uid": 11,
+   "name": "HVDC Kimal (rectifier)",
+   "bus": 1,
+   "pgen": -3000.0,
+   "qgen": 0.0
+  },
+  {
+   "uid": 12,
+   "name": "HVDC Lo Aguirre (inverter)",
+   "bus": 8,
+   "pgen": 2881.2,
+   "qgen": 0.0
+  }
+ ],
+ "demand_array": [
+  {
+   "uid": 1,
+   "name": "D Kimal",
+   "bus": 1,
+   "p": 1200,
+   "q": 300.0
+  },
+  {
+   "uid": 2,
+   "name": "D Los Changos",
+   "bus": 2,
+   "p": 1500,
+   "q": 375.0
+  },
+  {
+   "uid": 3,
+   "name": "D Cumbre",
+   "bus": 3,
+   "p": 200,
+   "q": 50.0
+  },
+  {
+   "uid": 4,
+   "name": "D Nueva Cardones",
+   "bus": 4,
+   "p": 400,
+   "q": 100.0
+  },
+  {
+   "uid": 5,
+   "name": "D Nueva Maitencillo",
+   "bus": 5,
+   "p": 300,
+   "q": 75.0
+  },
+  {
+   "uid": 6,
+   "name": "D Nueva Pan de Azucar",
+   "bus": 6,
+   "p": 400,
+   "q": 100.0
+  },
+  {
+   "uid": 7,
+   "name": "D Polpaico",
+   "bus": 7,
+   "p": 1200,
+   "q": 300.0
+  },
+  {
+   "uid": 8,
+   "name": "D Lo Aguirre",
+   "bus": 8,
+   "p": 2800,
+   "q": 700.0
+  },
+  {
+   "uid": 9,
+   "name": "D Alto Jahuel",
+   "bus": 9,
+   "p": 1800,
+   "q": 450.0
+  },
+  {
+   "uid": 10,
+   "name": "D Charrua",
+   "bus": 10,
+   "p": 1200,
+   "q": 300.0
+  }
+ ]
+}

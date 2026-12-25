@@ -1,0 +1,322 @@
+{
+  "format": "gtopt-stab-models/1",
+  "model_array": [
+    {
+      "model": "ieeeg1",
+      "reference": "IEEE type 1 speed-governing model (PSS/E IEEEG1); IEEE PES-TR1 (2013) Fig. 2-2",
+      "inputs": [
+        {
+          "id": "dw",
+          "label": "Δω",
+          "unit": "p.u.",
+          "endpoint": "machine.dw"
+        },
+        {
+          "id": "pref",
+          "label": "Pref",
+          "unit": "p.u.",
+          "endpoint": "init"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pm",
+          "label": "PMECH",
+          "unit": "p.u.",
+          "endpoint": "machine.pm"
+        }
+      ],
+      "blocks": [
+        {
+          "id": "lead",
+          "kernel": "lead_lag",
+          "params": {
+            "t1": "t2",
+            "t2": "t1",
+            "ratio": "=if(t1>0,t2/t1,1)"
+          },
+          "state": "ll"
+        },
+        {
+          "id": "g_k",
+          "kernel": "gain",
+          "params": {
+            "k": "k"
+          }
+        },
+        {
+          "id": "err",
+          "kernel": "sum",
+          "params": {},
+          "signs": "+--"
+        },
+        {
+          "id": "g_t3",
+          "kernel": "gain_inv",
+          "params": {
+            "den": "t3"
+          }
+        },
+        {
+          "id": "valve",
+          "kernel": "rate_integrator",
+          "params": {
+            "k": 1,
+            "t": 1,
+            "rmin": "uc",
+            "rmax": "uo"
+          },
+          "limit": "nonwindup",
+          "lim_min": "pmin",
+          "lim_max": "pmax",
+          "state": "x"
+        },
+        {
+          "id": "lag4",
+          "kernel": "lag",
+          "params": {
+            "t": "t4"
+          },
+          "state": "y4"
+        },
+        {
+          "id": "lag5",
+          "kernel": "lag",
+          "params": {
+            "t": "t5"
+          },
+          "state": "y5"
+        },
+        {
+          "id": "lag6",
+          "kernel": "lag",
+          "params": {
+            "t": "t6"
+          },
+          "state": "y6"
+        },
+        {
+          "id": "lag7",
+          "kernel": "lag",
+          "params": {
+            "t": "t7"
+          },
+          "state": "y7"
+        },
+        {
+          "id": "g1",
+          "kernel": "gain",
+          "params": {
+            "k": "k1"
+          }
+        },
+        {
+          "id": "g3",
+          "kernel": "gain",
+          "params": {
+            "k": "k3"
+          }
+        },
+        {
+          "id": "g5",
+          "kernel": "gain",
+          "params": {
+            "k": "k5"
+          }
+        },
+        {
+          "id": "g7",
+          "kernel": "gain",
+          "params": {
+            "k": "k7"
+          }
+        },
+        {
+          "id": "pmech",
+          "kernel": "sum",
+          "params": {},
+          "state": "pm",
+          "signs": "++++"
+        }
+      ],
+      "edges": [
+        {
+          "from": "dw",
+          "to": "lead.in"
+        },
+        {
+          "from": "lead.out",
+          "to": "g_k.in"
+        },
+        {
+          "from": "pref",
+          "to": "err.in"
+        },
+        {
+          "from": "g_k.out",
+          "to": "err.in2"
+        },
+        {
+          "from": "valve.out",
+          "to": "err.in3"
+        },
+        {
+          "from": "err.out",
+          "to": "g_t3.in"
+        },
+        {
+          "from": "g_t3.out",
+          "to": "valve.in"
+        },
+        {
+          "from": "valve.out",
+          "to": "lag4.in"
+        },
+        {
+          "from": "lag4.out",
+          "to": "lag5.in"
+        },
+        {
+          "from": "lag5.out",
+          "to": "lag6.in"
+        },
+        {
+          "from": "lag6.out",
+          "to": "lag7.in"
+        },
+        {
+          "from": "lag4.out",
+          "to": "g1.in"
+        },
+        {
+          "from": "lag5.out",
+          "to": "g3.in"
+        },
+        {
+          "from": "lag6.out",
+          "to": "g5.in"
+        },
+        {
+          "from": "lag7.out",
+          "to": "g7.in"
+        },
+        {
+          "from": "g1.out",
+          "to": "pmech.in"
+        },
+        {
+          "from": "g3.out",
+          "to": "pmech.in2"
+        },
+        {
+          "from": "g5.out",
+          "to": "pmech.in3"
+        },
+        {
+          "from": "g7.out",
+          "to": "pmech.in4"
+        },
+        {
+          "from": "pmech.out",
+          "to": "pm"
+        }
+      ],
+      "meta": {
+        "authors": [
+          "Marcelo Matus, gtopt-dynamics"
+        ],
+        "description": "IEEE type 1 steam turbine governor (PSS/E IEEEG1)",
+        "references": [
+          {
+            "title": "IEEE type 1 speed-governing model (PSS/E IEEEG1); IEEE PES-TR1 (2013) Fig. 2-2"
+          },
+          {
+            "title": "OpenIPSL equivalent",
+            "url": "https://github.com/OpenIPSL/OpenIPSL/blob/master/OpenIPSL/Electrical/Controls/PSSE/TG/IEEEG1.mo"
+          }
+        ],
+        "updated": "2026-12-15",
+        "validation": "andes"
+      },
+      "layout": {
+        "blocks": [
+          {
+            "id": "lead",
+            "x": 110.0,
+            "y": 260.0
+          },
+          {
+            "id": "g_k",
+            "x": 198.0,
+            "y": 260.0
+          },
+          {
+            "id": "err",
+            "x": 278.0,
+            "y": 236.0
+          },
+          {
+            "id": "g_t3",
+            "x": 340.0,
+            "y": 200.0
+          },
+          {
+            "id": "valve",
+            "x": 424.0,
+            "y": 228.0
+          },
+          {
+            "id": "lag4",
+            "x": 512.0,
+            "y": 228.0
+          },
+          {
+            "id": "lag5",
+            "x": 600.0,
+            "y": 200.0
+          },
+          {
+            "id": "lag6",
+            "x": 688.0,
+            "y": 130.0
+          },
+          {
+            "id": "lag7",
+            "x": 776.0,
+            "y": 70.0
+          },
+          {
+            "id": "g1",
+            "x": 864.0,
+            "y": 260.0
+          },
+          {
+            "id": "g3",
+            "x": 692.0,
+            "y": 200.0
+          },
+          {
+            "id": "g5",
+            "x": 780.0,
+            "y": 140.0
+          },
+          {
+            "id": "g7",
+            "x": 864.0,
+            "y": 80.0
+          },
+          {
+            "id": "pmech",
+            "x": 944.0,
+            "y": 176.0
+          }
+        ],
+        "canvas": {
+          "w": 1064.0,
+          "h": 344.0,
+          "grid": 10
+        }
+      }
+    }
+  ]
+}

@@ -212,7 +212,10 @@ def field_schema(field: SchemaField) -> JsonDict:
     if field.maximum is not None:
         out["maximum"] = field.maximum
     if field.choices:
-        out["enum"] = list(field.choices)
+        # the registry spells every choice as text: a numeric member's
+        # choices are numbers in the document (ggov1 flag 0 | 1)
+        cast = {"integer": int, "number": float}.get(out.get("type", ""))
+        out["enum"] = [cast(c) for c in field.choices] if cast else list(field.choices)
     if field.reference:
         out["x-reference"] = field.reference
     default = field.default()

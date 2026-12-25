@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-gtopt-commercial
-"""Operating points from gtopt (docs/gtopt-integration.md §4.5).
+"""Operating points from gtopt.
 
 gtopt's ``--emit-operating-points`` (being written) writes, per chosen
 (scenario, stage, block), the unit statuses and P/Q/V setpoints, the

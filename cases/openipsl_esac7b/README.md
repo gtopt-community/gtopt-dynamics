@@ -69,3 +69,10 @@ Known differences:
 - The test runs KC = KD = KF = 0: the rectifier, demagnetisation and
   feedback paths are covered by the unit tests (steady state, FD
   Jacobian), not by this reference.
+
+## Licence of the data
+
+The data derived from OpenIPSL (<https://github.com/OpenIPSL/OpenIPSL>),
+BSD-3-Clause, Copyright (c) 2016-2026 Luigi Vanfretti, ALSETLab
+(formerly SmarTS Lab) and contributors, stay under that licence:
+[`LICENSE-OpenIPSL`](LICENSE-OpenIPSL).

@@ -73,11 +73,12 @@ void log_run_stats(const RunLogContext& ctx, const RunReport& rep)
       s.solves,
       s.be_steps);
   spdlog::debug(
-      "stability {}: reinit Newton {}, LU {}; output projection Newton {}, "
-      "LU {}",
+      "stability {}: reinit Newton {}, LU {}, rounds without the kept "
+      "factors {}; output projection Newton {}, LU {}",
       ctx.solver,
       rep.reinit.newton_iters,
       rep.reinit.factorizations,
+      rep.reinit_fallbacks,
       rep.output.newton_iters,
       rep.output.factorizations);
   spdlog::debug(
@@ -88,6 +89,57 @@ void log_run_stats(const RunLogContext& ctx, const RunReport& rep)
       ctx.jacobian_nnz,
       s.lu_nnz,
       s.system_size);
+  if (const auto& c = s.condition; c.count > 0 || c.failures > 0) {
+    spdlog::info(
+        "stability {}: Newton matrix ({}) kappa_1 min {:.2e}, median "
+        "{:.2e}, max {:.2e} at t = {:.6f} s ({}); {} estimates, {} failed, "
+        "{} solves",
+        ctx.solver,
+        c.matrix,
+        c.min,
+        c.median(),
+        c.max,
+        c.t_max,
+        c.event_max,
+        c.count,
+        c.failures,
+        c.solves);
+  }
+  if (s.krylov_solves > 0) {
+    spdlog::info(
+        "stability {}: Newton FGMRES {} solves, {} iterations (max {}), {} "
+        "unconverged, max relative residual {:.2e}",
+        ctx.solver,
+        s.krylov_solves,
+        s.krylov_iters,
+        s.krylov_max_iters,
+        s.krylov_unconverged,
+        s.krylov_max_residual);
+  }
+  if (const auto& l = s.lu; l.shown) {
+    spdlog::info(
+        "stability {}: Newton LU growth max {:.3g}, {} perturbed pivots, {} "
+        "2x2 pivots, {} re-pivot fallbacks ({} factors), {} refined solves "
+        "({} steps, berr max {:.2e})",
+        ctx.solver,
+        l.growth_max,
+        l.perturbations,
+        l.block_pivots,
+        l.fallbacks,
+        l.fallback_factors,
+        l.refined_solves,
+        l.refine_steps,
+        l.berr_max);
+    if (l.ms_factor >= 0.0) {
+      spdlog::info(
+          "stability {}: Newton LU time: {} factors {:.1f} ms, solves "
+          "{:.1f} ms",
+          ctx.solver,
+          l.factors,
+          l.ms_factor,
+          l.ms_solve);
+    }
+  }
   if (rep.output_residual > k_output_residual_warn) {
     spdlog::warn(
         "stability {}: output algebraic residual {:.2e} p.u. (above {:.0e})",

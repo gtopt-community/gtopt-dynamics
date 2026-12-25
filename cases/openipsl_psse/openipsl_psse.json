@@ -1,0 +1,106 @@
+{
+ "options": {
+  "name": "openipsl_psse",
+  "s_base": 100.0,
+  "f_base": 50.0
+ },
+ "bus_array": [
+  {
+   "uid": 1,
+   "name": "GEN1",
+   "type": "pv",
+   "voltage": 1.0
+  },
+  {
+   "uid": 2,
+   "name": "LOAD",
+   "type": "pq",
+   "voltage": 1.0
+  },
+  {
+   "uid": 3,
+   "name": "SHUNT",
+   "type": "pq",
+   "voltage": 1.0
+  },
+  {
+   "uid": 4,
+   "name": "FAULT",
+   "type": "pq",
+   "voltage": 1.0
+  },
+  {
+   "uid": 5,
+   "name": "GEN2",
+   "type": "slack",
+   "voltage": 1.0
+  }
+ ],
+ "line_array": [
+  {
+   "uid": 1,
+   "name": "pwLine",
+   "bus_a": 1,
+   "bus_b": 2,
+   "r": 0.001,
+   "x": 0.2
+  },
+  {
+   "uid": 2,
+   "name": "pwLine1",
+   "bus_a": 2,
+   "bus_b": 3,
+   "r": 0.0005,
+   "x": 0.1
+  },
+  {
+   "uid": 3,
+   "name": "pwLine2",
+   "bus_a": 3,
+   "bus_b": 5,
+   "r": 0.0005,
+   "x": 0.1
+  },
+  {
+   "uid": 4,
+   "name": "pwLine3",
+   "bus_a": 2,
+   "bus_b": 4,
+   "r": 0.0005,
+   "x": 0.1
+  },
+  {
+   "uid": 5,
+   "name": "pwLine4",
+   "bus_a": 4,
+   "bus_b": 5,
+   "r": 0.0005,
+   "x": 0.1
+  }
+ ],
+ "generator_array": [
+  {
+   "uid": 1,
+   "name": "G1",
+   "bus": 1,
+   "pgen": 40.0,
+   "v_set": 1.0
+  },
+  {
+   "uid": 2,
+   "name": "G2",
+   "bus": 5,
+   "pgen": 10.01711,
+   "v_set": 1.0
+  }
+ ],
+ "demand_array": [
+  {
+   "uid": 1,
+   "name": "constantLoad",
+   "bus": 2,
+   "p": 50.0,
+   "q": 10.0
+  }
+ ]
+}

@@ -26,6 +26,7 @@ from __future__ import annotations
 from typing import Any
 from xml.sax.saxutils import escape
 
+from . import kernels
 from .registry import FALLBACK_ICON, ICONS, color_value
 from .resolve import Document, FlatView, ModelError, ResolvedModel, flatten
 
@@ -162,6 +163,84 @@ def _glyph(body: list[str], node: _Node, entry: dict[str, Any], label: str,
     body.append("</g>")
 
 
+def _kernel_box(body: list[str], node: _Node, blk: dict[str, Any],
+                entry: dict[str, Any]) -> None:
+    """One block as a kernel box (kernels.py): what it computes, its
+    limits, and its id in small grey text below."""
+    color = color_value(entry.get("color"))
+    kernel = str(blk.get("kernel", ""))
+    w, h = node.w, node.h
+    body.append(
+        f'<g class="blk" data-id="{escape(node.id)}" '
+        f'transform="translate({_num(node.x)} {_num(node.y)})">'
+    )
+    if kernel == "sum":
+        r = min(w, h) / 2
+        body.append(
+            f'<circle cx="{_num(w / 2)}" cy="{_num(h / 2)}" r="{_num(r)}" '
+            f'fill="#fff" stroke="{color}" stroke-width="1.6"/>'
+        )
+        body.append(
+            f'<text x="{_num(w / 2)}" y="{_num(h / 2 + 5)}" '
+            f'text-anchor="middle" font-size="14" fill="#222">Σ</text>'
+        )
+        signs = str(blk.get("signs", "")).replace("-", "\u2212")
+        body.append(
+            f'<text x="{_num(-2)}" y="{_num(-3)}" font-size="9" '
+            f'fill="#444">{escape(signs)}</text>'
+        )
+    elif kernel in ("gain", "gain_inv"):
+        body.append(
+            f'<path d="M0 0 L{_num(w)} {_num(h / 2)} L0 {_num(h)} Z" '
+            f'fill="#fff" stroke="{color}" stroke-width="1.6"/>'
+        )
+        text = kernels.transfer_lines(blk)[0]
+        body.append(
+            f'<text x="{_num(w * 0.4)}" y="{_num(h / 2 + 4)}" '
+            f'text-anchor="middle" fill="#222">{escape(text)}</text>'
+        )
+    else:
+        body.append(
+            f'<rect width="{_num(w)}" height="{_num(h)}" fill="#fff" '
+            f'stroke="{color}" stroke-width="1.6"/>'
+        )
+        lines = kernels.transfer_lines(blk)
+        if len(lines) == 2:
+            body.append(
+                f'<text x="{_num(w / 2)}" y="{_num(h / 2 - 5)}" '
+                f'text-anchor="middle" fill="#222">{escape(lines[0])}</text>'
+            )
+            body.append(
+                f'<line x1="6" y1="{_num(h / 2)}" x2="{_num(w - 6)}" '
+                f'y2="{_num(h / 2)}" stroke="#222" stroke-width="1"/>'
+            )
+            body.append(
+                f'<text x="{_num(w / 2)}" y="{_num(h / 2 + 13)}" '
+                f'text-anchor="middle" fill="#222">{escape(lines[1])}</text>'
+            )
+        else:
+            body.append(
+                f'<text x="{_num(w / 2)}" y="{_num(h / 2 + 4)}" '
+                f'text-anchor="middle" fill="#222">{escape(lines[0])}</text>'
+            )
+    limits = kernels.limit_texts(blk)
+    if limits is not None:
+        hi, lo = limits
+        body.append(
+            f'<text x="{_num(w)}" y="-3" text-anchor="end" font-size="9" '
+            f'fill="#a33">{escape(hi)}</text>'
+        )
+        body.append(
+            f'<text x="{_num(w)}" y="{_num(h + 10)}" text-anchor="end" '
+            f'font-size="9" fill="#a33">{escape(lo)}</text>'
+        )
+    body.append(
+        f'<text x="0" y="{_num(h + 10)}" font-size="8" '
+        f'fill="#888">{escape(node.id)}</text>'
+    )
+    body.append("</g>")
+
+
 def _place_signals(nodes: dict[str, _Node], signals: list[dict[str, Any]],
                    kind: str, canvas_w: float, content_h: float) -> None:
     if not signals:
@@ -189,11 +268,14 @@ def _node_of(nodes: dict[str, _Node], ref: str) -> _Node | None:
 
 
 def render_svg(resolved: ResolvedModel, doc: Document | None = None,
-               expand: tuple[str, ...] = ()) -> str:
+               expand: tuple[str, ...] = (), kernel_boxes: bool = False) -> str:
     """Draw one resolved model; returns the SVG document text.  With
     `expand` (instance ids, or "all") those instances are drawn
     expanded — this needs `doc`, the model set the submodels come from.
-    Instances outside `expand` stay collapsed boxes."""
+    Instances outside `expand` stay collapsed boxes.  With
+    `kernel_boxes`, a block whose layout entry sets no icon is drawn as
+    a kernel box (kernels.py: sum circle, gain triangle, transfer
+    function, limits); blocks with an icon keep their glyph."""
     if expand:
         if doc is None:
             raise ModelError(
@@ -210,10 +292,12 @@ def render_svg(resolved: ResolvedModel, doc: Document | None = None,
                 f"{', '.join(repr(u) for u in unknown)} (have: {have})"
             )
         return _render_flat(resolved, view, want)
-    return _render_declared(resolved)
+    return _render_declared(resolved, kernel_boxes)
 
 
-def _render_declared(resolved: ResolvedModel) -> str:
+def _render_declared(
+    resolved: ResolvedModel, kernel_boxes: bool = False
+) -> str:
     """The collapsed diagram: blocks, instance boxes and signals of the
     (derived-resolved) declaration; a wire to an instance hangs on its
     box."""
@@ -235,8 +319,13 @@ def _render_declared(resolved: ResolvedModel) -> str:
     for i, blk in enumerate(blocks):
         bid = blk.get("id", f"block{i}")
         entry = lay_blocks.get(bid, {})
-        w = float(entry.get("w") or BLOCK_W)
-        h = float(entry.get("h") or BLOCK_H)
+        dflt_w, dflt_h = (
+            kernels.box_size(blk)
+            if kernel_boxes and not entry.get("icon")
+            else (BLOCK_W, BLOCK_H)
+        )
+        w = float(entry.get("w") or dflt_w)
+        h = float(entry.get("h") or dflt_h)
         if entry.get("x") is not None and entry.get("y") is not None:
             x, y = float(entry["x"]), float(entry["y"])
         else:
@@ -308,6 +397,9 @@ def _render_declared(resolved: ResolvedModel) -> str:
         bid = blk.get("id", "")
         node = nodes_final[bid]
         entry = lay_blocks.get(bid, {})
+        if kernel_boxes and not entry.get("icon"):
+            _kernel_box(body, node, blk, entry)
+            continue
         label = str(entry.get("label") or bid)
         _glyph(body, node, entry, label, unknown_icons)
     for j, inst in enumerate(instances):
@@ -373,13 +465,13 @@ def _render_flat(resolved: ResolvedModel, view: FlatView,
     scope_of: dict[str, tuple[str, ...]] = {}
     inst_scope: dict[str, tuple[str, ...]] = {}
     for iid, info in view.instances.items():
-        sc = info.parent + (iid.rsplit("$", 1)[-1],)
+        sc = (*info.parent, iid.rsplit("$", 1)[-1])
         inst_scope[iid] = sc
         for m in info.members:
             scope_of[m] = sc
     rel_block: dict[tuple[tuple[str, ...], str], tuple[float, float]] = {}
     rel_inst: dict[tuple[tuple[str, ...], str], tuple[float, float]] = {}
-    for scope, model in scope_model.items():
+    for scope in scope_model:
         idx = 0
         for bid, blk in view.blocks.items():
             if scope_of.get(bid) != scope:

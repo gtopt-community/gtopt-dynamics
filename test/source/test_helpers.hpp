@@ -7,7 +7,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
@@ -26,6 +28,13 @@ namespace gtopt::stab::test
 inline std::filesystem::path case_path(const std::string& rel)
 {
   return std::filesystem::path {GTOPT_DYN_CASES_DIR} / rel;
+}
+
+/// The committed golden dump of the library models (the parity gate
+/// checks the bundled library against it, record by record).
+inline std::filesystem::path golden_models_path()
+{
+  return std::filesystem::path {GTOPT_DYN_GOLDEN_MODELS};
 }
 
 struct LoadedCase
@@ -109,8 +118,8 @@ inline ErrStats compare(const std::vector<std::pair<double, double>>& ref,
 /// +theta, every bus voltage (".vr", ".vi" pairs) and every device
 /// phasor state in the network frame (".re", ".im" pairs, e.g. the
 /// induction motor's internal voltages, rows in the same layout) is
-/// multiplied by e^{j theta}.  Without an infinite bus the RMS equations must not see
-/// it: phi(rotate(z)) == phi(z), and its tangent r (`rotation_tangent`)
+/// multiplied by e^{j theta}.  Without an infinite bus the RMS equations must
+/// not see it: phi(rotate(z)) == phi(z), and its tangent r (`rotation_tangent`)
 /// is a zero eigenvector, J r = 0 (the neutral angle mode).
 inline std::vector<double> rotate_state(const DaeProblem& pb,
                                         std::span<const double> z,
@@ -240,8 +249,8 @@ inline RotationCheck rotation_check(const DaeProblem& pb,
   std::vector<double> df(n, 0.0);
   for (int i = 0; i < pb.size(); ++i) {
     const auto& name = pb.var(i).name;
-    if (name.ends_with(".vr") || name.ends_with(".vi")
-        || name.ends_with(".re") || name.ends_with(".im"))
+    if (name.ends_with(".vr") || name.ends_with(".vi") || name.ends_with(".re")
+        || name.ends_with(".im"))
     {
       df[static_cast<std::size_t>(i)] = q[static_cast<std::size_t>(i)];
     }
@@ -272,16 +281,22 @@ inline RotationCheck rotation_check(const DaeProblem& pb,
   return rc;
 }
 
-/// Entries of jacobian_phi at (t, z) that disagree with centred finite
-/// differences of phi (or are nonzero outside the pattern); the first
-/// `report` are listed in `out`.  The device modes stay as they are.
-inline int fd_jacobian_mismatches(const DaeProblem& pb,
-                                  std::vector<double> z,
-                                  double t,
-                                  std::vector<std::string>* out = nullptr,
-                                  double rel = 1e-5)
+/// jacobian_phi at (t, z) as a dense n × n matrix in unknown order
+/// (row-major), and which entries are in the pattern.
+struct DenseJacobian
 {
-  const auto n = static_cast<std::size_t>(pb.size());
+  std::size_t n {0};
+  std::vector<double> val {};
+  std::vector<std::uint8_t> in_pattern {};
+};
+
+inline DenseJacobian dense_jacobian(const DaeProblem& pb,
+                                    std::span<const double> z,
+                                    double t)
+{
+  DenseJacobian d;
+  d.n = static_cast<std::size_t>(pb.size());
+  const auto n = d.n;
   const auto& pat = pb.pattern();
   std::vector<double> jv(static_cast<std::size_t>(pat.nnz()));
   pb.jacobian_phi(t, z, jv);
@@ -290,44 +305,141 @@ inline int fd_jacobian_mismatches(const DaeProblem& pb,
   for (std::size_t i = 0; i < n; ++i) {
     var_of[static_cast<std::size_t>(lu_of[i])] = i;
   }
-  std::vector<double> dense(n * n, 0.0);
-  std::vector<std::uint8_t> in_pattern(n * n, 0);
+  d.val.assign(n * n, 0.0);
+  d.in_pattern.assign(n * n, 0);
   for (std::size_t c = 0; c < n; ++c) {
     for (auto q = pat.col_ptr[static_cast<Index>(c)];
          q < pat.col_ptr[static_cast<Index>(c) + 1];
          ++q)
     {
       const auto r = var_of[static_cast<std::size_t>(pat.row_idx[q])];
-      dense[(r * n) + var_of[c]] += jv[static_cast<std::size_t>(q)];
-      in_pattern[(r * n) + var_of[c]] = 1;
+      d.val[(r * n) + var_of[c]] += jv[static_cast<std::size_t>(q)];
+      d.in_pattern[(r * n) + var_of[c]] = 1;
     }
   }
+  return d;
+}
+
+/// The relative steps of the finite-difference Jacobian checks, h =
+/// s·max(1, |z_j|).  One fixed step cannot serve every entry: a row
+/// carrying terms of 1e6 (an exciter VE forced to its 1e3 bound read
+/// through VFE, a take-over gate forced to ±1e4) loses ~eps·|phi| / h to
+/// rounding at h = 1e-6, i.e. 1e-5..1e-4 relative on entries of 1..50,
+/// while h = 1e-4 agrees to 1e-7.  An entry passes when ONE step agrees
+/// to the check's tolerance (unchanged); a wrong analytic entry agrees
+/// at none.
+inline constexpr std::array<double, 4> k_fd_steps {1e-4, 1e-5, 1e-6, 1e-7};
+
+/// One analytic entry that no step of the sweep matches.
+struct FdMismatch
+{
+  std::size_t row {0};
+  std::size_t col {0};
+  double analytic {0.0};
+  double fd {0.0};  ///< centred, h = 1e-6·max(1, |z_j|) (or the last step)
+  double fwd {0.0};  ///< one-sided, same h
+  double bwd {0.0};
+  bool in_pattern {true};
+};
+
+/// Entries of `jac` that disagree with centred finite differences of
+/// phi at (t, z) at every step of `steps`: |fd − an| > rel·max(1, |fd|).
+/// `kinks`: a point exactly on a kink (a limited output at its bound, a
+/// forced mode's root) also passes when the one-sided differences
+/// disagree by more than that tolerance and the analytic entry is one
+/// of them (to 1e-4 relative).  An entry outside the pattern is wrong
+/// when its centred difference at h = 1e-6·max(1, |z_j|) exceeds 1e-7.
+/// The device modes stay as they are.
+inline std::vector<FdMismatch> fd_sweep_mismatches(
+    const DaeProblem& pb,
+    const DenseJacobian& jac,
+    std::vector<double> z,
+    double t,
+    double rel,
+    bool kinks,
+    std::span<const double> steps = k_fd_steps)
+{
+  const auto n = jac.n;
+  std::vector<std::uint8_t> ok(n * n, 0);
+  std::vector<FdMismatch> shown_d(n * n);
+  std::vector<double> f0(n);
   std::vector<double> fp(n);
   std::vector<double> fm(n);
-  int bad = 0;
+  pb.phi(t, z, f0);
+  // the step whose differences are reported: 1e-6, else the last
+  const auto it = std::ranges::find(steps, 1e-6);
+  const std::size_t shown = it != steps.end()
+      ? static_cast<std::size_t>(it - steps.begin())
+      : steps.size() - 1;
   for (std::size_t j = 0; j < n; ++j) {
-    const double h = 1e-6 * std::max(1.0, std::abs(z[j]));
-    const double zj = z[j];
-    z[j] = zj + h;
-    pb.phi(t, z, fp);
-    z[j] = zj - h;
-    pb.phi(t, z, fm);
-    z[j] = zj;
-    for (std::size_t i = 0; i < n; ++i) {
-      const double fd = (fp[i] - fm[i]) / (2.0 * h);
-      const double an = dense[(i * n) + j];
-      const bool wrong = std::abs(fd - an) > rel * std::max(1.0, std::abs(fd))
-          || (in_pattern[(i * n) + j] == 0 && std::abs(fd) > 1e-7);
-      if (wrong && ++bad <= 20 && out != nullptr) {
-        out->push_back(std::format("d phi[{}] / d {}: analytic {} fd {}",
-                                   pb.var(static_cast<int>(i)).name,
-                                   pb.var(static_cast<int>(j)).name,
-                                   an,
-                                   fd));
+    for (std::size_t si = 0; si < steps.size(); ++si) {
+      const double h = steps[si] * std::max(1.0, std::abs(z[j]));
+      const double zj = z[j];
+      z[j] = zj + h;
+      pb.phi(t, z, fp);
+      z[j] = zj - h;
+      pb.phi(t, z, fm);
+      z[j] = zj;
+      for (std::size_t i = 0; i < n; ++i) {
+        const std::size_t k = (i * n) + j;
+        const double an = jac.val[k];
+        const double fd = (fp[i] - fm[i]) / (2.0 * h);
+        const double fwd = (fp[i] - f0[i]) / h;
+        const double bwd = (f0[i] - fm[i]) / h;
+        const double tol = rel * std::max(1.0, std::abs(fd));
+        const auto near = [&](double d)
+        { return std::abs(d - an) <= 1e-4 * std::max(1.0, std::abs(d)); };
+        const bool kink =
+            kinks && std::abs(fwd - bwd) > tol && (near(fwd) || near(bwd));
+        if (std::abs(fd - an) <= tol || kink) {
+          ok[k] = 1;
+        }
+        if (si == shown) {
+          shown_d[k] = {.row = i,
+                        .col = j,
+                        .analytic = an,
+                        .fd = fd,
+                        .fwd = fwd,
+                        .bwd = bwd,
+                        .in_pattern = jac.in_pattern[k] != 0};
+        }
       }
     }
   }
+  std::vector<FdMismatch> bad;
+  for (std::size_t k = 0; k < n * n; ++k) {
+    const bool outside =
+        jac.in_pattern[k] == 0 && std::abs(shown_d[k].fd) > 1e-7;
+    if (ok[k] == 0 || outside) {
+      bad.push_back(shown_d[k]);
+    }
+  }
   return bad;
+}
+
+/// Entries of jacobian_phi at (t, z) that disagree with centred finite
+/// differences of phi at every step of k_fd_steps (or are nonzero
+/// outside the pattern); the first 20 are listed in `out`.  The device
+/// modes stay as they are.
+inline int fd_jacobian_mismatches(const DaeProblem& pb,
+                                  std::vector<double> z,
+                                  double t,
+                                  std::vector<std::string>* out = nullptr,
+                                  double rel = 1e-5)
+{
+  const auto jac = dense_jacobian(pb, z, t);
+  const auto bad = fd_sweep_mismatches(pb, jac, std::move(z), t, rel, false);
+  if (out != nullptr) {
+    for (std::size_t m = 0; m < std::min<std::size_t>(bad.size(), 20); ++m) {
+      const auto& b = bad[m];
+      out->push_back(std::format("d phi[{}] / d {}: analytic {} fd {}",
+                                 pb.var(static_cast<int>(b.row)).name,
+                                 pb.var(static_cast<int>(b.col)).name,
+                                 b.analytic,
+                                 b.fd));
+    }
+  }
+  return static_cast<int>(bad.size());
 }
 
 }  // namespace gtopt::stab::test

@@ -93,13 +93,23 @@ struct FrequencySignal
 [[nodiscard]] std::vector<FrequencySignal> frequency_signals(
     const Trajectory& traj, double f_base);
 
+class ImpedanceProbe;
+
 /// Write `events.csv`, `shed_by_stage.csv` and `frequency_metrics.csv`
-/// into `dir` (created when missing).
+/// into `dir` (created when missing), and `impedance.csv` (apparent
+/// impedance of every distance / power-swing element) when `probe` has
+/// samples.
 [[nodiscard]] std::expected<void, std::string> write_protection_outputs(
     const std::filesystem::path& dir,
     const Simulation& sim,
     const Trajectory& traj,
     double f_base,
-    const FrequencyMetricsOptions& opts_in);
+    const FrequencyMetricsOptions& opts_in,
+    const ImpedanceProbe* probe = nullptr);
+
+/// Write the samples of `probe` as CSV: t_s, point (line@bus), devices,
+/// r_pu, x_pu, r_ohm, x_ohm (ohm columns 0 when the bus kV is unknown).
+[[nodiscard]] std::expected<void, std::string> write_impedance_csv(
+    const std::filesystem::path& file, const ImpedanceProbe& probe);
 
 }  // namespace gtopt::stab

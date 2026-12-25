@@ -3,7 +3,7 @@
 # venv of the tier-2 checks: this package plus gtopt's scripts/
 # (gtopt_shared, gtopt_check_fingerprint) from the gtopt checkout of the
 # C++ build (GTOPT_SOURCE_DIR: the gtopt.lock worktree), never from PyPI
-# or site-packages (closed by default, gtopt #798).
+# or site-packages (closed by default).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 gtopt=${GTOPT_SOURCE_DIR:-}

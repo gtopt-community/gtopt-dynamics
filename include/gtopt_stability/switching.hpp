@@ -68,6 +68,9 @@ struct SwitchAction
     reduce_generation,  ///< mechanical power to `fraction` of its value
     shed_load,  ///< disconnect `fraction` of the load's initial P
     reconnect_load,  ///< reconnect all the shed load
+    /// refuse every later close of branch `target` (reclose blocking of
+    /// a special protection scheme): logged as "close_blocked"
+    block_reclose,
   };
   Kind kind {Kind::open_branch};
   int target {-1};  ///< branch / generator / demand index of the case
@@ -83,7 +86,8 @@ struct SwitchingEvent
   std::string device {};  ///< relay, scheme or scheduled event
   int stage {-1};
   /// "open_branch", "close_branch", "trip_generator",
-  /// "reduce_generation", "shed_load", "reconnect_load", "pickup",
+  /// "reduce_generation", "shed_load", "reconnect_load",
+  /// "block_reclose", "close_blocked", "pickup",
   /// "reset", "trip", "island", "island_deenergised", "island_energised"
   std::string action {};
   std::string target {};  ///< element name
@@ -111,19 +115,38 @@ public:
                   int num_buses);
 
   // ---- registry (Simulation::build) ---------------------------------
-  /// A generator of the case: `machine` null for a fixed injection
-  /// (`device` then the injection's LoadDevice) or an ideal source
-  /// (`device` invalid, `infinite` true).
+  /// A generator of the case, registered once per record of
+  /// `generator_array` and in that order (the generator index of every
+  /// SwitchAction is the record's position): `machine` null for a fixed
+  /// injection (`device` then the injection's LoadDevice), an ideal
+  /// source (`infinite` true) or a converter
+  /// (`converter` true: REGC_A, a GFM or an SVC with its device, or an
+  /// HVDC terminal without one, switched through its link).
   void add_generator(std::string name,
                      int bus,
                      MaybeIdx<DeviceTag> device,
                      MachineDae* machine,
-                     bool infinite);
-  /// A demand of the case (`load` null when it has no device: S = 0).
+                     bool infinite,
+                     bool converter = false);
+  /// A demand of the case and its device.
   void add_demand(std::string name,
                   int bus,
-                  MaybeIdx<DeviceTag> device,
+                  DeviceIdx device,
                   LoadDevice* load);
+
+  // ---- operating point (Simulation::bind_point) ----------------------
+  /// Generator g holds its bus as an ideal source at this point (an
+  /// unmodelled unit at the slack bus) or not.
+  void set_generator_infinite(int g, bool on);
+  /// The fixed injection of generator g (no dynamic model) / the load of
+  /// demand d carries power at this point.  Off (zero power, or the ideal
+  /// source is on): its device is switched out, its unknowns frozen at
+  /// @p z.  It injects nothing either way; switched out it costs nothing,
+  /// its voltage thresholds do not restart the integrator, and a motor
+  /// needs no steady state at zero power.
+  void set_injection_present(int g, bool on, std::span<const double> z);
+  void set_demand_present(int d, bool on, std::span<const double> z);
+
   /// A device bound to one bus (meters, relays): switched out with its
   /// bus; `on_energise` (optional) re-initialises it when the bus comes
   /// back.
@@ -205,6 +228,12 @@ public:
   }
   /// Initial load P of demand d [MW].
   [[nodiscard]] double demand_p0_mw(int d) const;
+  /// A `block_reclose` action reached branch k: later closes are refused.
+  [[nodiscard]] bool close_blocked(int k) const
+  {
+    const auto u = static_cast<std::size_t>(k);
+    return u < m_close_blocked_.size() && m_close_blocked_[u] != 0;
+  }
 
   /// Island partition from the current branch status (no device change;
   /// tests and `apply`).
@@ -230,6 +259,7 @@ public:
     std::vector<IslandInfo> islands {};
     std::vector<int> bus_island {};
     std::vector<std::uint8_t> bus_live {};
+    std::vector<std::uint8_t> close_blocked {};
     double shed_mw {0.0};
     double lost_mw {0.0};
     bool initialised {false};
@@ -245,15 +275,18 @@ private:
     MaybeIdx<DeviceTag> device {};
     MachineDae* machine {nullptr};
     bool infinite {false};
+    bool converter {false};  ///< converter / SVC, no machine
     bool connected {true};
+    bool present {true};  ///< `set_injection_present`
   };
   struct Load
   {
     std::string name {};
     int bus {0};
-    MaybeIdx<DeviceTag> device {};
+    DeviceIdx device {};
     LoadDevice* load {nullptr};
     bool dead {false};  ///< in a de-energised island
+    bool present {true};  ///< `set_demand_present`
   };
   struct BusDevice
   {
@@ -289,6 +322,8 @@ private:
   std::vector<IslandInfo> m_islands_ {};
   std::vector<int> m_bus_island_ {};
   std::vector<std::uint8_t> m_bus_live_ {};
+  /// branches whose closing is blocked (sized on the first block)
+  std::vector<std::uint8_t> m_close_blocked_ {};
   // `refresh_islands` scratch: a rebound point and a reset re-run it at
   // the initial point without allocating (sizes kept between calls; the
   // island bus lists circulate through the pool)

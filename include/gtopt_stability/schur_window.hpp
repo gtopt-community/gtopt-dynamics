@@ -25,7 +25,7 @@
  * where a 1×1 block k needs J + s·T_kk·M (the BDF matrix's pattern, n×n)
  * and a 2×2 block (a complex pair, standardised: equal diagonal) the
  * real 2n×2n form of J + s·(a ± ib)·M, stored with the two copies of
- * each unknown interleaved so the builtin LU keeps the problem's order.
+ * each unknown interleaved so the gtopt-lu keeps the problem's order.
  * Each block system is analysed once and refactored with its pivot
  * sequence when J or s change; the window costs N/2..N factorisations
  * of the BDF size instead of one of size N·n with dense N×N blocks.
@@ -61,12 +61,31 @@ public:
       std::span<const double> d,
       int nn,
       std::string_view backend,
-      sparse_lu::SymbolicCache* cache = nullptr);
+      sparse_lu::SymbolicCache* cache = nullptr,
+      bool threshold_fallback = true);
   /// Factor every diagonal block for J (CSC values of `base`) and s.
   [[nodiscard]] std::expected<void, std::string> factor(
       std::span<const double> jvals, double s);
   /// Solve A x = r in place; r node-major (nn blocks of n, LU order).
   [[nodiscard]] std::expected<void, std::string> solve(std::span<double> r);
+  /// Before `setup`: the extras of every block LU (`LuConditioning`).
+  void set_conditioning(const LuConditioning& c) noexcept
+  {
+    m_conditioning_ = c;
+  }
+  /// Before `setup`: the `LuTally` of every block LU (nullptr: none).
+  void set_tally(LuTally* tally) noexcept { m_tally_ = tally; }
+  /// `LuScaling::weights`: the error weights w (n, LU order) as the D_c
+  /// of every block's next factor (a complex-pair block: each w_p on both
+  /// of its interleaved copies).
+  void set_column_weights(std::span<const double> w_lu);
+  /// `LuConditioning::var_scaling`, after `setup`: the scales s (n, LU
+  /// order) as the D_c of every block (a complex-pair block: each s_p on
+  /// both of its interleaved copies).
+  void set_variable_scales(std::span<const double> s_lu);
+  /// After `factor`: the condition estimate of every block into `stats`
+  /// (`record_condition`, event "window"); nothing when condest is off.
+  void record_condition(SolverStats& stats, double t);
 
   [[nodiscard]] const dense::RealSchur& schur() const noexcept
   {
@@ -100,8 +119,11 @@ private:
   std::vector<Index> m_slot_a_ {}, m_slot_b_ {};  ///< per base CSC slot
   std::vector<Index> m_slot_u_ {}, m_slot_l_ {};  ///< per LU p (mass > 0)
   std::vector<Block> m_blocks_ {};
+  LuConditioning m_conditioning_ {};
+  LuTally* m_tally_ {nullptr};
   // workspaces
   std::vector<double> m_vals_ {}, m_pair_vals_ {}, m_y_ {}, m_rhs2_ {};
+  std::vector<double> m_w2_ {};  ///< interleaved weights (pair blocks)
 };
 
 }  // namespace gtopt::stab

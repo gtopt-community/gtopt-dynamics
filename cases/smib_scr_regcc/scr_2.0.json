@@ -1,0 +1,61 @@
+{
+  "options": {
+    "name": "smib_scr_2.0",
+    "s_base": 100,
+    "f_base": 50
+  },
+  "bus_array": [
+    {
+      "uid": 1,
+      "name": "INF",
+      "type": "slack",
+      "voltage": 220.0
+    },
+    {
+      "uid": 2,
+      "name": "POI",
+      "type": "pq",
+      "voltage": 220.0
+    },
+    {
+      "uid": 3,
+      "name": "LV",
+      "type": "pv",
+      "voltage": 33.0
+    }
+  ],
+  "line_array": [
+    {
+      "uid": 1,
+      "name": "GRID",
+      "bus_a": 2,
+      "bus_b": 1,
+      "r": 0.0,
+      "x": 0.5
+    },
+    {
+      "uid": 2,
+      "name": "TR",
+      "bus_a": 3,
+      "bus_b": 2,
+      "r": 0.0,
+      "x": 0.1
+    }
+  ],
+  "generator_array": [
+    {
+      "uid": 1,
+      "name": "GINF",
+      "bus": 1,
+      "pgen": 0,
+      "v_set": 1.0
+    },
+    {
+      "uid": 2,
+      "name": "PV",
+      "bus": 3,
+      "pgen": 80.0,
+      "v_set": 1.0198396
+    }
+  ]
+}

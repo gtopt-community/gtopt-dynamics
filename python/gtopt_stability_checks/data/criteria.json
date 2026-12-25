@@ -1,6 +1,6 @@
 {
-  "description": "Acceptance criteria of a simulated contingency, by profile. null: the criterion is not checked. Every value carries its unit in the key.",
-  "version": 1,
+  "description": "Acceptance criteria of a simulated contingency, by profile. null: the criterion is not checked. Every value carries its unit in the key. ntsycs_engine: the NTSyCS verdicts of the engine's ntsycs_compliance table (severity per criterion when it fails); with it the legacy Python criteria f_min_hz and v_* run only under --voltage-check legacy.",
+  "version": 2,
   "profiles": {
     "generic": {
       "description": "Neutral default: only physical checks (finite values, synchronism, settling); no grid-code thresholds.",
@@ -20,7 +20,8 @@
         "rocof_max_hz_s": null,
         "v_min_after_clear_pu": null,
         "v_below_080_max_s": null,
-        "v_settle_band": null
+        "v_settle_band": null,
+        "ntsycs_engine": null
       }
     },
     "cen": {
@@ -65,6 +66,18 @@
           "within_s": 20.0,
           "severity": "WARNING",
           "source": "CNE (2026). Norma Tecnica de Seguridad y Calidad de Servicio (NTSyCS), Res. Ex. 45, 2026-01-28, https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf, Art. 5-34 (all bus voltages within +-10 % of their final value within 20 s of the contingency)"
+        },
+        "ntsycs_engine": {
+          "severity": {
+            "voltage_min": "CRITICAL",
+            "voltage_low_time": "CRITICAL",
+            "voltage_settling": "WARNING",
+            "damping": "CRITICAL",
+            "rotor_angle": "CRITICAL",
+            "frequency_band": "CRITICAL",
+            "frequency_min": "CRITICAL"
+          },
+          "source": "CNE (2026). Norma Tecnica de Seguridad y Calidad de Servicio (NTSyCS), Res. Ex. 45, 2026-01-28, https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf, Arts. 5-34 (voltage), 5-38/5-39 (damping), 5-43 (rotor angle), 3-10/5-37 (frequency bands), 5-35 (minimum frequency); evaluated by the engine (gtopt_dyn --ntsycs 1 --ntsycs-out DIR, docs/ntsycs-metricas.md), read here from ntsycs_compliance.{csv,parquet}"
         }
       }
     }

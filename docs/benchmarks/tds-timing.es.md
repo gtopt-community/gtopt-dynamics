@@ -40,7 +40,7 @@ lleva 51–66 % del tiempo BDF y ≈ 15–28 % del trapecio; (2) el
 trapecio hace 3.7–4.6 iteraciones de Newton por paso en la falla;
 (3) Chebyshev es 4–7× más lento que BDF en los casos grandes; (4) la
 evaluación del residuo de la red y las cargas (26–39 % del tiempo)
-rearma las admitancias de rama en cada llamada. La LU builtin no es el
+rearma las admitancias de rama en cada llamada. La LU gtopt-lu no es el
 cuello de botella (15–25 %).
 
 **Las 3 palancas** (§8): salida proyectada barata (−51–66 % en BDF,
@@ -83,8 +83,8 @@ modelo de 20–60 mrad con una de las dos herramientas (§6).
 
 | Herramienta | Versión | Build / entorno | Opciones |
 |---|---|---|---|
-| gtopt-dynamics | `0f22649` (rama `feat/review-refactor`) + temporizadores de fase en µs en `gtopt_dyn` | g++ 15.2, `Release` `-O3 -DNDEBUG -g`, gtopt `d13ef0b` (`gtopt.lock`); LU builtin de gtopt (la única usada) | BDF: rtol 1e-4, atol 1e-6, h_max 0.1 s (valores por defecto). Trapecio: paso fijo ½ ciclo (8.33 ms a 60 Hz, 10 ms a 50 Hz), tolerancia de Newton 1e-3. Chebyshev: `--cheb-linear schur`, N inicial 8, ventana inicial 20 ms, rtol 1e-4. Salida cada 10 ms, con y sin proyección consistente (`--consistent-output 1/0`) |
-| ANDES | 2.0.0 (CPython 3.12.13, NumPy 2.5.5, SciPy 1.18.1, kvxopt 1.3.3.4, numba 0.68.1) | venv con uv | trapecio de paso fijo ½ ciclo (`fixt=1`, `shrinkt=1`, `honest=0`, KLU), con y sin `Runtime.numba=1`; `qndf` (orden variable, `reltol=1e-4`, `abstol=1e-6`); `PV.pv2pq=1` en las mediciones de este informe (límites de Q); el arnés toma ahora `ANDES_PV2PQ` (por defecto 0, como la carga de flujo de gtopt-dynamics sin `--lf-q-limits 1`), porque un límite de Q que solo ANDES aplica parece una diferencia de inicialización (unidad 3731 de WECC 240, `cases/psid_wecc240/README.md`); carga PQ → impedancia constante (por defecto) |
+| gtopt-dynamics | `0f22649` + temporizadores de fase en µs en `gtopt_dyn` | g++ 15.2, `Release` `-O3 -DNDEBUG -g`, gtopt `d13ef0b` (`gtopt.lock`); gtopt-lu, la LU de gtopt (la única usada) | BDF: rtol 1e-4, atol 1e-6, h_max 0.1 s (valores por defecto). Trapecio: paso fijo ½ ciclo (8.33 ms a 60 Hz, 10 ms a 50 Hz), tolerancia de Newton 1e-3. Chebyshev: `--cheb-linear schur`, N inicial 8, ventana inicial 20 ms, rtol 1e-4. Salida cada 10 ms, con y sin proyección consistente (`--consistent-output 1/0`) |
+| ANDES | 2.0.0 (CPython 3.12.13, NumPy 2.5.5, SciPy 1.18.1, kvxopt 1.3.3.4, numba 0.68.1) | venv con uv | trapecio de paso fijo ½ ciclo (`fixt=1`, `shrinkt=1`, `honest=0`, KLU), con y sin `Runtime.numba=1`; `qndf` (orden variable, `reltol=1e-4`, `abstol=1e-6`); `PV.pv2pq=1` en las mediciones de este informe (límites de Q); el arnés toma ahora `ANDES_PV2PQ` (por defecto 0, como la carga de flujo de gtopt-dynamics sin `--lf-q-limits 1`), porque un límite de Q que solo ANDES aplica parece una diferencia de inicialización (unidad 3731 de WECC 240); carga PQ → impedancia constante (por defecto) |
 | PowerSimulationsDynamics.jl (PSD) | 0.16.2 (PowerSystems 5.12.5, PowerNetworkMatrices 0.20.0, OrdinaryDiffEq 6.111.0, Sundials 6.3.0), Julia 1.11.9 | entorno privado, `-t 1` | `ResidualModel` + IDA (rtol 1e-4, atol 1e-6); `MassMatrixModel` + `Trapezoid` de paso fijo ½ ciclo; `MassMatrixModel` + `Rodas5P` (rtol 1e-4, atol 1e-6); `saveat = 0.01`; cargas a impedancia constante; la primera repetición de cada proceso (compilación JIT) se descarta |
 | Dynaωo | 1.8.0 (binario Linux oficial) | `dynawo.sh jobs` | ejemplos DynaSwing incluidos (IDA orden 2 de Dynaωo); 10 s |
 
@@ -463,7 +463,7 @@ La medición directa (§4.3) da el costo real.
 
 Hallazgos:
 
-1. **El residuo domina (55–65 % del tiempo), no la LU.** La LU builtin
+1. **El residuo domina (55–65 % del tiempo), no la LU.** La LU gtopt-lu
    (factor + solve) es 15–25 %; la factorización, gracias a la
    reutilización del Jacobiano, es sólo 1–5 %.
 2. **La red se re-arma en cada evaluación.** `NetworkDae::residual`
@@ -533,9 +533,6 @@ Lectura:
     de excursión (eran 56 mrad).  **Pendiente**: el resto es
     probablemente SEXS / TGOV1, cuyos modelos en las dos herramientas
     aún no se compararon uno a uno.  PSD no corre este caso.
-  - Datos de esta comparación: `~/tmp/f5work/bench_acc/acc`, script
-    `~/tmp/f5work/bench_acc/compare.py` (casos
-    `wecc179_fault_power.dyn.json`, `wecc240_fault_power.dyn.json`).
 
 ## 7. Referencias publicadas y comparación normalizada
 
@@ -646,6 +643,14 @@ controles):
    `sqrt(norm)` deja el residuo de red como un producto disperso.
    Ganancia **estimada**: −15–25 % del tiempo total (la red y las
    cargas son 26–39 %).
+   *Hecho para la red (2026-12-23)*: una sola Y comprimida, que se
+   rearma por fila en una maniobra.  Solo el núcleo, en la red SEN de
+   3932 barras: 113–121 → 31–32 µs por residuo.
+   Las filas del Jacobiano de un grafo de control que son lineales entre
+   cambios de modo se derivan una sola vez, y sus señales se evalúan una
+   vez por llamada (prototipo, un Jacobiano: 1.3× en el caso SEN,
+   1.5–1.7× en IEEE 39, Nordic y WECC 240, 2.5× en el SEN con
+   controladores en grafo).
 3. **Newton del trapecio.** `TrapezoidalSolver::step` usa Newton
    modificado con Jacobiano viejo; si no converge en 3 iteraciones,
    descarta el iterado (`z = z0`) y rehace con Jacobiano nuevo, y sólo
@@ -669,8 +674,8 @@ Otras observaciones, de menor impacto:
 
 ## 9. Reproducir
 
-Los guiones están en `tools/tds_bench/` (rutas por defecto
-`~/tmp/stab-bench`, variable `BENCH_DIR`):
+Los guiones están en `tools/tds_bench/` (ruta por defecto
+`bench/` en el directorio actual, variable `BENCH_DIR`):
 
 - `harmonize.py`, `make_cases.py`: casos armonizados (`h.dyr`,
   `flat.dyn.json`, `fault.dyn.json`).
@@ -688,12 +693,10 @@ Los guiones están en `tools/tds_bench/` (rutas por defecto
   `gtopt_dyn` (los mismos cronómetros que `"phases"` del JSON de
   `--report`); los scripts las pasan a ms.
 
-Entornos de terceros usados (en el host de medición, fuera del repo):
-ANDES en un venv propio (`~/tmp/stab-bench/andes-venv`), PSD en un
-proyecto Julia propio (`~/tmp/stab-bench/psd-env`, depósito
-`~/.julia`, Julia de juliaup), Dynaωo como binario descomprimido en
-`~/tmp/stab-bench/dynawo` (descarga original y suma SHA-256 en
-`~/data/fuentes/dynawo`).
+Entornos de terceros usados (fuera del repo, en `BENCH_DIR`): ANDES en
+un venv propio (`andes-venv`), PSD en un proyecto Julia propio
+(`psd-env`, Julia de juliaup), Dynaωo como binario descomprimido
+(`dynawo`).
 
 ## 10. Motor de diagramas de bloques frente a modelos nativos
 
@@ -739,14 +742,13 @@ mediana (entre paréntesis, en mínimo), cada tanda:
 | WECC 179 (29 IEEEG1) | +10.6 % / +8.8 % | −1.5 % / +1.5 % | +34.1 % / +29.3 % | +4.1 % (+8.7 %) / +7.9 % (+3.9 %) |
 | WECC 240, IEEEG1 en los 103 GENROU (sintético) | +24.0 % / +27.7 % | +6.2 % / +3.7 % | +44.5 % / +57.4 % | +13.3 % (+10.6 %) / +12.1 % (+15.1 %) |
 
-Tiempos absolutos de integración (mediana, tanda 1): WECC 179 grafo
+Tiempos absolutos de integración (mediana): WECC 179 grafo
 25.6 → 19.3 ms, nativo 19.1 → 18.5 ms; WECC 240 grafo 106.1 →
 77.4 ms, nativo 73.4 → 68.3 ms (el "nativo" también baja: sus
 excitatrices ya eran grafos). Con un cronómetro menos ruidoso,
 `perf stat` sobre 60 s de WECC 240: grafo 1 024 M ciclos frente a
 942 M del nativo (+8.7 %, antes +21 %), fallos de L2 28.8 M frente a
-18.2 M (antes 56.5 M). Los casos se generan con
-`tools/tds_bench/make_ieeeg1_engine_cases.py`.
+18.2 M (antes 56.5 M).
 
 ### 10.3 SEN con una mezcla sintética de controladores
 
@@ -800,7 +802,8 @@ byte a byte a las de la base en las 14 variantes, y nativo = grafo.
 
 La escritura de la trayectoria (CSV de t y todas las incógnitas: 1 001
 filas × 11 933 columnas, 234 MB) costaba ~4 s, casi tanto como la
-integración. Dos opciones nuevas, CSV sigue por omisión:
+integración. Dos opciones nuevas (entonces CSV era el formato por
+omisión; ahora decide el nombre del archivo, docs/solvers-dae.es.md):
 
 - `--out-format parquet`: la misma tabla con el escritor Parquet
   atómico de gtopt (zstd, sin diccionarios).
@@ -830,7 +833,7 @@ congelado la parte proporcional lleva v dentro del límite, pero la
 dinámica libre (x' = ki·u) lo empuja de vuelta. Las raíces alternan
 retenido / libre a intervalos que se achican geométricamente (en el SEN
 sintético, ESST4B 34–36: 2.25e-7 → 2.3e-10 s). Con
-`--pi-sliding 1` (`BuildOptions::pi_sliding`, por omisión apagado) esa
+`--pi-sliding 1` (`BuildOptions::pi_sliding`, el valor por omisión) esa
 liberación pasa a un modo deslizante: la salida queda en el límite y x
 lo sigue (x' = (lím − kp·u − x) / 1e-4 s), la solución de Filippov sobre
 v = lím; termina cuando v vuelve a pasar el límite (retenido) o cuando
@@ -846,6 +849,15 @@ la dinámica libre apunta hacia adentro (libre).
 - SEN sintético ESST4B + PSS2A, falla: pasos 353 → 346, cruces 10 → 4;
   diferencia máxima 4.08e-2 p.u. en Efd (ESST4B 35) en el tramo
   deslizante.
+
+- SEN sintético con controladores ESST4B / PSS2A, 12 desconexiones de
+  unidades, 10 s: con `--pi-sliding 0` dos de ellas no terminan nunca.
+  Una raíz de un ESST4B cruza cada 1–50 µs de tiempo simulado desde
+  9.525 s (desconexión 2) y desde 7.423 s (desconexión 5).  Deslizando
+  terminan las 12: 242 y 252 pasos, 2 y 6 cruces; las otras diez no
+  tienen cruces.
+- Un pi cuya entrada decae (`test_pi_chatter.cpp`): 1 cruce deslizando,
+  frente a 10 000 en 1.3 ms de tiempo simulado sin ello.
 
 ### 10.6 La grilla de salida no fuerza pasos
 

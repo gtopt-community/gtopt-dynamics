@@ -87,6 +87,10 @@ struct CompiledBlock
   LimitKind limit {LimitKind::none};
   double vmin {-1e30};
   double vmax {1e30};
+  /// BlockDecl::lim_min / lim_max texts (a field name, or "=expr"): the
+  /// limits named in messages
+  std::string_view vmin_text {};
+  std::string_view vmax_text {};
   /// BlockDecl::init_state / init_from (NaN: not given)
   double x0 {std::numeric_limits<double>::quiet_NaN()};
   int x0_from {-1};  ///< BlockDecl::init_from (block index; −1: none)
@@ -101,7 +105,7 @@ struct CompiledGraph
   /// Source of each input for this record ("select" resolved).
   std::vector<std::string_view> input_endpoint {};
   /// bus.f / bus.df: the filter time constant of each input; const: its
-  /// value (NaN: none).
+  /// value; an optional slot: its value while empty (NaN: none).
   std::vector<double> input_param {};
   /// bus.*: the uid of the measured bus of each input (SignalDecl::bus;
   /// NaN or 0: the bus of the bound device)
@@ -185,6 +189,50 @@ void finish_compile(std::span<const EdgeDecl> edges, CompiledGraph& cg);
     const std::function<int(Uid)>& branch_index,
     const NetworkDae* network);
 
+/// Characteristic scales of a compiled graph (`VarScaling::nominal`,
+/// block_scales.cpp), per block: its output and its state(s).  Jackson's
+/// node scaling in dependency order: s_out = min(limit, s_in·||H||_∞),
+/// closed forms per kernel (order <= 2), the exact estimates (the power
+/// of two at or below one is taken once, by DaeProblem::set_var_scale):
+///  - inputs: Δω, Δf, f (machine.dw, bus.df, bus.f) 1e-2 p.u.; P, Q, V,
+///    I, Efd, slots and the rest 1 p.u. (`input_signal_scale`);
+///  - sum Σ s_k; gain |k|·s; lag |k|·s capped by its non-windup limit;
+///  - lead_lag: state s, output max(1, |a|)·s;
+///  - washout: state |k|·s (washout_ff: s), output min(lim, |k|/T·s);
+///  - lead_lag2: x1 s·||1/den||_∞ (1 real poles, 1/(2ζ√(1−ζ²))
+///    resonant), x2 s/a1, output s·||num/den||_∞ (RTF sections: x1 s,
+///    x2 s/(2·T9));
+///  - integrator / pi / rate_integrator: max |lim|, unlimited 1 p.u.;
+///    pi_vl: its limit signals' scale;
+///  - limiter (vss / vst) min(s, max(|vmin|, |vmax|));
+///  - exciter fields, rectifiers, saturation: 1 p.u.; timer 1 s.
+/// A feedback input not yet scaled when its loop is broken reads 1.
+struct BlockScales
+{
+  std::vector<double> out {};
+  std::vector<double> x1 {};  ///< the block's (first) state
+  std::vector<double> x2 {};  ///< lead_lag2's x2, exciter_field_vl's s
+};
+
+/// The scale of a graph input by its endpoint (`graph_scales`).
+[[nodiscard]] double input_signal_scale(std::string_view endpoint) noexcept;
+
+[[nodiscard]] BlockScales graph_scales(const CompiledGraph& cg);
+
+/// Every difference between two compiled graphs, one line each (empty:
+/// bit-identical): the parity gate between a compiled `GraphDecl` and
+/// its models.json form.  Compared: the input / output signals (a
+/// signal `param` text by value when both are numbers: the runtime form
+/// renders a literal its own way), the resolved inputs (endpoint,
+/// param, bus / branch uids and indices), every block (id, kernel,
+/// parameters, wiring, signs, state, limit kind and values, x0,
+/// x0_from), output_block, topo and whether an init_finish is bound.
+/// Numbers compare by their bits (NaN equals NaN, -0 differs from +0).
+/// The limit texts (vmin_text / vmax_text) only name limits in
+/// messages and are not compared.
+[[nodiscard]] std::vector<std::string> compiled_graph_diff(
+    const CompiledGraph& a, const CompiledGraph& b);
+
 /// Bind a declaration to one record of its parameter struct
 /// (std::invalid_argument: a select value that is not a choice).
 ///
@@ -225,8 +273,10 @@ template<class P>
     }
     cg.input_endpoint.push_back(ep);
     // bus.f / bus.df: the filter T; const: its value (empty: 0)
-    const bool has_param =
-        ep == "bus.f" || ep == "bus.df" || (ep == "const" && !in.param.empty());
+    // an optional slot: its value while empty
+    const bool has_param = ep == "bus.f" || ep == "bus.df"
+        || ((ep == "const" || (in.optional && ep.starts_with("slot.")))
+            && !in.param.empty());
     cg.input_param.push_back(
         has_param ? graph_detail::text_value(g, in.param, p) : nan);
     cg.input_bus_uid.push_back(
@@ -257,6 +307,8 @@ template<class P>
     if (bd.limit != LimitKind::none) {
       b.vmin = graph_detail::param_value(g, bd.lim_min, p);
       b.vmax = graph_detail::param_value(g, bd.lim_max, p);
+      b.vmin_text = bd.lim_min.text;
+      b.vmax_text = bd.lim_max.text;
     }
     if (!bd.init_state.text.empty()) {
       b.x0 = graph_detail::param_value(g, bd.init_state, p);
@@ -319,19 +371,45 @@ public:
              std::span<const double> z,
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
+  /// The side where the block's current mode holds
+  /// (`DaeDevice::root_hold_sign`, `kernel_root_policy`): output clamps,
+  /// limited states at their bound, gates, select switches, freezes,
+  /// timers, table segments, the PI hold roots; 0 for sqrt (its own
+  /// hysteresis), a pi sliding on its limit and the bound crossings of
+  /// a free limited state.
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  /// `kernel_root_policy` of the block owning root k.
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
+  /// The hold policy of local root k of a block with this kernel and
+  /// limit kind (undeclared for a kernel without roots): the table the
+  /// guard test checks for every kernel.
+  [[nodiscard]] static RootPolicy kernel_root_policy(Kernel kernel,
+                                                     LimitKind limit,
+                                                     int k) noexcept;
   bool update_modes(double t, std::span<const double> z) override;
   [[nodiscard]] bool has_limits() const noexcept override;
   [[nodiscard]] double limit_overshoot(
       std::span<const double> z) const override;
 
+  /// The first mode of block `id` (tests, chatter hunts; nullopt: no
+  /// such block).
+  [[nodiscard]] std::optional<int> block_mode(std::string_view id) const;
   /// Unknown carried by the output signal `id` (none: no such output, or
   /// an output that is not an unknown).
   [[nodiscard]] MaybeVar output_var(std::string_view id) const;
   /// Devices initialised by the steady-state Newton (process-wide count).
   [[nodiscard]] static long newton_init_count() noexcept;
   /// Bind a slot input (e.g. "vs") to an unknown of another device.
-  /// False when the model has no such slot input.
-  bool connect_input(std::string_view id, VarIdx var);
+  /// False when the model has no such slot input.  With its `producer`,
+  /// the input reads the producer's output while this device is
+  /// initialised if the producer is initialised already (an excitation
+  /// limiter, built before the exciters); otherwise it reads 0 there (a
+  /// PSS, at 0 in steady state, initialised after the exciter).
+  bool connect_input(std::string_view id,
+                     VarIdx var,
+                     const BlockDiagramDae* producer = nullptr);
+  /// True once initialize() has succeeded.
+  [[nodiscard]] bool initialized() const noexcept { return m_initialized_; }
   /// True when the slot input `id` is already driven (connect_input).
   [[nodiscard]] bool input_driven(std::string_view id) const;
   /// Share of an init_fallback slot input (input = gain · producer
@@ -351,6 +429,12 @@ public:
   [[nodiscard]] const CompiledGraph& graph() const noexcept { return m_g_; }
   /// Value solved for an `init` input at initialisation (Vref, Pref).
   [[nodiscard]] double init_value(std::string_view id) const;
+  /// Input `port` (0-based) of block `block` at the point `z` (NaN: no
+  /// such block or port): a read-only probe of internal signals, e.g.
+  /// what an exciter's take-over gate sees.
+  [[nodiscard]] double block_input(std::span<const double> z,
+                                   std::string_view block,
+                                   int port = 0) const;
   /// The `init` input named `ref` ("vref", "pref"): a reference a
   /// reference_change event may move.
   [[nodiscard]] std::optional<double> reference(
@@ -358,8 +442,16 @@ public:
   [[nodiscard]] std::expected<void, std::string> set_reference(
       std::string_view ref, double value) override;
   /// `pi` blocks slide on their output limit (BuildOptions::pi_sliding)
-  /// instead of chattering between held and free; default off.
-  void set_pi_sliding(bool on) noexcept { m_pi_sliding_ = on; }
+  /// instead of chattering between held and free; a device built outside
+  /// `Simulation::build` starts with it off.
+  void set_pi_sliding(bool on) noexcept
+  {
+    m_pi_sliding_ = on;
+    forget_kept_rows();
+  }
+  /// Differentiate every row again at the next `jacobian` (the kept rows
+  /// are an optimisation: the values are the same with or without).
+  void forget_kept_rows() const noexcept { m_kept_.valid = false; }
 
 private:
   static constexpr std::size_t k_max_cols = 32;
@@ -403,6 +495,9 @@ private:
     /// an init_fallback slot driven by a producer: solved as an init
     /// input at initialisation, the producer's output after
     bool solve_at_init {false};
+    /// kind var of a slot: the producer (connect_input), read at
+    /// initialisation when it is initialised already
+    const BlockDiagramDae* producer {nullptr};
   };
   /// A branch.* input at z: its value and its derivatives with respect
   /// to the four end-voltage unknowns.
@@ -492,7 +587,9 @@ private:
                                     double k,
                                     double u,
                                     double x,
-                                    std::span<double> g);
+                                    std::span<double> g,
+                                    double rc = k_default_roundoff_factor,
+                                    bool floor = true);
   /// Zero-crossing functions of block b (legacy and generic kernels).
   [[nodiscard]] int block_roots(int b) const noexcept;
   /// Output of a generic feedthrough block (and its partials).
@@ -506,9 +603,55 @@ private:
                                int r,
                                Partials* d) const;
   [[nodiscard]] double gen_mass(int b, int r) const noexcept;
-  void gen_jacobian(std::span<const double> z, int b, JacobianSink& jac) const;
+  /// Jacobian row r of block b (not exciter_field_vl).
+  void gen_jacobian_row(std::span<const double> z,
+                        int b,
+                        int r,
+                        Lin& row) const;
+  void jacobian_row(std::span<const double> z, int b, int r, Lin& row) const;
+  /// Row r of block b: the state's, or the second state's (lead_lag2).
+  [[nodiscard]] EqIdx row_of(int b, int r) const noexcept
+  {
+    const auto bi = static_cast<std::size_t>(b);
+    return eq_of(r == 0 ? var_of(bi) : m_var2_[bi].value());
+  }
+
+  // ---- Jacobian rows that do not depend on the state ------------------
+  //
+  // Most rows are linear while the modes hold (lags, lead-lags, washouts,
+  // sums and gains between states).  They are differentiated once and
+  // emitted from `m_kept_` until a mode of the device changes, or a clip
+  // on the way has another slope: inside a mode, a Newton iterate may
+  // still pass a limit.  Which rows qualify is a property of the graph
+  // (`linear_rows`), never observed from values.
+  /// The partials of a clip: of its output (in1..in3, the state) and of
+  /// its row (the same); a limiter: 1 when it passes, else 0.
+  using ClipSlopes = std::array<double, 8>;
+  struct KeptRows
+  {
+    bool valid {false};
+    std::vector<std::uint8_t> linear {};  ///< by block: its rows are kept
+    /// the modes the values were taken with: m_mode_ and m_nonwindup_
+    std::vector<std::array<int, 3>> modes {};
+    std::vector<int> clips {};  ///< the clips the kept rows go through
+    std::vector<ClipSlopes> slopes {};  ///< ... and their slopes, by clip
+    std::vector<std::uint32_t> first {};  ///< by kept row, then the end
+    std::vector<VarIdx> col {};
+    std::vector<double> val {};
+  };
+  mutable KeptRows m_kept_ {};
+  /// The blocks whose rows depend on parameters, modes and the slopes of
+  /// the `clips` only.
+  void linear_rows(std::vector<std::uint8_t>& linear,
+                   std::vector<int>& clips) const;
+  [[nodiscard]] ClipSlopes clip_slopes(std::span<const double> z, int b) const;
+  /// `m_kept_` holds the rows of the present modes and slopes (inside a
+  /// ValueScope of `z`).
+  void refresh_kept_rows(std::span<const double> z) const;
   void gen_roots(std::span<const double> z, int b, std::span<double> g) const;
   bool gen_on_root(int b, int k, std::span<double> z);
+  /// `root_hold_sign` of local root k of a generic block b.
+  [[nodiscard]] int gen_hold_sign(int b, int k) const noexcept;
   bool gen_update(std::span<const double> z, int b);
   /// A select_switch's mode from its comparison at t = 0 (in3 > thr:
   /// in1, else in2, a control exactly at the threshold included);
@@ -665,6 +808,9 @@ private:
     VarIdx var {};
     double lo {0.0};
     double hi {0.0};
+    /// A limiter's block (its OutputClamp::held widens the limits): −1
+    /// for a non-windup state.
+    int clamp {-1};
   };
   std::vector<Op> m_prog_ {};  ///< the value steps, then the row steps
   /// The value steps roots() needs (its sources only).
@@ -709,10 +855,14 @@ private:
   std::vector<std::array<double, 2>> m_sat_ {};  ///< quadratic (A, B)
   /// initialisation scratch: 1 solved, 2 being searched (reaches_init)
   mutable std::vector<std::uint8_t> m_done_ {};
+  /// m_done_ before an output's backward pass (initialize; kept so a
+  /// re-initialisation does not allocate)
+  std::vector<std::uint8_t> m_done_save_ {};
   /// var_clamp / pi_vl blocks solved backward with a limit port that
   /// leads to an init input (checked once every block is initialised)
   std::vector<int> m_init_deferred_ {};
   bool m_initializing_ {false};  ///< slot inputs read 0
+  bool m_initialized_ {false};  ///< initialize() succeeded once
   bool m_pi_sliding_ {false};  ///< set_pi_sliding
   struct Consumer
   {

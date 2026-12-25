@@ -29,3 +29,10 @@ discrete FSRA = FSR(previous step) + Ka·DELT·(Aset − a) as an algebraic
 loop through min(), which has no solution once the limiter acts: a run
 with R = 0.04, Flag 1, DELT 0.005 selects FSRA and diverges (ω + 0.38
 p.u.), so OpenIPSL cannot be the reference for that path.
+
+## Licence of the data
+
+The data derived from OpenIPSL (<https://github.com/OpenIPSL/OpenIPSL>),
+BSD-3-Clause, Copyright (c) 2016-2026 Luigi Vanfretti, ALSETLab
+(formerly SmarTS Lab) and contributors, stay under that licence:
+[`LICENSE-OpenIPSL`](LICENSE-OpenIPSL).

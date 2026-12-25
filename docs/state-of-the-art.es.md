@@ -14,7 +14,7 @@
 > primaria durante esta revisión se marcan **(no verificado)**. Versiones y
 > fechas corresponden a lo observado en noviembre de 2026.
 
-**Restricción de diseño del dueño del proyecto** (guía toda la sección 5):
+**Restricción de diseño del proyecto** (guía toda la sección 5):
 
 > *Integrar, complementar y mejorar lo disponible; pero lo que haya que
 > implementar, implementarlo directamente en C++ siguiendo la estructura y
@@ -546,11 +546,10 @@ cero/negativa (para IEC 60909 asimétrico).
 
 ### 5.3 Modelo de datos propuesto (C++26, estilo gtopt)
 
-Repositorio `gtopt-dynamics` con la misma estructura que `gtopt-market`
+Repositorio `gtopt-dynamics` con la misma estructura que gtopt
 (`include/gtopt_stability/`, `source/`, `standalone/`, `test/`, `scripts/`,
 `cases/`), enlazando la biblioteca `gtopt` para el modelo de datos.
-Los datos dinámicos van en un **side-car JSON** `*.dyn.json` (igual que el
-`*.market.json` de gtopt-market) que referencia por `uid`/nombre los
+Los datos dinámicos van en un **side-car JSON** `*.dyn.json` que referencia por `uid`/nombre los
 elementos del `planning.json` de gtopt.
 
 **(a) Atributos AC/secuencia faltantes** — dos opciones: (i) añadir campos
@@ -622,7 +621,7 @@ struct DynamicSystem
   se mapea con variante etiquetada por `"model"` (`json_tagged_variant`).
 - Parámetros escalares (`OptReal`), no `FieldSched`: la dinámica simula un
   *snapshot*. El *snapshot* (despacho) se toma del `planning.json` + salida
-  de gtopt para un (escenario, etapa, bloque) dado, o desde gtopt-market.
+  de gtopt para un (escenario, etapa, bloque) dado.
 - **Importador `.dyr`** (C++ o Python `dyr2gtopt`): cada registro PSS/E
   `IBUS 'GENROU' ID p1 … pN /` se mapea 1:1 a un elemento tipado; el orden
   de parámetros PSS/E se documenta en un `constexpr` array de nombres por
@@ -707,17 +706,10 @@ gtopt (modelo de datos, JSON, Parquet, WorkPool, plugins)
   de la dinámica. A futuro, resultados de estabilidad (márgenes de inercia,
   límites de transferencia dinámica) vuelven a gtopt como restricciones
   (`InertiaZone`/`InertiaProvision` ya existen como enganche).
-- **gtopt-market**: su mock a 30 s calcula balance, CPF y Δf de forma
-  cuasi-estática (`rt.csv`). Integraciones:
-  1. Exportar *snapshots* (estado a 30 s) → `gtopt_dyn n1` / `tds` para
-     seguridad dinámica de cada programa/reprogramación.
-  2. Reemplazar el CPF cuasi-estático por un **modelo de respuesta en
-     frecuencia** reducido (SFR multi-máquina con gobernadores reales,
-     linealizado a partir de la biblioteca) para Δf, nadir y RoCoF tras
-     disparos (`trip.csv`), y opcionalmente por la simulación RMS completa
-     para eventos seleccionados.
-- **gtopt-anax**: visualización de trayectorias (Parquet, tiempo × variable),
-  mapas de modos y *mode shapes* sobre la geografía del SEN.
+- **Respuesta en frecuencia**: un **modelo de respuesta en frecuencia**
+  reducido (SFR multi-máquina con gobernadores reales, linealizado a
+  partir de la biblioteca) para Δf, nadir y RoCoF tras disparos, y
+  opcionalmente la simulación RMS completa para eventos seleccionados.
 
 ### 5.6 Licencias
 
@@ -758,7 +750,7 @@ modelos, Kundur/Sauer-Pai/Milano).
 | **F3 – Motor RMS mínimo** | 3 meses | `DaeProblem`, trapezoidal + VDHN, Eigen/KLU, eventos de falla/apertura, GENCLS/GENROU, SEXS/IEEET1, TGOV1/HYGOV, ZIP, salida Parquet | *Flat run* 10 s con deriva < 1e-6; SMIB e IEEE 9 vs OpenIPSL/ANDES error RMS < 1 % |
 | **F4 – Pequeña señal** | 1–2 meses | Linealización (AD), eigenvalores densos y *shift-invert*, participación | Modos IEEE PES TR-18 (Kundur, 39, 68) ±1 % frecuencia |
 | **F5 – IBR y SEN** | 3–4 meses | REGC/REEC/REPC, ESST1A, GAST/IEEEG1, PSS2A, limitadores non-windup IEEE 421.5, plugin IDA, importador Infotécnica | Pruebas WECC de modelos genéricos; IEEE 39 con IBR vs Dynawo/ANDES; rendimiento G-perf-1 en ACTIVSg2000 |
-| **F6 – Validación SEN** | 2–3 meses | Caso SEN completo; ECF reproducido; integración gtopt-market (snapshots + SFR) y gtopt-anax | Nadir/RoCoF/frecuencia de establecimiento dentro de ±0.05 Hz / ±10 % vs ECF; reconstrucción cualitativa de un evento real (EAF) |
+| **F6 – Validación SEN** | 2–3 meses | Caso SEN completo; ECF reproducido | Nadir/RoCoF/frecuencia de establecimiento dentro de ±0.05 Hz / ±10 % vs ECF; reconstrucción cualitativa de un evento real (EAF) |
 | **F7 – Extensiones** | continuo | Grid-forming, HVDC, protecciones, EMT/DP (referencias DPsim/ParaEMT) | Según caso |
 
 Riesgo principal: **acceso a datos dinámicos completos del SEN**. Mitigación:

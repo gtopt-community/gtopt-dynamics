@@ -15,7 +15,10 @@
  *     F = 1 + k·Δf (linear, default)  |  (1 + Δf)^k (power, ANDES).
  *
  * Below `vlow` the load is a constant impedance (its value at vlow), as
- * the ZIP load (PSS/E PQBRAK); the switch is a root.  Δf [p.u.] is the
+ * the ZIP load (PSS/E PQBRAK); the switch is a root.  Optionally above
+ * `vhigh` too (PowerFactory's general load: constant impedance outside
+ * [udmin, udmax]), its value at vhigh, another root; unset: no upper
+ * switch (no root either).  Δf [p.u.] is the
  * bus frequency deviation, read from the shared BusFrequencyDae of
  * (bus, tf), only when kpf or kqf is non-zero.
  */
@@ -24,6 +27,7 @@
 
 #include <array>
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -51,6 +55,8 @@ public:
     bool power_form {false};  ///< F = (1 + Δf)^k instead of 1 + k·Δf
     double tf {0.02};  ///< frequency washout [s]
     double vlow {0.7};  ///< constant impedance below it [p.u.]
+    /// constant impedance above it [p.u.] (> vlow; unset: never)
+    std::optional<double> vhigh {};
     /// The shared bus-frequency measurement (bus, tf); required when
     /// kpf or kqf is non-zero.
     const BusFrequencyDae* meter {nullptr};
@@ -74,11 +80,24 @@ public:
                 JacobianSink& jac) const override;
   [[nodiscard]] std::expected<void, std::string> initialize(
       std::span<double> z) override;
-  [[nodiscard]] int num_roots() const noexcept override { return 1; }
+  /// vlow, and vhigh when set
+  [[nodiscard]] int num_roots() const noexcept override
+  {
+    return m_d_.vhigh.has_value() ? 2 : 1;
+  }
   void roots(double t,
              std::span<const double> z,
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
+  /// Each root declares its mode's side for the re-arm mask
+  /// (`DaeOptions::root_hold`): vlow (k = 0) −1 below vlow, +1 above;
+  /// vhigh (k = 1) +1 above vhigh, −1 below.  Both modes keep their
+  /// decision within the mode-hold band (`DaeOptions::mode_hold`): a
+  /// voltage hovering at a threshold switches once.
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  /// Both roots held (|V| − vlow, |V| − vhigh: one function on both
+  /// sides).
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
   bool update_modes(double t, std::span<const double> z) override;
 
   /// Consumed current at z (after shedding).
@@ -92,6 +111,7 @@ public:
   /// Consumed P + jQ at z [p.u. system base] (after shedding).
   [[nodiscard]] Complex power(std::span<const double> z) const;
   [[nodiscard]] bool low_voltage() const noexcept { return m_low_; }
+  [[nodiscard]] bool high_voltage() const noexcept { return m_high_; }
   [[nodiscard]] bool frequency_dependent() const noexcept
   {
     return m_d_.kpf != 0.0 || m_d_.kqf != 0.0;
@@ -106,10 +126,103 @@ public:
 
 private:
   struct Eval;
+  template<bool Derivatives>
+  [[nodiscard]] Eval eval(std::span<const double> z) const;
+  /// Powers of the voltages fixed by the load flow, for one exponent n.
+  struct VoltageFactors
+  {
+    double in {1.0};  ///< v0^−n
+    double low {1.0};  ///< (vlow/v0)^n
+    double high {0.0};  ///< (vhigh/v0)^n (when set)
+  };
+  /// After every change of m_v0_, m_vlow_, m_vhigh_ (`initialize`); P, Q
+  /// and the connected share are read at each evaluation.
+  void set_voltage_factors();
+
+  const DaeContext& m_ctx_;
+  Data m_d_;
+  VoltageFactors m_fp_ {}, m_fq_ {};  ///< exponents np, nq
+  double m_v0_ {1.0};
+  double m_vlow_ {0.7};  ///< min(vlow, load-flow |V|)
+  double m_vhigh_ {0.0};  ///< max(vhigh, load-flow |V|) (when set)
+  bool m_low_ {false};
+  bool m_high_ {false};
+};
+
+/// Exponential-recovery (restorative) load (Karlsson & Hill 1994; PSAT /
+/// OpenIPSL `ExponentialRecovery`), consumes; injects −I:
+///
+///   xp' = −xp/Tp + Ps(V) − Pt(V),   P = xp/Tp + Pt(V),
+///   Ps = P0 (V/V0)^αs,  Pt = P0 (V/V0)^αt          (Q alike: xq, βs, βt)
+///
+/// A voltage step meets the transient characteristic (αt, βt); the
+/// load then recovers to the steady-state one (αs, βs) in Tp (Tq): the
+/// load restoration that, with the LTCs, drives long-term voltage
+/// instability.  Below `vlow` the load is a constant impedance at its
+/// vlow value (root, as ExpLoadDae); the recovery states keep integrating
+/// with the actual |V|.  Unknowns "<load>.xp", "<load>.xq" [p.u.·s].
+class ExpRecoveryLoadDae final : public LoadDevice
+{
+public:
+  struct Data
+  {
+    std::string name {};
+    int bus {0};
+    Complex s0 {};  ///< consumed P + jQ at the load flow [p.u. system]
+    double tp {1.0}, tq {1.0};  ///< recovery time constants [s]
+    double alpha_s {0.0}, alpha_t {2.0};  ///< P exponents
+    double beta_s {0.0}, beta_t {2.0};  ///< Q exponents
+    double vlow {0.7};  ///< constant impedance below it [p.u.]
+  };
+  ExpRecoveryLoadDae(const DaeContext& ctx, Data d);
+  [[nodiscard]] std::string_view model() const noexcept override
+  {
+    return "exp_recovery_load";
+  }
+  [[nodiscard]] const std::string& name() const noexcept override
+  {
+    return m_d_.name;
+  }
+  void declare(DaeProblem& problem) override;
+  void residual(double t,
+                std::span<const double> z,
+                std::span<double> phi) const override;
+  void jacobian(double t,
+                std::span<const double> z,
+                JacobianSink& jac) const override;
+  [[nodiscard]] std::expected<void, std::string> initialize(
+      std::span<double> z) override;
+  [[nodiscard]] int num_roots() const noexcept override { return 1; }
+  void roots(double t,
+             std::span<const double> z,
+             std::span<double> g) const override;
+  bool on_root(int k, double t, std::span<double> z) override;
+  /// vlow is held (as ExpLoadDae): −1 below vlow, +1 above, and the
+  /// mode keeps its decision within the mode-hold band.
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
+  bool update_modes(double t, std::span<const double> z) override;
+
+  [[nodiscard]] Complex current(std::span<const double> z) const override;
+  [[nodiscard]] Complex s0() const noexcept override { return m_d_.s0; }
+  [[nodiscard]] bool accepts_operating_power(Complex /*s0*/) const override
+  {
+    return true;
+  }
+  void set_operating_power(Complex s0) override { m_d_.s0 = s0; }
+  /// Consumed P + jQ at z [p.u. system base] (after shedding).
+  [[nodiscard]] Complex power(std::span<const double> z) const;
+  [[nodiscard]] bool low_voltage() const noexcept { return m_low_; }
+  [[nodiscard]] VarIdx var_xp() const noexcept { return m_xp_; }
+  [[nodiscard]] VarIdx var_xq() const noexcept { return m_xq_; }
+
+private:
+  struct Eval;
   [[nodiscard]] Eval eval(std::span<const double> z) const;
 
   const DaeContext& m_ctx_;
   Data m_d_;
+  VarIdx m_xp_ {}, m_xq_ {};
   double m_v0_ {1.0};
   double m_vlow_ {0.7};  ///< min(vlow, load-flow |V|)
   bool m_low_ {false};
@@ -145,6 +258,9 @@ public:
     int bus {0};
     Complex s0 {};  ///< consumed P + jQ at the load flow [p.u. system]
     double mbase {1.0};  ///< [MVA]
+    /// > 0: mbase = mbase_per_p · P [MVA/MW], sized at every operating
+    /// point (CIM5 `pmult`); 0: `mbase` as given
+    double mbase_per_p {0.0};
     double ra {0.0}, xa {0.1}, xm {3.0};
     double r1 {0.01}, x1 {0.1};
     bool double_cage {true};
@@ -173,11 +289,12 @@ public:
       std::span<double> z) override;
   [[nodiscard]] Complex current(std::span<const double> z) const override;
   [[nodiscard]] Complex s0() const noexcept override { return m_d_.s0; }
-  [[nodiscard]] bool accepts_operating_power(Complex /*s0*/) const override
+  /// A motor runs at P > 0 only.
+  [[nodiscard]] bool accepts_operating_power(Complex s0) const override
   {
-    return true;
+    return s0.real() > 0.0;
   }
-  void set_operating_power(Complex s0) override { m_d_.s0 = s0; }
+  void set_operating_power(Complex s0) override;
 
   [[nodiscard]] double slip(std::span<const double> z) const;
   [[nodiscard]] double slip0() const noexcept { return m_s0_; }
@@ -197,6 +314,9 @@ public:
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
   bool update_modes(double t, std::span<const double> z) override;
+  /// −1 while locked (Te − Tm(0+) < 0), 0 free.
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
 
 private:
   struct Eval;

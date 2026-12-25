@@ -3,8 +3,8 @@
 
 gtopt's network fingerprint (``gtopt-network-v1``) is
 computed by ``gtopt_dyn --case NET --fingerprint`` (which builds the
-rows the way gtopt does); the GUI never builds rows or hashes itself
-(docs/gtopt-integration-review.md, DUP-2).  An engine without the flag
+rows the way gtopt does); the GUI never builds rows or hashes itself.
+An engine without the flag
 is an explicit "cannot verify", never a substitute hash.
 
 gtopt's run manifest holds the bare hex of each stage's fingerprint;
@@ -81,10 +81,7 @@ class Fingerprinter:
         if self.engine is None or not self.engine.is_file():
             return "gtopt_dyn not found: build the checkout or set GTOPT_DYN_BIN"
         if "--fingerprint" not in engine_flags(str(self.engine)):
-            return (
-                f"{self.engine} has no --fingerprint "
-                "(gtopt-dynamics feat/gtopt-case-loader)"
-            )
+            return f"{self.engine} has no --fingerprint: rebuild gtopt_dyn"
         return None
 
     def case(self, network: JsonDict) -> str:

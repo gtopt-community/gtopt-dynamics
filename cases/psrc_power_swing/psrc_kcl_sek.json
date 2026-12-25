@@ -1,0 +1,69 @@
+{
+ "options": {
+  "name": "psrc_power_swing",
+  "s_base": 100,
+  "f_base": 60
+ },
+ "bus_array": [
+  {
+   "uid": 1,
+   "name": "KCL",
+   "type": "pv",
+   "voltage": 230
+  },
+  {
+   "uid": 2,
+   "name": "SEK",
+   "type": "pq",
+   "voltage": 230
+  },
+  {
+   "uid": 3,
+   "name": "SEK_SRC",
+   "type": "slack",
+   "voltage": 230
+  }
+ ],
+ "line_array": [
+  {
+   "uid": 295,
+   "name": "2L295",
+   "bus_a": 1,
+   "bus_b": 2,
+   "r": 0.006207317,
+   "x": 0.042549609
+  },
+  {
+   "uid": 299,
+   "name": "2L299",
+   "bus_a": 1,
+   "bus_b": 2,
+   "r": 0.006207317,
+   "x": 0.042549609
+  },
+  {
+   "uid": 1,
+   "name": "Z_SEK",
+   "bus_a": 2,
+   "bus_b": 3,
+   "r": 0.000635082,
+   "x": 0.013985588
+  }
+ ],
+ "generator_array": [
+  {
+   "uid": 1,
+   "name": "KCL_G",
+   "bus": 1,
+   "pgen": 570.0,
+   "v_set": 1.0
+  },
+  {
+   "uid": 3,
+   "name": "SEK_EQ",
+   "bus": 3,
+   "pgen": -570.0,
+   "v_set": 1.0
+  }
+ ]
+}

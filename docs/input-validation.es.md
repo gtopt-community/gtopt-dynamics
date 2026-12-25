@@ -36,13 +36,15 @@ corren siempre, también dentro de `Simulation::build`.
 | Familia | Qué revisa | Reglas |
 |---|---|---|
 | `network` | opciones, barras, líneas, generadores, demandas | `enum.bus_type`, `enum.swing`, `enum.frequency_form`, `enum.frequency_reference`, `enum.unmodeled_generator`, `range.*`, `ref.bus`, `uid.duplicate`, `unique.uid` |
-| `machines` | rangos, orden de reactancias y asignación de los modelos de máquina | `range.positive`, `range.order`, `range.saturation`, `ref.generator`, `unique.machine_model`, `suspect.ra`, `share.unmodeled_constant_power` |
+| `machines` | rangos, orden de reactancias y asignación de los modelos de máquina | `range.positive`, `range.order`, `range.saturation`, `ref.generator`, `unique.machine_model`, `suspect.ra`, `share.unmodeled_constant_power`, `status.online_zero_mw` |
 | `converters` | REGC_A: rangos y referencias | `enum.converter_rate_convention`, `enum.lvplsw`, `range.*`, `ref.generator` |
 | `controllers` | excitatrices, reguladores, PSS | `range.*`, `ref.machine_model`, `ref.exciter`, `unique.exciter`, `unique.governor`, `unique.pss` |
-| `loads` | ZIP, exponenciales, motores CIM5 | `range.zip_sum`, `range.fraction`, `enum.it`, `ignored.vi`, `ignored.accel`, `ref.demand`, `unique.load_model`, `unique.zip_load` |
+| `loads` | ZIP, exponenciales, restaurativas, motores CIM5 | `range.zip_sum`, `range.fraction`, `enum.it`, `enum.pq_break`, `ignored.vi`, `ignored.accel`, `ref.demand`, `unique.load_model`, `unique.zip_load` |
+| `playback` | fuentes de reproducción (`validacion-eventos.md`) | `ref.generator`, `playback.bus`, `playback.series`, `playback.frame` |
 | `names` | nombres únicos de barras y dispositivos | `name.empty`, `unique.name` |
-| `events` | tipo, referencias y tiempos de los eventos | `enum.event_type`, `event.time`, `event.horizon`, `event.missing_ref`, `event.admittance`, `event.clear_order`, `event.clear_without_fault` |
+| `events` | tipo, referencias y tiempos de los eventos | `enum.event_type`, `event.time`, `event.horizon`, `event.missing_ref`, `event.admittance`, `event.clear_order`, `event.clear_without_fault`, `enum.fault_type`, `range.fraction`, `ref.ltc` (consigna de un LTC) |
 | `protections` | medidores, relés, EDAC / EDAG | `enum.protection`, `protection.*`, `range.protection`, `edac.total_share`, `ref.line`, `ref.loop` |
+| `discrete_controls` | LTC y shunts conmutables ([`ltc-shunts.md`](ltc-shunts.md)) | `ref.line`, `ref.bus`, `unique.ltc`, `enum.direction`, `ltc.direction`, `enum.timer`, `range.positive`, `range.non_negative`, `range.order`, `range.nonzero`, `range.steps_on`, `ltc.initial_tap`; avisos `ltc.hunting`, `switched_shunt.steps_on` |
 
 Además, un caso que no se puede leer produce un único error de la
 familia `load`, regla `load.parse`, con el mensaje del parser.
@@ -78,6 +80,20 @@ Severidad:
   - `share.unmodeled_constant_power`: los generadores sin modelo
     dinámico tomados como potencia constante superan el 20 % de los MW
     programados (`options.unmodeled_generator` elige otra forma);
+  - `status.online_zero_mw`: una máquina sincrónica rotante (GENCLS
+    con H > 0, GENROU, GENSAL, GENROE, GENSAE, sexto orden; no un SVC,
+    un convertidor formador de red ni una fuente de playback, para los
+    que 0 MW es lo normal; no la de la barra slack, cuya `pgen` es solo
+    un valor inicial) con `pgen` = 0 y sin estado explícito (`active`
+    sin fijar) queda en línea a 0 MW, girando, con su inercia, AVR y
+    regulador.  Es legítimo (condensador sincrónico, reserva en giro),
+    por eso es advertencia; `active = false` la saca (fuera del flujo de
+    carga y disparo en t = 0, `out_of_service.hpp`) y `active = true`
+    confirma que gira.  `tools/scan_online_zero_mw.py [cases/]` aplica la
+    misma regla sobre los JSON sin el binario (los casos incluidos no
+    tienen ninguna: g13 del Nordic es condensador sincrónico y G 02 del
+    IEEE 39 es la unidad de referencia del original, ambas con
+    `active = true`);
   - `ignored.*`: un campo leído que el modelo no usa.
 
 ## 3. Línea de comandos
@@ -105,6 +121,10 @@ if (!r.ok()) {
 }
 ```
 
+- `t_end` es el horizonte de la corrida: un evento en él o después es un
+  error (`event.horizon`), porque la corrida lo dejaría fuera.  La línea
+  de comandos rechaza esa corrida (salida 2; `--check` con `--t-end` la
+  informa), y también `StabilityEnv::solve` y el oráculo (`E_INPUT`).
 - `count_rule(r, "range.positive")` cuenta los hallazgos de una regla
   (lo usan las pruebas).
 - Una familia nueva se agrega en `case_check_registry()` con
@@ -132,10 +152,10 @@ GTOPT_SOURCE_DIR=<checkout de gtopt.lock> python/setup_env.sh
 python/.venv/bin/gtopt_stability_check_input \
   --case caso.json --dyn caso.dyn.json [--manifest gtopt_manifest.json --stage 1]
 python/.venv/bin/gtopt_stability_check_output --trajectory t.csv \
-  --report r.json --protection-out prot/ [--profile cen --t-event 1 --t-clear 1.1]
+  --report r.json --protection-out prot/ [--profile cen --ntsycs-out ntsycs/]
 ```
 
-- **Motor cerrado por defecto** (gtopt #798): `GTOPT_DYN_BIN` o un
+- **Motor cerrado por defecto**: `GTOPT_DYN_BIN` o un
   build de este checkout (`build*/standalone/gtopt_dyn`); el `PATH`
   solo con `GTOPT_ALLOW_PATH_TOOLS=1`, con advertencia (el mismo
   resolvedor de `gtopt_shared.gtopt_binary`). `gtopt_shared` y
@@ -153,7 +173,9 @@ python/.venv/bin/gtopt_stability_check_output --trajectory t.csv \
   `angle_separation`: dispersión de ángulos de rotor > 180°, sin las
   unidades desconectadas de `events.csv`, `settling`: dw aún varía al
   final) y criterios por perfil. Nadir y RoCoF se leen de
-  `frequency_metrics.csv` (los calcula el motor). `reference`
+  `frequency_metrics.csv` y los veredictos NTSyCS de
+  `ntsycs_compliance.{csv,parquet}` (`--ntsycs-out`); los calcula el
+  motor. `reference`
   (costosa, `--costly`): la trayectoria contra una CSV de referencia.
 - Código de salida 1 con un error de nivel 1 o un hallazgo CRITICAL.
 
@@ -164,7 +186,7 @@ banda: advertencia (nunca error). Fuente principal, legible y citada
 por página: Xu, Birchfield, Shetye, Overbye, *Creation of synthetic
 electric grid models for transient stability studies*, IREP 2017,
 fig. 10 p. 4 (rangos aceptables, según el PSS/E Program Application
-Guide); copia en `~/data/fuentes/papers/stability_params/`. Las cotas
+Guide). Las cotas
 se aplican inclusivas; la cota inferior 4·DELT (cuatro pasos) no se
 aplica.
 
@@ -191,16 +213,54 @@ Bandas con `"status": "unverified"` (fuente sin copia legible: Kundur
 
 `generic` (por defecto) es neutro: solo las revisiones físicas.
 `--profile cen` aplica la NTSyCS 2026 (CNE, Res. Ex. 45, 2026-01-28,
-<https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf>):
+<https://www.cne.cl/wp-content/uploads/2026/02/2026.01.28_NTSyCS_RES45.pdf>).
 
-| criterio | valor | artículo |
-|----------|-------|----------|
-| frecuencia mínima | 48,30 Hz | 5-35 (ST ≥ 200 kV; la tolerancia de 200 ms bajo 200 kV no se aplica) |
-| RoCoF | 2 Hz/s en 500 ms (advertencia) | 3-11 c) |
-| tensión 50 ms después del despeje | ≥ 0,70 p.u. | 5-34 |
-| tensión bajo 0,80 p.u. | ≤ 1 s | 5-34 |
-| banda ±10 % del valor final | dentro de 20 s | 5-34 |
+Los criterios de la NTSyCS tienen una sola fuente: el motor
+(`gtopt_dyn --ntsycs 1 --ntsycs-out DIR`, `docs/ntsycs-metricas.md`).
+Con `--profile cen` la revisión `ntsycs` lee su tabla
+`ntsycs_compliance` (CSV o Parquet, con pyarrow) y da un hallazgo por
+criterio: INFO si todas las filas cumplen (con el elemento de menor
+margen), y si no la severidad de `ntsycs_engine.severity` en
+`criteria.json` (CRITICAL; `voltage_settling` WARNING) con el peor
+elemento, valor, límite, margen y unidad, y hasta cinco elementos más
+que fallan. Un detalle "operating point" (la barra ya estaba bajo el
+umbral antes de la contingencia) se señala en la acción.
 
-El amortiguamiento ≥ 5 % (art. 5-38/5-39) necesita la potencia activa
-de la línea más cargada, que la trayectoria aún no trae: queda fuera.
+| criterio | valor | artículo | dónde |
+|----------|-------|----------|-------|
+| `voltage_min`, `voltage_low_time`, `voltage_settling` | 0,70 p.u. a 50 ms del despeje; ≤ 1 s bajo 0,80 p.u.; ±10 % en 20 s | 5-34 | motor |
+| `damping` | ζ ≥ 5 % | 5-38 / 5-39 | motor |
+| `rotor_angle` | ≤ 120° respecto del eje inercial | 5-43 | motor |
+| `frequency_band`, `frequency_min` | tiempos del art. 3-10; 0 s bajo 48,30 Hz | 3-10 / 5-37, 5-35 | motor |
+| RoCoF | 2 Hz/s en 500 ms (advertencia) | 3-11 c) | Python, de `frequency_metrics.csv` (el motor no lo evalúa) |
+
+**Sin la tabla** el perfil `cen` falla (CRITICAL) y pide correr de nuevo
+con `--ntsycs 1 --ntsycs-out DIR`. No se recalcula en Python: las
+métricas necesitan la red (tensión nominal de las barras, líneas
+cercanas a la contingencia, H·S de las máquinas) y el registro de
+eventos, que solo tiene el motor, y no hay enlace de Python a la
+biblioteca C++; reimplementarlas sería volver a tener dos convenciones.
+Invocar el motor desde aquí tampoco sirve: habría que repetir la
+simulación completa, que no es una revisión barata.
+
+La dispersión de ángulos > 180° (`angle_separation`) se mantiene: es la
+revisión física de pérdida de sincronismo de todos los perfiles, no el
+criterio de 120° del art. 5-43.
+
+**`--voltage-check legacy`** (obsoleta; `FutureWarning` y un hallazgo
+NOTE) vuelve a la convención anterior de Python para la tensión
+(art. 5-34) y la frecuencia mínima (art. 5-35), sin leer la tabla. Las
+diferencias con el motor:
+
+| criterio | `legacy` (Python) | motor |
+|----------|-------------------|-------|
+| 0,70 p.u. | necesita `--t-clear` a mano; mínimo en las muestras desde t_despeje + 50 ms | despeje tomado de los eventos; interpola en t_despeje + 50 ms |
+| bajo 0,80 p.u. | intervalo más largo desde t = 0, incluida la falla, entre muestras (sin interpolar) | desde el despeje, cruces interpolados; marca "operating point" |
+| banda ±10 % | desviación máxima después de t_evento + 20 s respecto de la última muestra; una corrida más corta da solo una NOTE | tiempo hasta entrar sin salir a la banda en torno al promedio del último 1 s; falla si no entra |
+| barras | todas las de la trayectoria | las energizadas; `ntsycs_bus_kv_min` filtra por tensión nominal |
+| 48,30 Hz | nadir de cada señal de `frequency_metrics.csv` | tiempo bajo 48,30 Hz de la frecuencia del COI (u otras, `ntsycs_f_signals`) |
+| amortiguamiento, ángulo 5-43, bandas 3-10 | no se evalúan | sí |
+
+Un perfil sin `ntsycs_engine` (una tabla propia con `--criteria`) sigue
+aplicando sus criterios `v_*` y `f_min_hz` de Python, sin advertencia.
 `--criteria FILE` reemplaza la tabla completa.

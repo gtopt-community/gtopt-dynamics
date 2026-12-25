@@ -2,8 +2,7 @@
   "version": 2,
   "network": "../pf2gtopt_ieee39/IEEE_39.net.json",
   "options": {
-    "unmodeled_generator": "constant_power",
-    "relay_f_dropout_hz": 0.0
+    "unmodeled_generator": "constant_power"
   },
   "gencls_array": [
     {
@@ -107,14 +106,149 @@
       "xdp": 0.031
     }
   ],
+  "exp_load_array": [
+    {
+      "uid": 1,
+      "name": "Load 03",
+      "demand": 1,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 2,
+      "name": "Load 04",
+      "demand": 2,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 3,
+      "name": "Load 07",
+      "demand": 3,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 4,
+      "name": "Load 08",
+      "demand": 4,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 5,
+      "name": "Load 12",
+      "demand": 5,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 6,
+      "name": "Load 15",
+      "demand": 6,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 7,
+      "name": "Load 16",
+      "demand": 7,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 8,
+      "name": "Load 18",
+      "demand": 8,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 9,
+      "name": "Load 20",
+      "demand": 9,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 10,
+      "name": "Load 21",
+      "demand": 10,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 11,
+      "name": "Load 23",
+      "demand": 11,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 12,
+      "name": "Load 24",
+      "demand": 12,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 13,
+      "name": "Load 25",
+      "demand": 13,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 14,
+      "name": "Load 26",
+      "demand": 14,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 15,
+      "name": "Load 27",
+      "demand": 15,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 16,
+      "name": "Load 28",
+      "demand": 16,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 17,
+      "name": "Load 29",
+      "demand": 17,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 18,
+      "name": "Load 31",
+      "demand": 18,
+      "np": 2.0,
+      "nq": 2.0
+    },
+    {
+      "uid": 19,
+      "name": "Load 39",
+      "demand": 19,
+      "np": 2.0,
+      "nq": 2.0
+    }
+  ],
   "tgov1_array": [
     {
       "uid": 1,
       "name": "G 01.gov",
       "generator": 1,
-      "r": 0.0032749518582076845,
+      "r": 0.005,
       "t1": 0.5,
-      "vmax": 15.267401,
+      "vmax": 10.000001,
       "vmin": 0.0,
       "t2": 3.0,
       "t3": 10.0,
@@ -124,9 +258,9 @@
       "uid": 2,
       "name": "G 02.gov",
       "generator": 2,
-      "r": 0.009600430099268448,
+      "r": 0.009553653317028432,
       "t1": 0.5,
-      "vmax": 1e-06,
+      "vmax": 5.233601,
       "vmin": 0.0,
       "t2": 3.0,
       "t3": 10.0,
@@ -371,6 +505,120 @@
         "xdp"
       ],
       "fallback_source": "Athay, Podmore, Virmani, IEEE Trans. PAS-98(2):573-584, 1979, doi:10.1109/TPAS.1979.319407; as tabulated in M. A. Pai, Energy Function Analysis for Power System Stability, Kluwer 1989, App. A (H, x'd on 100 MVA)"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 1,
+      "block": "General Load Type",
+      "frame": "Load 03"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 2,
+      "block": "General Load Type",
+      "frame": "Load 04"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 3,
+      "block": "General Load Type",
+      "frame": "Load 07"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 4,
+      "block": "General Load Type",
+      "frame": "Load 08"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 5,
+      "block": "General Load Type",
+      "frame": "Load 12"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 6,
+      "block": "General Load Type",
+      "frame": "Load 15"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 7,
+      "block": "General Load Type",
+      "frame": "Load 16"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 8,
+      "block": "General Load Type",
+      "frame": "Load 18"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 9,
+      "block": "General Load Type",
+      "frame": "Load 20"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 10,
+      "block": "General Load Type",
+      "frame": "Load 21"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 11,
+      "block": "General Load Type",
+      "frame": "Load 23"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 12,
+      "block": "General Load Type",
+      "frame": "Load 24"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 13,
+      "block": "General Load Type",
+      "frame": "Load 25"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 14,
+      "block": "General Load Type",
+      "frame": "Load 26"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 15,
+      "block": "General Load Type",
+      "frame": "Load 27"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 16,
+      "block": "General Load Type",
+      "frame": "Load 28"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 17,
+      "block": "General Load Type",
+      "frame": "Load 29"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 18,
+      "block": "General Load Type",
+      "frame": "Load 31"
+    },
+    {
+      "array": "exp_load_array",
+      "uid": 19,
+      "block": "General Load Type",
+      "frame": "Load 39"
     }
   ]
 }

@@ -65,6 +65,7 @@ RunReport sample_report()
   rep.mode_events = 1;
   rep.scheduled_events = 2;
   rep.reinits = 3;
+  rep.reinit_fallbacks = 1;
   rep.linear_backend = "builtin";
   return rep;
 }
@@ -104,6 +105,7 @@ TEST_CASE("log_run_stats: info summary, debug detail")  // NOLINT
     CHECK(lines.size() == 4);
     CHECK(any_contains(lines, "debug", "histogram 1:10 3:88"));
     CHECK(any_contains(lines, "debug", "reinit Newton 7"));
+    CHECK(any_contains(lines, "debug", "rounds without the kept factors 1"));
     CHECK(any_contains(lines, "debug", "output projection Newton 3"));
     CHECK(
         any_contains(lines, "debug", "jacobian nnz 54067, LU nnz(L+U) 62188"));

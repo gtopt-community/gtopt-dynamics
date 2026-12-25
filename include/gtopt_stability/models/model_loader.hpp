@@ -144,6 +144,13 @@ private:
     const RuntimeGraphProgram& program,
     const ParamResolver& resolver);
 
+struct JsonModelFile;
+
+/// Parse models.json text (UTF-8, strict JSON); `source` names the file in
+/// errors.  Nothing is validated beyond the JSON contract.
+[[nodiscard]] std::expected<JsonModelFile, std::string> parse_model_file(
+    std::string_view source, std::string_view text);
+
 class ModelLoader
 {
 public:
@@ -159,10 +166,20 @@ public:
   [[nodiscard]] std::expected<void, std::string> load_text(
       std::string_view source, std::string_view text);
 
+  /// `load_text` of an already parsed file (`parse_model_file`).
+  [[nodiscard]] std::expected<void, std::string> load_models(
+      std::string_view source, const JsonModelFile& file);
+
   /// `load_text` on a file through gtopt's file layer (the path
   /// sandbox, `.json.gz` / `.json.zst` decompressed in memory).
   [[nodiscard]] std::expected<void, std::string> load_file(
       const std::filesystem::path& path);
+
+  /// Every models.json of a directory tree, recursively (nested library
+  /// packages included), in path order: the models merge with the same
+  /// uniqueness rules as sequential `load_file` calls (no shadowing).
+  [[nodiscard]] std::expected<void, std::string> load_directory(
+      const std::filesystem::path& dir);
 
   [[nodiscard]] bool contains(std::string_view model) const noexcept;
   /// The validated declaration of a loaded model (nullptr: not loaded).

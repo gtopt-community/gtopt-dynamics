@@ -52,7 +52,8 @@ private:
 [[nodiscard]] std::expected<ModelRole, std::string> oracle_role(
     const ModelInstance& inst)
 {
-  const std::string_view role = inst.role.value_or("governor");
+  // owned: value_or returns a temporary
+  const std::string role {inst.role.value_or("governor")};
   if (role == "governor") {
     return ModelRole::governor;
   }
@@ -127,7 +128,7 @@ std::expected<ExtraControllersFn, std::string> make_model_instance_wiring(
       if (!src) {
         return std::unexpected(src.error());
       }
-      MapParamResolver resolver {inst.params};
+      const MapParamResolver resolver {inst.params};
       auto compiled = loader.compile(inst.model, resolver);
       if (!compiled) {
         return std::unexpected(std::format(
@@ -174,7 +175,7 @@ std::expected<OracleVerdict, EnvError> oracle_evaluate(
   const double f_base = request.system.options.fbase();
   if (request.system.options.f_base && !(f_base > 0.0)) {
     return std::unexpected(oracle_input(std::format(
-        "f_base = {} must be > 0 (#1062)", f_base)));
+        "f_base = {} must be > 0", f_base)));
   }
   if (!(request.horizon_t > 0.0)) {
     return std::unexpected(
@@ -223,30 +224,19 @@ std::expected<OracleVerdict, EnvError> oracle_evaluate(
   metric("rocof", result->rocof);
   metric("voltage", result->voltage);
   if (request.record_trajectories) {
-    // the margin run records none (oracle mode): a second, identical
-    // build and run samples the trajectory (bit-identical: a fresh build
-    // is deterministic)
-    BuildOptions build_opts {};
-    build_opts.extra_controllers = *wiring;
-    auto sim = Simulation::build(request.system, request.dynamics, build_opts);
-    if (!sim) {
-      return std::unexpected(
-          EnvError {.code = EnvStatus::input, .message = sim.error()});
-    }
-    (*sim)->set_extra_events(request.contingency);
+    // the margin run records none (oracle mode) and may stop early: a
+    // second run on the built environment, from the same initial point,
+    // samples the whole horizon
     SimulationOptions so {};
     so.solver = opts.solver;
     so.dae = opts.dae;
     so.t_end = request.horizon_t;
     so.output_dt = request.output_dt;
-    so.record_trajectory = true;
-    Trajectory traj;
-    auto rep = (*sim)->run(so, traj);
-    if (!rep) {
-      return std::unexpected(
-          EnvError {.code = EnvStatus::solve, .message = rep.error()});
+    auto traj = (*env)->trajectory(request.contingency, std::move(so));
+    if (!traj) {
+      return std::unexpected(std::move(traj.error()));
     }
-    verdict.trajectories = std::move(traj);
+    verdict.trajectories = std::move(*traj);
   }
   return verdict;
 }
@@ -286,7 +276,7 @@ std::expected<OracleRequest, std::string> parse_oracle_request(
   request.system.line_array = std::move(file.system.line_array);
   request.system.generator_array = std::move(file.system.generator_array);
   request.dynamics = std::move(file.dynamics);
-  // the demand zip of the gtopt contract (#1062): given shares verbatim
+  // the demand zip of the gtopt contract: given shares verbatim
   // (each triple sums to 1), absent: constant power (pp = qp = 1) — both
   // become explicit zip_load records, so the engine's no-record default
   // (all impedance) never leaks in
@@ -303,12 +293,14 @@ std::expected<OracleRequest, std::string> parse_oracle_request(
       zip.qz = d.zip->qz.value_or(0.0);
       zip.qi = d.zip->qi.value_or(0.0);
       zip.qp = d.zip->qp.value_or(0.0);
-      // a triple entirely unset defaults to constant power (like an
-      // absent zip): the given shares are deltas over that default
-      if (!d.zip->pz && !d.zip->pi && !d.zip->pp) {
+      // a triple entirely unset — or all zero, which is how gtopt
+      // serialises its default ZipLoad (plain doubles, "all zeros =
+      // fixed PQ", gtopt demand.hpp) — is constant power, like an
+      // absent zip
+      if (*zip.pz == 0.0 && *zip.pi == 0.0 && *zip.pp == 0.0) {
         zip.pp = 1.0;
       }
-      if (!d.zip->qz && !d.zip->qi && !d.zip->qp) {
+      if (*zip.qz == 0.0 && *zip.qi == 0.0 && *zip.qp == 0.0) {
         zip.qp = 1.0;
       }
       const auto check =
@@ -334,7 +326,7 @@ std::expected<OracleRequest, std::string> parse_oracle_request(
         return std::unexpected(r.error());
       }
     } else {
-      // constant power (#1062): every share explicit — an unset share
+      // constant power: every share explicit — an unset share
       // reads as the engine's all-impedance default (pz = qz = 1)
       zip.pz = 0.0;
       zip.pi = 0.0;
@@ -416,6 +408,7 @@ std::string oracle_verdict_to_json(const OracleVerdict& verdict)
   for (const auto& m : verdict.metrics) {
     MetricOut mo {
         .name = std::string {m.name},
+        .verdict = std::string {verdict_name(m.margin.verdict)},
         .unit = std::string {m.margin.unit},
         .criterion = m.criterion,
         .t = m.margin.t,

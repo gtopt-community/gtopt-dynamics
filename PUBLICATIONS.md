@@ -85,8 +85,8 @@ the core; GPL/LGPL tools are used only as external oracles
   *arXiv:2308.02921*, 2023 —
   [repository](https://github.com/NREL-Sienna/PowerSimulationsDynamics.jl)
   (BSD-3-Clause). PSS®E-grade reference trajectories of the OMIB,
-  three-bus and WECC cases (`cases/psd_*`, `cases/andes_wecc179`,
-  `cases/psid_wecc240`).
+  three-bus and WECC cases (`cases/psd_*`; the WECC case data is not distributed
+  here).
 - H. Haugdal et al., *TOPS (Tiny Open Power System Simulator)* —
   [repository](https://github.com/hallvar-h/TOPS) (MIT). PowerFactory-grade
   reference of the Kundur two-area case (`cases/kundur_k2a`, commit
@@ -96,7 +96,7 @@ the core; GPL/LGPL tools are used only as external oracles
   Systems*, vol. 36, no. 2, pp. 1373–1384, 2021.
   DOI: [10.1109/TPWRS.2020.3017019](https://doi.org/10.1109/TPWRS.2020.3017019)
   — the ANDES simulator ([repository](https://github.com/CURENT/andes)),
-  reference of the IEEE 14-bus load and REGC cases (`cases/andes_ieee14_*`).
+  reference of the IEEE 14-bus load and REGC cases (case files not distributed here).
 - L. Vanfretti, T. Rabuzin, M. Baudette and M. Murad, "iTesla Power
   Systems Library (iPSL): A Modelica library for phasor time-domain
   simulations," *SoftwareX*, vol. 5, pp. 84–88, 2016.

@@ -1,0 +1,77 @@
+{
+ "options": {
+  "name": "dynawo_hvdc_vsc",
+  "s_base": 100,
+  "f_base": 50
+ },
+ "bus_array": [
+  {
+   "uid": 1,
+   "name": "InfBus1",
+   "type": "slack"
+  },
+  {
+   "uid": 2,
+   "name": "Conv1",
+   "type": "pq"
+  },
+  {
+   "uid": 3,
+   "name": "Conv2",
+   "type": "pq"
+  },
+  {
+   "uid": 4,
+   "name": "InfBus2",
+   "type": "slack"
+  }
+ ],
+ "line_array": [
+  {
+   "uid": 1,
+   "name": "Line1",
+   "bus_a": 1,
+   "bus_b": 2,
+   "r": 0.00037,
+   "x": 0.013
+  },
+  {
+   "uid": 2,
+   "name": "Line2",
+   "bus_a": 4,
+   "bus_b": 3,
+   "r": 0.00037,
+   "x": 0.0093
+  }
+ ],
+ "generator_array": [
+  {
+   "uid": 1,
+   "name": "InfBus1",
+   "bus": 1,
+   "pgen": 900,
+   "v_set": 1.08
+  },
+  {
+   "uid": 2,
+   "name": "HVDC Conv1",
+   "bus": 2,
+   "pgen": -900,
+   "qgen": -270
+  },
+  {
+   "uid": 3,
+   "name": "HVDC Conv2",
+   "bus": 3,
+   "pgen": 898.057,
+   "qgen": -270
+  },
+  {
+   "uid": 4,
+   "name": "InfBus2",
+   "bus": 4,
+   "pgen": -898.057,
+   "v_set": 1.04
+  }
+ ]
+}

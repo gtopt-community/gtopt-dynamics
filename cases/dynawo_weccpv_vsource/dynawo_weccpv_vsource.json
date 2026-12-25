@@ -1,0 +1,58 @@
+{
+  "options": {
+    "name": "dynawo_weccpv_vsource",
+    "s_base": 100,
+    "f_base": 50
+  },
+  "bus_array": [
+    {
+      "uid": 1,
+      "name": "INF",
+      "type": "slack"
+    },
+    {
+      "uid": 2,
+      "name": "HV",
+      "type": "pq"
+    },
+    {
+      "uid": 3,
+      "name": "LV",
+      "type": "pv"
+    }
+  ],
+  "line_array": [
+    {
+      "uid": 1,
+      "name": "LINE",
+      "bus_a": 2,
+      "bus_b": 1,
+      "r": 0.0,
+      "x": 0.3
+    },
+    {
+      "uid": 2,
+      "name": "TR",
+      "bus_a": 3,
+      "bus_b": 2,
+      "r": 0.0,
+      "x": 0.15
+    }
+  ],
+  "generator_array": [
+    {
+      "uid": 1,
+      "name": "GINF",
+      "bus": 1,
+      "pgen": 0,
+      "v_set": 1.0
+    },
+    {
+      "uid": 2,
+      "name": "PV",
+      "bus": 3,
+      "pgen": 70,
+      "v_set": 1.0708596
+    }
+  ]
+}

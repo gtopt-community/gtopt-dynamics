@@ -85,7 +85,7 @@ void check_same_verdict(const OracleVerdict& a, const OracleVerdict& b)
 
 }  // namespace
 
-TEST_CASE("oracle request: zip of the demand contract (#1062)")  // NOLINT
+TEST_CASE("oracle request: zip of the demand contract")  // NOLINT
 {
   const auto parse_with = [](const char* zip)
   {
@@ -126,6 +126,21 @@ TEST_CASE("oracle request: zip of the demand contract (#1062)")  // NOLINT
     CHECK(*z.qp == 1.0);  // Q triple unset: constant power
     CHECK(*z.qz == 0.0);  // the engine default (qz = 1) never leaks
   }
+  SUBCASE("gtopt's serialised zip: an all-zero triple is constant power")
+  {
+    // gtopt's ZipLoad has plain doubles: every share is written, and
+    // "all zeros = fixed PQ" (gtopt demand.hpp) — never "sum to 0"
+    const auto r = parse_with(R"(, "zip": {"pz": 0.4, "pi": 0, "pp": 0.6,
+        "qz": 0, "qi": 0, "qp": 0})");
+    REQUIRE_MESSAGE(r.has_value(), error_of(r));
+    REQUIRE(r->dynamics.zip_load_array.size() == 1);
+    const auto& z = r->dynamics.zip_load_array.front();
+    CHECK(*z.pz == 0.4);
+    CHECK(*z.pp == 0.6);
+    CHECK(*z.qz == 0.0);
+    CHECK(*z.qi == 0.0);
+    CHECK(*z.qp == 1.0);
+  }
   SUBCASE("shares that do not sum to 1 are an error")
   {
     const auto r = parse_with(R"(, "zip": {"pz": 0.2, "pp": 0.3})");
@@ -141,7 +156,7 @@ TEST_CASE("oracle request: zip of the demand contract (#1062)")  // NOLINT
   }
 }
 
-TEST_CASE("oracle evaluate: f_base must be positive (#1062)")  // NOLINT
+TEST_CASE("oracle evaluate: f_base must be positive")  // NOLINT
 {
   OracleRequest request {};
   request.system.options.f_base = 0.0;
@@ -151,7 +166,7 @@ TEST_CASE("oracle evaluate: f_base must be positive (#1062)")  // NOLINT
   CHECK(std::string {verdict.error().message}.contains("f_base"));
 }
 
-TEST_CASE("oracle wiring: a models.json instance per generator uid (#1054)")  // NOLINT
+TEST_CASE("oracle wiring: a models.json instance per generator uid")  // NOLINT
 {
   ModelLoader loader;
   const auto loaded =
@@ -247,6 +262,7 @@ TEST_CASE("oracle evaluate: the slow-cleared fault is unstable, twice")  // NOLI
   const auto* spread = metric_of(*a, "angle_spread");
   REQUIRE(spread != nullptr);
   CHECK(spread->margin.value < 0.0);
+  CHECK(spread->margin.verdict == Verdict::fail);
   const auto b = oracle_evaluate(request);
   REQUIRE_MESSAGE(b.has_value(), error_of(b));
   check_same_verdict(*a, *b);
@@ -280,6 +296,7 @@ TEST_CASE("oracle verdict: the JSON round-trips")  // NOLINT
   for (std::size_t k = 0; k < out.metrics.size(); ++k) {
     CHECK(out.metrics[k].name == verdict->metrics[k].name);
     CHECK(out.metrics[k].margin == verdict->metrics[k].margin.value);
+    CHECK(out.metrics[k].verdict == "pass");
   }
 }
 

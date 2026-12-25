@@ -17,7 +17,7 @@ sola vez: los dispositivos guardan sus modos, así que cada corrida es un
 estable ante estas contingencias, y con qué margen?" muchas veces por
 bloque) eso repite el trabajo caro que no cambia entre consultas.
 
-El oráculo existe para producir cortes de SDDP / UC (#953: duales de la
+El oráculo existe para producir cortes de SDDP / UC (duales de la
 parte convexa y cortes de factibilidad desde la simulación). Por eso el
 resultado son **márgenes con signo y, opcionalmente, sus gradientes**
 respecto de las entradas del despacho, no un booleano (§3).
@@ -54,6 +54,8 @@ public:
                         std::span<const std::complex<double>> v);
   void set_branch_status(std::span<const BranchIdx>,
                          std::span<const std::uint8_t> in_service);
+  // el punto completo, para consultas repetidas
+  std::expected<void, EnvError> set_operating_point(const OperatingPoint&);
   std::expected<InitReport, EnvError> initialize();  // determinista (§2.1)
 
   // contingencias sobre el mismo punto
@@ -68,7 +70,7 @@ public:
 `EnvError` lleva el mismo código que el enum C de §6 más el mensaje.
 
 - **build** (por topología): `DaeProblem::finalize` (patrón grabado),
-  orden y análisis simbólico de la LU builtin, admitancias de rama y
+  orden y análisis simbólico de la LU gtopt-lu, admitancias de rama y
   Y-bus (`acpf::branch_blocks`, paso 6), constantes ZIP, bancos de
   frecuencia de barra, relés. Un cambio de estado de servicio **no**
   rehace el patrón: los elementos fuera de servicio quedan en el patrón
@@ -79,6 +81,18 @@ public:
   llamada por arreglo, no una por elemento). Los índices son un detalle
   privado del env; gtopt y el proyector reducido → completo trabajan con
   uid y los traducen con `lookup` una sola vez, tras crear el env.
+- **Qué conserva un punto.**  Los cuatro setters parciales cambian los
+  elementos que listan y nada más: un elemento no listado conserva el
+  valor de la consulta anterior, y también el estado de servicio cuando
+  `in_service` va vacío (C: NULL).  Quien quiere un cero lo escribe.
+  `set_operating_point` recibe todos los vectores completos (un valor
+  ausente o no finito es un error de entrada y nada cambia), así que nada
+  de la consulta anterior sobrevive; sin `bus_v` el punto no trae
+  tensiones.  Un host C logra lo mismo listando todos los elementos, con
+  `in_service`, en cada punto.  P = 0 con `in_service = 1` es una unidad
+  sincronizada (inercia, control de tensión, regulador); con
+  `in_service = 0` está apagada.  Son dos sistemas y pueden tener
+  veredictos opuestos: el env nunca infiere uno del otro.
 - **initialize()**: flujo de carga (gtopt acpf) e inicialización de los
   dispositivos, siempre desde el punto recibido (§2.1); repara solo si
   el punto no cumple y reporta ΔV en `InitReport`.
@@ -139,9 +153,11 @@ struct Margin {
   int contingency;            // la que lo fija (índice en la lista)
   std::array<Uid, 2> where;   // par de máquinas / barra / isla
   double t;                   // instante en que se alcanza [s]
+  Verdict verdict;            // pass | fail | not_evaluated
 };
 struct OracleResult {
-  bool stable;                // todos los márgenes >= 0
+  bool stable;                // todos los criterios medidos y >= 0
+  Verdict verdict;            // de todos los márgenes juntos
   Margin angle, nadir, rocof, voltage;
   std::optional<Margin> cct;
   // con Gradients::on: d margen / d p_g [unidad / p.u.] y
@@ -158,6 +174,21 @@ Sobre una lista de contingencias, `solve` devuelve el mínimo de cada
 margen con la contingencia y los elementos que lo fijan: los cortes de
 SDDP / UC necesitan la restricción activa, no solo el veredicto.
 
+**Sin evaluar.**  Un criterio que una corrida no midió es
+`Verdict::not_evaluated` (su margen queda infinito) y nunca cuenta como
+cumplido: `stable` es verdadero solo cuando todos los criterios de todas
+las contingencias se midieron y se cumplen.  Ocurre cuando el horizonte
+termina antes del último evento + `voltage_recovery_s` (tensión), o
+cuando ninguna isla energizada tiene una máquina síncrona (ángulo, nadir,
+RoCoF).  Sin ninguna violación, la causa es `not_evaluated` y
+`OracleResult::not_evaluated` nombra la contingencia y el criterio.  Una
+corrida que llega a su límite de trabajo (`OracleOptions::work`: oscila
+sin avanzar o su paso colapsa) tampoco se evalúa: no termina el `solve`,
+`stats.work_limits` la cuenta y `not_evaluated->reason` nombra el
+dispositivo y el instante.  Una búsqueda de CCT con un ensayo así no da
+CCT, y una corrida perturbada así da un gradiente NaN.  Un
+evento en `t_end` o después es un error `E_INPUT`.
+
 **Gradientes** (`Gradients { bool on = false; double dp = 1e-3;
 std::vector<GenIdx> gens; }`, apagado por omisión para que el caso
 común siga barato). Primera versión: diferencias finitas sobre el env
@@ -165,26 +196,70 @@ común siga barato). Primera versión: diferencias finitas sobre el env
 `solve` de la contingencia activa, `restore`); el estado de servicio,
 como diferencia entre fuera y en servicio. Restringido a los
 generadores pedidos (por omisión, los de la isla de la contingencia
-activa con modelo dinámico). Después, sensibilidades de trayectoria
+activa con modelo dinámico).  `Gradients::injection` / `state`
+(`MarginMask`) eligen qué márgenes y qué derivadas se calculan; en la
+tabla C, un arreglo NULL no se calcula.  El cociente arrastra un error de
+(error del margen a `rtol`) / dp: con `rtol = 1e-4` y `dp = 1e-3` puede
+superar al gradiente e invertir su signo; usar `rtol <= 1e-6`.  Después, sensibilidades de trayectoria
 (una solución adjunta por margen, reutilizando las LU del paso).
 
 ### 3.2 Parada temprana
 
 `EarlyStop` (opciones con valores por omisión):
 
-- `angle_spread = π` [rad]: por encima, pérdida de sincronismo; el
-  margen angular ya es negativo y no se recupera;
-- `frequency_band = 0.2` [Hz] y `damping_window = 2.0` [s]: la
-  frecuencia de cada isla queda dentro de la banda alrededor de su
-  valor final y la envolvente de la separación angular decrece durante
-  una ventana completa;
-- `min_time` = el último evento programado + `damping_window`.
+- `on = true`: una corrida termina cuando la separación angular de una
+  isla pasa `angle_spread = π` [rad].  Es una pérdida de sincronismo: el
+  veredicto queda fijo (inseguro); los márgenes son los medidos hasta ese
+  instante, y los de una corrida completa pueden ser menores.  Una corrida
+  que mantiene el sincronismo llega a `t_end` y sus márgenes son los de la
+  corrida completa;
+- `settled = false`: con `true` una corrida termina también cuando parece
+  asentada: después del último evento programado + `damping_window = 2.0`
+  [s], con la frecuencia de cada isla dentro de `frequency_band = 0.2`
+  [Hz] en la ventana, cuando la separación angular, la caída de frecuencia
+  y la tensión mínima decaen entre las dos mitades de la ventana y ese
+  decaimiento, extrapolado, no pasa el extremo que cada una ya marcó.
 
-La parada temprana **no puede cambiar el veredicto ni los márgenes**
-respecto de una corrida completa: corta la cola después de que todos
-los márgenes quedaron fijos. Prueba: Kundur EDAC, IEEE 39 UFLS y
-WECC 179 con y sin parada temprana dan el mismo `stable` y los mismos
-márgenes (el de tensión, dentro de la tolerancia de la salida).
+`settled` es una aproximación, apagada por omisión y ausente de la tabla
+C.  Medido con el disparo de 138 unidades de WECC 240, de a una (`t_end`
+10 s, aplicado a trayectorias grabadas):
+
+| Parada | Fin medio [s] | Corridas con un margen corrido en > 1e-3 |
+|---|---|---|
+| "la separación decrece en una ventana" (hasta 2026-12) | 3.7 | 61 (y un caso inseguro dado por seguro) |
+| `settled`, ventana de 2 s | 8.7 | 2 (0.029 como máximo) |
+| `settled`, ventana de 4 s | 9.5 | 0 |
+| solo pérdida de sincronismo (por omisión) | 9.7 | 0 |
+
+La regla anterior no veía la segunda oscilación: tras el disparo de la
+unidad 135 la separación decrece 2 s después y el sincronismo se pierde a
+los 7.8 s.
+
+Tras una pérdida de sincronismo solo significan algo el veredicto y su
+instante.  El margen angular es entonces lo que la corrida había alcanzado
+al terminar (apenas bajo 0 en la parada, cientos de radianes con un
+`t_end` posterior): ni su tamaño ni su gradiente son una distancia a la
+seguridad, y no van en un corte.  WECC 240 con sus relés de
+desconexión de carga y el disparo de las unidades 87 y 100 pierde el
+sincronismo a los 1.660 s con todo `rtol` entre 1e-3 y 1e-7.
+
+### 3.3 Solo el veredicto, y el orden de la lista
+
+`OracleOptions::verdict_only`: una corrida termina en su primer criterio
+violado y la lista en su primera contingencia violada.  `stable` y
+`verdict` son los de la solución completa; `OracleResult::complete` es
+entonces falso y los márgenes son cotas superiores, que no sirven para un
+corte.  Con `stop.settled` extrapola hacia los umbrales y no hacia los
+extremos marcados.  Con `cct` o `gradients` es un error de entrada.
+
+`OracleOptions::order` es el orden en que corren las contingencias (una
+permutación de la lista).  Un resultado completo no depende de él; con
+`verdict_only`, la contingencia crítica primero hace que un punto inseguro
+cueste una corrida corta.  `critical_first(result.contingencies)` da ese
+orden desde un resultado anterior (un punto cercano, la iteración previa),
+por `ContingencyResult::severity`: el menor margen sobre la escala de su
+criterio.  `OracleResult::contingencies` trae los márgenes, el veredicto y
+la causa de cada contingencia.
 
 ## 4. Memoria por workspace
 
@@ -201,7 +276,7 @@ Con n incógnitas y nnz no ceros del Jacobiano:
 
 **SEN medido** (3 932 barras, falla de 1.5 s, BDF y trapecio,
 línea `sizes:` de `gtopt_dyn`): 8 481 incógnitas, nnz del Jacobiano
-54 067, nnz(L+U) de la LU builtin 62 188 (relleno 1.15×). Parte
+54 067, nnz(L+U) de la LU gtopt-lu 62 188 (relleno 1.15×). Parte
 numérica por workspace:
 
 | Bloque | Bytes |
@@ -217,7 +292,7 @@ revisión 1, 4–7 MB del coordinador). El proceso completo (biblioteca,
 datos del caso, una corrida) ocupa 61–62 MB de RSS máximo; la parte
 compartida (patrón, simbólico, datos) se paga una vez. `RunStats`
 llevará `numeric_bytes` y `symbolic_bytes` (de `fill_nnz()` de la LU
-builtin) para que el pool decida cuántos envs mantener tibios.
+gtopt-lu) para que el pool decida cuántos envs mantener tibios.
 
 ## 5. Modelo de hilos
 
@@ -413,15 +488,27 @@ Hecho (`include/gtopt_stability/stability_env.hpp`,
   de las ramas, y el punto inicial.  No reconstruye nada: dispositivos,
   patrón del jacobiano (contiene todas las ramas: un cambio de estado
   cambia valores, no el patrón) y análisis simbólico del LU (un
-  `sparse_lu::SymbolicCache` de la simulación) se conservan.  Otro
-  sistema (elementos, extremos, parámetros de línea, barras slack, una
-  carga o inyección que aparece o desaparece, un CIM5 dimensionado por P
-  con otra P, un SVC con P ≠ 0) se rechaza antes de cambiar nada y el
-  entorno reconstruye (`InitReport::rebound` / `rebind_refusal`).
+  `sparse_lu::SymbolicCache` de la simulación) se conservan.  El
+  sistema es fijo: cada carga y cada unidad del caso tiene su
+  dispositivo, cualquiera sea su potencia en el primer punto; por eso
+  cero ↔ distinto de cero, otras barras slack, unidades y ramas dentro o
+  fuera, un CIM5 dimensionado por P y otras potencias de un HVDC son
+  siempre una re-vinculación.  Otro sistema (elementos, extremos,
+  parámetros de línea, shunts de barra, bases) se rechaza antes de
+  cambiar nada y el entorno reconstruye (`InitReport::rebound` /
+  `rebind_refusal`).  Un punto donde un modelo no tiene estado
+  estacionario (un motor con P < 0, un SVC con P ≠ 0) es un error, con el
+  mensaje de una construcción.
   `EnvOptions::rebind = false` conserva la reconstrucción por punto.
   Pruebas: punto re-vinculado = construcción nueva, bit a bit, en los 15
   casos incluidos (y de vuelta al punto original); estado de rama;
   rechazos sin efecto; entorno con y sin re-vinculación iguales.
+- Tramo previo al evento compartido: con
+  `SimulationOptions::share_pre_event` la primera corrida de un punto
+  guarda sus pasos hasta el primer evento y las demás contingencias que
+  parten a la misma hora comienzan ahí, con los mismos bits y
+  estadísticas.  Una corrida que no puede compartir integra desde t = 0
+  y dice por qué (`RunReport::shared_refusal`).
 - Asignaciones por punto tras el calentamiento (operator new contador):
   el lado DAE de `rebind` (rebind − flujo de carga) y `reset` asignan
   0 veces; el resto es el flujo de carga de gtopt (`acpf`, 310
@@ -500,10 +587,10 @@ inyecciones (≈ eps·|y|·grado) deja el desbalance en 1e-11: es un piso
 de precisión, no de convergencia.  Fusionando las barras unidas por
 |z| < 6e-4 (448 barras) el flujo cumple 1e-12 en una resolución (22
 iteraciones; < 1e-3: 533 barras, 10 iteraciones); con < 1e-4 o < 3e-4
-no.  La fusión de enlaces X≈0 de gtopt (`ac_check_tie_mode = merge`,
-tanda16) usa |z| < 1e-9 y no toca ninguna rama de este SEN: tras
-subir el lock, la tolerancia de referencia del SEN sigue en 1e-10,
+no.  La fusión de enlaces X≈0 de gtopt (`ac_check_tie_mode = merge`)
+usa |z| < 1e-9 y no toca ninguna rama de este SEN: la
+tolerancia de referencia del SEN sigue en 1e-10,
 salvo que un umbral de fusión de ~6e-4 resulte físicamente aceptable
 (funde transformadores reales; no se propone por omisión).
 
-Pendiente: los gradientes, el plugin C (§6).
+No está implementado: las sensibilidades de trayectoria (adjunto) de §3.1.

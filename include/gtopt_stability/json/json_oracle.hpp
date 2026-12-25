@@ -11,14 +11,16 @@
  * input is a network case + a dyn.json side-car + the models.json file
  * reference + the contingency + the horizon in one JSON.  Only the
  * demands differ: they carry the optional `zip` shares of the gtopt
- * contract (#1062).  The verdict renders with daw's pretty serializer
+ * contract.  The verdict renders with daw's pretty serializer
  * (oracle_verdict_to_json).
  */
 
 #pragma once
 
 #include <optional>
+#include <ranges>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <daw/json/daw_json_link.h>
@@ -46,7 +48,7 @@ struct OracleDemand
   Uid bus {unknown_uid};
   Real p {0.0};  ///< [MW] consumed
   Real q {0.0};  ///< [MVAr] consumed
-  std::optional<ZipShares> zip {};  ///< unset: constant power (#1062)
+  std::optional<ZipShares> zip {};  ///< unset: constant power
 };
 
 /// The `system` member: a network case; the demands are the oracle's.
@@ -91,9 +93,10 @@ struct OracleRequestFile
 struct MetricOut
 {
   Name name {};  ///< angle_spread | nadir | rocof | voltage
+  Name verdict {};  ///< pass | fail | not_evaluated
   Name unit {};  ///< rad | Hz | Hz/s | p.u.
-  /// The signed margin (>= 0 met, < 0 violated); null when the criterion
-  /// never applied (no such island over the run).
+  /// The signed margin (>= 0 met, < 0 violated); null when the run did
+  /// not measure the criterion (`verdict` = not_evaluated).
   std::optional<double> margin {};
   double criterion {0.0};  ///< the threshold it is measured against
   std::vector<Uid> where {};  ///< the uids that set it (empty: none seen)
@@ -115,7 +118,7 @@ struct StatsOut
 struct OracleVerdictOut
 {
   Name format {"gtopt-stab-oracle-result/1"};
-  bool stable {true};
+  bool stable {false};
   std::vector<MetricOut> metrics {};
   double shed_mw {0.0};
   double tripped_mw {0.0};
@@ -275,17 +278,19 @@ struct json_data_contract<OracleRequestFile>
 template<>
 struct json_data_contract<MetricOut>
 {
-  using type = json_member_list<json_string<"name", gtopt::Name>,
-                                json_string<"unit", gtopt::Name>,
-                                json_number_null<"margin", std::optional<double>>,
-                                json_number<"criterion", double>,
-                                json_link<"where", std::vector<gtopt::Uid>>,
-                                json_number<"t", double>>;
+  using type =
+      json_member_list<json_string<"name", gtopt::Name>,
+                       json_string<"verdict", gtopt::Name>,
+                       json_string<"unit", gtopt::Name>,
+                       json_number_null<"margin", std::optional<double>>,
+                       json_number<"criterion", double>,
+                       json_link<"where", std::vector<gtopt::Uid>>,
+                       json_number<"t", double>>;
 
   constexpr static auto to_json_data(gtopt::stab::MetricOut const& v)
   {
     return std::forward_as_tuple(
-        v.name, v.unit, v.margin, v.criterion, v.where, v.t);
+        v.name, v.verdict, v.unit, v.margin, v.criterion, v.where, v.t);
   }
 };
 
@@ -318,9 +323,15 @@ struct json_data_contract<gtopt::stab::Trajectory>
                        json_link<"t", std::vector<double>>,
                        json_link<"z", std::vector<std::vector<double>>>>;
 
-  constexpr static auto to_json_data(gtopt::stab::Trajectory const& v)
+  static auto to_json_data(gtopt::stab::Trajectory const& v)
   {
-    return std::forward_as_tuple(v.names, v.t, v.z);
+    return std::tuple<const std::vector<std::string>&,
+                      const std::vector<double>&,
+                      std::vector<std::vector<double>>> {
+        v.names,
+        v.t,
+        v.z | std::ranges::to<std::vector<std::vector<double>>>(),
+    };
   }
 };
 

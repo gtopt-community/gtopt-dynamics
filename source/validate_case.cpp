@@ -11,20 +11,32 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <flat_map>
 #include <flat_set>
 #include <format>
 #include <iterator>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
+#include <tuple>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include <gtopt/validation/check_runner.hpp>
+#include <gtopt_stability/event_horizon.hpp>
+#include <gtopt_stability/models/cmpldw_dae.hpp>
+#include <gtopt_stability/models/gfm_dae.hpp>
 #include <gtopt_stability/models/model_registry.hpp>
+#include <gtopt_stability/models/regc_vs_dae.hpp>
 #include <gtopt_stability/network_util.hpp>
+#include <gtopt_stability/ntsycs_metrics.hpp>
+#include <gtopt_stability/out_of_service.hpp>
+#include <gtopt_stability/playback.hpp>
 #include <gtopt_stability/protection_library.hpp>
+#include <gtopt_stability/short_circuit.hpp>
 #include <gtopt_stability/validate_case.hpp>
 
 namespace gtopt::stab
@@ -257,10 +269,14 @@ public:
   /// A swing form name, when given.
   void swing(const OptName& s) const
   {
-    if (s && *s != "pss_e" && *s != "torque" && *s != "power") {
+    if (s && *s != "pss_e" && *s != "torque" && *s != "power"
+        && *s != "torque_terminal" && *s != "power_terminal")
+    {
       error("enum.swing",
             "swing",
-            std::format("'{}' is not pss_e | torque | power", *s),
+            std::format("'{}' is not pss_e | torque | power | "
+                        "torque_terminal | power_terminal",
+                        *s),
             *s);
     }
   }
@@ -342,10 +358,22 @@ struct MachineInfo
 {
   int models {0};  ///< machine models naming the generator
   bool infinite {false};  ///< GENCLS with H = 0
+  /// a rotating synchronous machine model (GENCLS, GENROU, GENSAL, GENROE,
+  /// GENSAE, sixth order): not an SVC, a grid-forming converter or a
+  /// playback source
+  bool synchronous {false};
   bool converter {false};  ///< REGC_A (no rotor: no exciter / governor)
+  /// REGC_B / REGC_C: a voltage source with the terminal current signals
+  /// (it_re / it_im) and the block link that REEC_D needs
+  bool voltage_source {false};
   int exciters {0};
   int governors {0};
   int pss {0};
+  int oel {0};  ///< excitation limiters by role
+  int uel {0};
+  int scl {0};
+  /// ESST1A `uel` of its exciter (0: another exciter, or none)
+  int esst1a_uel {0};
 };
 
 class CaseValidator
@@ -363,28 +391,46 @@ public:
       , m_machine_(v.net.generator_array.size())
   {
     // machine models per generator (pure: the families diagnose)
-    const auto count = [&](Uid gen, bool infinite)
+    const auto count = [&](Uid gen, bool infinite, bool synchronous = false)
     {
       if (const auto it = m_gen_.find(gen); it != m_gen_.end()) {
         auto& m = m_machine_[it->second];
         ++m.models;
         m.infinite = m.infinite || infinite;
+        m.synchronous = m.synchronous || synchronous;
       }
     };
     for (const auto& p : m_dyn_->gencls_array) {
       // infinite_inertia keeps a device (with states), h = 0 alone none
-      count(p.generator, p.h == 0.0 && !p.infinite_inertia.value_or(false));
+      count(p.generator,
+            p.h == 0.0 && !p.infinite_inertia.value_or(false),
+            /*synchronous=*/true);
     }
     for (const auto& p : m_dyn_->genrou_array) {
-      count(p.generator, false);
+      count(p.generator, false, /*synchronous=*/true);
     }
     for (const auto& p : m_dyn_->gensal_array) {
-      count(p.generator, false);
+      count(p.generator, false, /*synchronous=*/true);
+    }
+    for (const auto& p : m_dyn_->genroe_array) {
+      count(p.generator, false, /*synchronous=*/true);
+    }
+    for (const auto& p : m_dyn_->gensae_array) {
+      count(p.generator, false, /*synchronous=*/true);
     }
     for (const auto& p : m_dyn_->sixth_array) {
-      count(p.generator, false);
+      count(p.generator, false, /*synchronous=*/true);
     }
     for (const auto& p : m_dyn_->csvgn1_array) {
+      count(p.generator, false);
+    }
+    for (const auto& p : m_dyn_->regfma1_array) {
+      count(p.generator, false);
+    }
+    for (const auto& p : m_dyn_->regfmb1_array) {
+      count(p.generator, false);
+    }
+    for (const auto& p : m_dyn_->dvoc_array) {
       count(p.generator, false);
     }
     for (const auto& p : m_dyn_->regca_array) {
@@ -392,6 +438,39 @@ public:
       if (const auto it = m_gen_.find(p.generator); it != m_gen_.end()) {
         m_machine_[it->second].converter = true;
       }
+    }
+    const auto voltage_source = [&](Uid g)
+    {
+      count(g, false);
+      if (const auto it = m_gen_.find(g); it != m_gen_.end()) {
+        m_machine_[it->second].converter = true;
+        m_machine_[it->second].voltage_source = true;
+      }
+    };
+    for (const auto& p : m_dyn_->regcb_array) {
+      voltage_source(p.generator);
+    }
+    for (const auto& p : m_dyn_->regcc_array) {
+      voltage_source(p.generator);
+    }
+    for (const auto& p : m_dyn_->vsc_hvdc_array) {
+      for (const Uid g : {p.generator_a, p.generator_b}) {
+        count(g, false);
+        if (const auto it = m_gen_.find(g); it != m_gen_.end()) {
+          m_machine_[it->second].converter = true;
+        }
+      }
+    }
+    for (const auto& p : m_dyn_->lcc_hvdc_array) {
+      for (const Uid g : {p.generator_r, p.generator_i}) {
+        count(g, false);
+        if (const auto it = m_gen_.find(g); it != m_gen_.end()) {
+          m_machine_[it->second].converter = true;
+        }
+      }
+    }
+    for (const auto& p : m_dyn_->playback_array) {
+      count(p.generator, true);  // an ideal source with a recorded voltage
     }
   }
 
@@ -576,6 +655,14 @@ public:
     return &m_machine_[it->second];
   }
 
+  /// The generator's MachineInfo, nullptr when it does not exist (no
+  /// error: its own model reports that).
+  MachineInfo* machine_ref_quiet(Uid gen)
+  {
+    const auto it = m_gen_.find(gen);
+    return it == m_gen_.end() ? nullptr : &m_machine_[it->second];
+  }
+
   static void machine_common(const Element& e,
                              const OptReal& mbase,
                              const OptReal& cosn,
@@ -631,6 +718,8 @@ public:
     vc_unique_uids(*m_sink_, "gencls_array", m_dyn_->gencls_array);
     vc_unique_uids(*m_sink_, "genrou_array", m_dyn_->genrou_array);
     vc_unique_uids(*m_sink_, "gensal_array", m_dyn_->gensal_array);
+    vc_unique_uids(*m_sink_, "genroe_array", m_dyn_->genroe_array);
+    vc_unique_uids(*m_sink_, "gensae_array", m_dyn_->gensae_array);
     vc_unique_uids(*m_sink_, "sixth_array", m_dyn_->sixth_array);
     for (const auto& p : m_dyn_->gencls_array) {
       const Element e(*m_sink_, "gencls_array", p.uid, p.name);
@@ -661,8 +750,10 @@ public:
                   std::format("{}", p.h));
       }
     }
-    for (const auto& p : m_dyn_->genrou_array) {
-      const Element e(*m_sink_, "genrou_array", p.uid, p.name);
+    const auto round_rotor =
+        [&](std::string_view array, const Genrou& p, PsseSatKind kind)
+    {
+      const Element e(*m_sink_, array, p.uid, p.name);
       (void)machine_ref(e, p.generator);
       machine_common(e, p.mbase, p.cosn, p.d, p.ra, p.swing);
       ra_suspect(e, p.ra, "xdpp", p.xdpp);
@@ -684,10 +775,12 @@ public:
       e.greater_eq("xqp", p.xqp, "xdpp", p.xdpp);
       e.non_negative("s10", p.s10);
       e.non_negative("s12", p.s12);
-      saturation(e, p.s10, p.s12);
-    }
-    for (const auto& p : m_dyn_->gensal_array) {
-      const Element e(*m_sink_, "gensal_array", p.uid, p.name);
+      saturation(e, p.s10, p.s12, kind);
+    };
+    const auto salient_pole =
+        [&](std::string_view array, const Gensal& p, PsseSatKind kind)
+    {
+      const Element e(*m_sink_, array, p.uid, p.name);
       (void)machine_ref(e, p.generator);
       machine_common(e, p.mbase, p.cosn, p.d, p.ra, p.swing);
       ra_suspect(e, p.ra, "xdpp", p.xdpp);
@@ -704,7 +797,19 @@ public:
       e.greater_eq("xq", p.xq, "xdpp", p.xdpp);
       e.non_negative("s10", p.s10);
       e.non_negative("s12", p.s12);
-      saturation(e, p.s10, p.s12);
+      saturation(e, p.s10, p.s12, kind);
+    };
+    for (const auto& p : m_dyn_->genrou_array) {
+      round_rotor("genrou_array", p, PsseSatKind::quadratic);
+    }
+    for (const auto& p : m_dyn_->genroe_array) {
+      round_rotor("genroe_array", p, PsseSatKind::exponential);
+    }
+    for (const auto& p : m_dyn_->gensal_array) {
+      salient_pole("gensal_array", p, PsseSatKind::quadratic);
+    }
+    for (const auto& p : m_dyn_->gensae_array) {
+      salient_pole("gensae_array", p, PsseSatKind::exponential);
     }
     for (const auto& p : m_dyn_->sixth_array) {
       const Element e(*m_sink_, "sixth_array", p.uid, p.name);
@@ -735,16 +840,45 @@ public:
             std::format("{} machine models name this generator (one allowed)",
                         m_machine_[g].models));
       }
-      if (m_machine_[g].models == 0 && !on_slack(gen.bus)
-          && unmodeled_is_error())
+      // a unit out of service is neither a source nor an injection
+      // (Simulation::build skips it too)
+      if (m_machine_[g].models == 0 && !out_of_service(gen)
+          && !on_slack(gen.bus) && unmodeled_is_error())
       {
         e.error("ref.machine_model",
                 "uid",
-                "no machine model (only the slack bus may be an infinite "
+                "has no machine model (only the slack bus may be an infinite "
                 "bus; options.unmodeled_generator selects a fixed injection)");
       }
+      online_zero_mw(g);
     }
     unmodeled_share();
+  }
+
+  /// A synchronous machine at 0 MW without an explicit status
+  /// (`active` unset) spins: legitimate for a synchronous condenser or
+  /// spinning reserve, a mistake for a unit meant to be off (it keeps its
+  /// inertia, AVR and governor).  A warning, never an error; the slack's
+  /// pgen is only a load-flow guess, so it is not checked.  Only a
+  /// rotating machine model counts (`MachineInfo::synchronous`): an SVC
+  /// or a grid-forming converter at 0 MW is its normal state.
+  /// tools/scan_online_zero_mw.py is the same rule over case JSONs.
+  void online_zero_mw(std::size_t g) const
+  {
+    const auto& gen = m_nc_->generator_array[g];
+    const auto& m = m_machine_[g];
+    if (gen.active || gen.pgen != 0.0 || !m.synchronous || m.infinite
+        || m.converter || on_slack(gen.bus))
+    {
+      return;
+    }
+    const Element e(*m_sink_, "generator_array", gen.uid, gen.name);
+    e.warning("status.online_zero_mw",
+              "active",
+              "online at 0 MW, spinning (synchronous machine with inertia, "
+              "AVR and governor); set active = false to remove it, or "
+              "active = true to confirm a condenser / spinning reserve",
+              "unset");
   }
 
   /// Share of the scheduled generation (MW) that `constant_power`
@@ -874,6 +1008,72 @@ public:
     }
   }
 
+  /// REGC_B / REGC_C ranges (EPRI 3002027129 Table 4-2).
+  template<typename P>
+  void regc_vs_common(const Element& e, const P& p)
+  {
+    (void)machine_ref(e, p.generator);
+    e.positive("mbase", p.mbase);
+    for (const auto& [f, v] :
+         {std::pair {"rateflg", p.rateflg}, std::pair {"dqflag", p.dqflag}})
+    {
+      if (v && *v != 0 && *v != 1) {
+        e.error(std::format("enum.{}", f),
+                f,
+                std::format("{} is not 0 | 1", *v),
+                std::format("{}", *v));
+      }
+    }
+    e.positive("tfltr", p.tfltr);
+    e.positive("rrpwr", p.rrpwr);
+    e.positive("te", p.te);
+    e.positive("imax", p.imax);
+    e.non_negative("re", p.re);
+    e.bounds("iqrmin", p.iqrmin, "iqrmax", p.iqrmax);
+    if (!(p.xe > 0.0) && !(p.re > 0.0)) {
+      e.error("range.positive",
+              "xe",
+              "the source impedance re + j·xe must not be 0",
+              std::format("{}", p.xe));
+    } else if (p.xe < 0.05 || p.xe > 0.3) {
+      e.warning("range.xe",
+                "xe",
+                std::format("xe = {} p.u. is outside the 0.05-0.3 p.u. of "
+                            "a VSC filter (EPRI 3002027129 §4.1: 0.1-0.2)",
+                            p.xe),
+                std::format("{}", p.xe));
+    }
+  }
+
+  void regc_voltage_source()
+  {
+    vc_unique_uids(*m_sink_, "regcb_array", m_dyn_->regcb_array);
+    for (const auto& p : m_dyn_->regcb_array) {
+      const Element e(*m_sink_, "regcb_array", p.uid, p.name);
+      regc_vs_common(e, p);
+      e.positive("tg", p.tg);
+      if (auto f = parse_regc_frame(p.frame); !f) {
+        e.error("enum.frame", "frame", f.error(), p.frame.value_or(""));
+      }
+      e.non_negative("kppll", p.kppll);
+      e.non_negative("kipll", p.kipll);
+      if (p.wmin && p.wmax) {
+        e.bounds("wmin", *p.wmin, "wmax", *p.wmax);
+      }
+    }
+    vc_unique_uids(*m_sink_, "regcc_array", m_dyn_->regcc_array);
+    for (const auto& p : m_dyn_->regcc_array) {
+      const Element e(*m_sink_, "regcc_array", p.uid, p.name);
+      regc_vs_common(e, p);
+      e.non_negative("kip", p.kip);
+      e.positive("kii", p.kii);
+      e.non_negative("kppll", p.kppll);
+      e.non_negative("kipll", p.kipll);
+      e.bounds("wmin", p.wmin, "wmax", p.wmax);
+      e.positive("t_track", p.t_track);
+    }
+  }
+
   /// REEC_A / REEC_B electrical controls: on a REGC_A, one per converter.
   void reec()
   {
@@ -933,6 +1133,127 @@ public:
       const Element e(*m_sink_, "reecb_array", p.uid, p.name);
       reec_common(e, p, "REEC_B", per_gen);
     }
+    vc_unique_uids(*m_sink_, "reecc_array", m_dyn_->reecc_array);
+    for (const auto& p : m_dyn_->reecc_array) {
+      const Element e(*m_sink_, "reecc_array", p.uid, p.name);
+      reec_common(e, p, "REEC_C", per_gen);
+      e.require_finite("vref1", p.vref1);
+      e.positive("t", p.t);
+      e.bounds("socmin", p.socmin, "socmax", p.socmax);
+      if (p.socini < p.socmin || p.socini > p.socmax) {
+        e.warning("range.soc",
+                  "socini",
+                  std::format("SOCini = {} is outside [SOCmin, SOCmax] = "
+                              "[{}, {}]: the battery starts with a "
+                              "current limit at 0",
+                              p.socini,
+                              p.socmin,
+                              p.socmax),
+                  std::format("{}", p.socini));
+      }
+      if (p.pmin > 0.0) {
+        e.warning(
+            "range.pmin",
+            "pmin",
+            std::format("Pmin = {} > 0: the battery cannot charge", p.pmin),
+            std::format("{}", p.pmin));
+      }
+    }
+    vc_unique_uids(*m_sink_, "reecd_array", m_dyn_->reecd_array);
+    for (const auto& p : m_dyn_->reecd_array) {
+      const Element e(*m_sink_, "reecd_array", p.uid, p.name);
+      reec_common(e, p, "REEC_D", per_gen);
+      if (const auto* m = machine_ref(e, p.generator);
+          m != nullptr && m->converter && !m->voltage_source)
+      {
+        e.error("ref.converter",
+                "generator",
+                std::format("REEC_D needs a REGC_B / REGC_C (the terminal "
+                            "current and the block link); generator uid "
+                            "{} has a REGC_A",
+                            p.generator));
+      }
+      for (const auto& [f, v] :
+           {std::pair {"pflag", p.pflag}, std::pair {"vcmpflag", p.vcmpflag}})
+      {
+        if (v && *v != 0 && *v != 1) {
+          e.error(std::format("enum.{}", f),
+                  f,
+                  std::format("{} is not 0 | 1", *v),
+                  std::format("{}", *v));
+        }
+      }
+      if (p.pflag.value_or(0) == 1) {
+        e.error("model.unsupported",
+                "pflag",
+                "PFLAG = 1 (Pref times the speed) needs a drive train "
+                "model, which is not implemented",
+                "1");
+      }
+      if (p.baseload.value_or(0) != 0) {
+        e.error("model.unsupported",
+                "baseload",
+                std::format("baseload = {} is not modelled (only 0); set "
+                            "pmax / pmin to the initial power instead",
+                            *p.baseload),
+                std::format("{}", *p.baseload));
+      }
+      e.require_finite("vref1", p.vref1);
+      e.positive("tr1", p.tr1);
+      e.non_negative("ke", p.ke);
+      e.non_negative("tblkdelay", p.tblkdelay);
+      e.greater("vblkh", p.vblkh, "vblkl", p.vblkl);
+      for (const auto& [fx, fy, xs, ys] :
+           {std::tuple {"vq", "iq", &p.vq, &p.iq},
+            std::tuple {"vp", "ip", &p.vp, &p.ip}})
+      {
+        if (xs->size() != ys->size()) {
+          e.error("range.table",
+                  fx,
+                  std::format("{} has {} points and {} {}",
+                              fx,
+                              xs->size(),
+                              fy,
+                              ys->size()));
+        }
+        if (xs->size() > 10) {
+          e.error("range.table",
+                  fx,
+                  std::format("{} points, at most 10", xs->size()));
+        }
+        for (std::size_t k = 1; k < xs->size(); ++k) {
+          if ((*xs)[k] < (*xs)[k - 1]) {
+            e.error("range.table",
+                    fx,
+                    std::format("{}[{}] = {} below {}[{}] = {}",
+                                fx,
+                                k,
+                                (*xs)[k],
+                                fx,
+                                k - 1,
+                                (*xs)[k - 1]));
+          }
+        }
+      }
+      const bool thld_error = m_dyn_->options.reec_thld.value_or("") == "error";
+      for (const auto& [f, v] : {std::pair {"thld", p.thld},
+                                 std::pair {"thld2", p.thld2},
+                                 std::pair {"iqfrz", p.iqfrz}})
+      {
+        if (v && *v != 0.0) {
+          const auto msg = std::format(
+              "{} = {} is not modelled, treated as 0 (docs/model-blocks.md, "
+              "REEC_D; options.reec_thld = error refuses it)",
+              f,
+              *v);
+          if (thld_error) {
+            e.error("model.unsupported", f, msg, std::format("{}", *v));
+          } else {
+            e.warning("ignored.thld", f, msg, std::format("{}", *v));
+          }
+        }
+      }
+    }
   }
 
   /// The bus uid of a load-flow generator (unknown_uid: none).
@@ -955,6 +1276,12 @@ public:
       reec_gen.emplace(r.uid, r.generator);
     }
     for (const auto& r : m_dyn_->reecb_array) {
+      reec_gen.emplace(r.uid, r.generator);
+    }
+    for (const auto& r : m_dyn_->reecc_array) {
+      reec_gen.emplace(r.uid, r.generator);
+    }
+    for (const auto& r : m_dyn_->reecd_array) {
       reec_gen.emplace(r.uid, r.generator);
     }
     std::optional<Islands> isl;
@@ -1132,6 +1459,112 @@ public:
     }
   }
 
+  static void gfm_flag(const Element& e,
+                       std::string_view field,
+                       const OptInt& v)
+  {
+    if (v && *v != 0 && *v != 1) {
+      e.error(std::format("enum.{}", field),
+              field,
+              std::format("{} is not 0 | 1", *v),
+              std::format("{}", *v));
+    }
+  }
+  static void gfm_limiter(const Element& e, const OptName& v)
+  {
+    if (auto l = parse_gfm_limiter(v); !l) {
+      e.error(
+          "enum.current_limiter", "current_limiter", l.error(), v.value_or(""));
+    }
+  }
+  void grid_forming()
+  {
+    vc_unique_uids(*m_sink_, "regfma1_array", m_dyn_->regfma1_array);
+    for (const auto& p : m_dyn_->regfma1_array) {
+      const Element e(*m_sink_, "regfma1_array", p.uid, p.name);
+      (void)machine_ref(e, p.generator);
+      e.positive("mbase", p.mbase);
+      gfm_flag(e, "qvflag", p.qvflag);
+      gfm_flag(e, "vflag", p.vflag);
+      gfm_limiter(e, p.current_limiter);
+      e.non_negative("re", p.re);
+      e.positive("xl", p.xl);
+      e.positive("tpf", p.tpf);
+      e.positive("tqf", p.tqf);
+      e.positive("tvf", p.tvf);
+      e.non_negative("mp", p.mp);
+      e.non_negative("mq", p.mq);
+      e.bounds("emin", p.emin, "emax", p.emax);
+      e.bounds("pmin", p.pmin, "pmax", p.pmax);
+      e.bounds("qmin", p.qmin, "qmax", p.qmax);
+      e.non_negative("kpv", p.kpv);
+      e.non_negative("kiv", p.kiv);
+      e.non_negative("kppmax", p.kppmax);
+      e.non_negative("kipmax", p.kipmax);
+      e.non_negative("kpqmax", p.kpqmax);
+      e.non_negative("kiqmax", p.kiqmax);
+      e.positive("imax", p.imax);
+      e.positive("t_track", p.t_track);
+    }
+    vc_unique_uids(*m_sink_, "regfmb1_array", m_dyn_->regfmb1_array);
+    for (const auto& p : m_dyn_->regfmb1_array) {
+      const Element e(*m_sink_, "regfmb1_array", p.uid, p.name);
+      (void)machine_ref(e, p.generator);
+      e.positive("mbase", p.mbase);
+      gfm_flag(e, "omegaflag", p.omegaflag);
+      gfm_flag(e, "vdrpflag", p.vdrpflag);
+      gfm_flag(e, "qvflag", p.qvflag);
+      gfm_flag(e, "pqflag", p.pqflag);
+      gfm_flag(e, "fflag", p.fflag);
+      gfm_flag(e, "esflag", p.esflag);
+      e.non_negative("re", p.re);
+      e.positive("xl", p.xl);
+      e.positive("h", p.h);
+      e.positive("mp", p.mp);
+      e.non_negative("mq", p.mq);
+      e.non_negative("d1", p.d1);
+      e.non_negative("d2", p.d2);
+      e.positive("wd", p.wd);
+      e.non_negative("tp", p.tp);
+      e.bounds("dwmin", p.dwmin, "dwmax", p.dwmax);
+      e.bounds("dwpllmin", p.dwpllmin, "dwpllmax", p.dwpllmax);
+      e.non_negative("kppll", p.kppll);
+      e.non_negative("kipll", p.kipll);
+      e.non_negative("kpv", p.kpv);
+      e.non_negative("kiv", p.kiv);
+      e.non_negative("ki", p.ki);
+      e.non_negative("ke", p.ke);
+      e.non_negative("kf", p.kf);
+      e.positive("imaxf", p.imaxf);
+      e.positive("tpf", p.tpf);
+      e.positive("tqf", p.tqf);
+      e.positive("tvf", p.tvf);
+      e.positive("tif", p.tif);
+      e.positive("t_track", p.t_track);
+      const double imss = p.imaxss > 0.0 ? p.imaxss : 1.0 / p.xl;
+      if (p.xl * imss > 1.0) {
+        e.warning("range.delta_max",
+                  "imaxss",
+                  std::format("xl·imaxss = {:.3f} > 1: δmax = asin(xl·imaxss) "
+                              "is clipped to π/2",
+                              p.xl * imss),
+                  std::format("{}", p.imaxss));
+      }
+    }
+    vc_unique_uids(*m_sink_, "dvoc_array", m_dyn_->dvoc_array);
+    for (const auto& p : m_dyn_->dvoc_array) {
+      const Element e(*m_sink_, "dvoc_array", p.uid, p.name);
+      (void)machine_ref(e, p.generator);
+      e.positive("mbase", p.mbase);
+      gfm_limiter(e, p.current_limiter);
+      e.non_negative("re", p.re);
+      e.positive("xl", p.xl);
+      e.positive("eta", p.eta);
+      e.non_negative("alpha", p.alpha);
+      e.positive("imax", p.imax);
+    }
+  }
+
   void converters()
   {
     vc_unique_uids(*m_sink_, "regca_array", m_dyn_->regca_array);
@@ -1179,8 +1612,10 @@ public:
                   std::format("{}", *p.accel));
       }
     }
+    regc_voltage_source();
     reec();
     repc();
+    grid_forming();
     // shunt FACTS: CSVGN1 static var compensator
     vc_unique_uids(*m_sink_, "csvgn1_array", m_dyn_->csvgn1_array);
     for (const auto& p : m_dyn_->csvgn1_array) {
@@ -1210,6 +1645,201 @@ public:
       e.non_negative("cbase", p.cbase);
       e.bounds("vmin", p.vmin, "vmax", p.vmax);
     }
+    hvdc();
+    lcc_hvdc();
+  }
+
+  /// VSC-HVDC links (models/hvdc_dae.hpp)
+  void hvdc()
+  {
+    vc_unique_uids(*m_sink_, "vsc_hvdc_array", m_dyn_->vsc_hvdc_array);
+    for (const auto& p : m_dyn_->vsc_hvdc_array) {
+      const Element e(*m_sink_, "vsc_hvdc_array", p.uid, p.name);
+      for (const auto& [f, g] : {std::pair {"generator_a", p.generator_a},
+                                 std::pair {"generator_b", p.generator_b}})
+      {
+        if (!m_gen_.contains(g)) {
+          e.error("ref.generator",
+                  f,
+                  std::format("generator uid {} does not exist", g));
+        }
+      }
+      if (p.generator_a == p.generator_b) {
+        e.error("ref.generator",
+                "generator_b",
+                "the two ends need two generators",
+                std::format("{}", p.generator_b));
+      }
+      const auto choice =
+          [&](std::string_view f, const OptName& v, std::string_view list)
+      {
+        if (!v) {
+          return;
+        }
+        bool ok = false;
+        for (const auto c : std::views::split(list, '|')) {
+          ok = ok || std::string_view {c} == *v;
+        }
+        if (!ok) {
+          e.error(
+              "enum.choice", f, std::format("'{}' is not {}", *v, list), *v);
+        }
+      };
+      choice("p_end", p.p_end, "a|b");
+      choice("priority", p.priority, "d|q|rte");
+      choice("mode_a", p.mode_a, "q|v");
+      choice("mode_b", p.mode_b, "q|v");
+      e.positive("sbase", p.sbase);
+      e.positive("c_dc_a", p.c_dc_a);
+      e.positive("c_dc_b", p.c_dc_b);
+      e.positive("in", p.in);
+      e.positive("ipmax", p.ipmax);
+      e.positive("vdc_ref", p.vdc_ref);
+      e.positive("t_slew", p.t_slew);
+      e.positive("du_q", p.du_q);
+      e.non_negative("r_dc", p.r_dc);
+      e.non_negative("l_dc", p.l_dc);
+      const double r_dc = p.r_dc.value_or(1.0);  // unset: from the losses
+      if (p.l_dc.value_or(0.0) == 0.0 && !(r_dc > 0.0)) {
+        e.error("range.positive",
+                "r_dc",
+                "r_dc must be > 0 without a DC inductance (l_dc = 0)",
+                std::format("{}", r_dc));
+      }
+      for (const auto& [f, v] :
+           {std::pair {"t_id", p.t_id},
+            std::pair {"t_iq", p.t_iq},
+            std::pair {"t_mp", p.t_mp},
+            std::pair {"t_mu", p.t_mu},
+            std::pair {"t_mq", p.t_mq},
+            std::pair {"t_q", p.t_q},
+            std::pair {"dpref_max", p.dpref_max},
+            std::pair {"duref_max", p.duref_max},
+            std::pair {"dqref_max", p.dqref_max},
+            std::pair {"comp_max", p.comp_max},
+            std::pair {"dc_imbalance_max", p.dc_imbalance_max},
+            std::pair {"ip_deadband", p.ip_deadband},
+            std::pair {"f_db", p.f_db},
+            std::pair {"pod_max", p.pod_max},
+            std::pair {"t1_pod", p.t1_pod},
+            std::pair {"t2_pod", p.t2_pod}})
+      {
+        e.non_negative(f, v);
+      }
+      e.positive("tf_meter", p.tf_meter);
+      e.positive("tw_pod", p.tw_pod);
+      if (p.t1_pod.value_or(0.0) > 0.0 && p.t2_pod.value_or(0.0) == 0.0) {
+        e.error("range.lead_lag",
+                "t2_pod",
+                "a POD lead t1_pod needs a lag t2_pod > 0",
+                "0");
+      }
+      e.bounds("pmin", p.pmin.value_or(-p.in), "pmax", p.pmax.value_or(p.in));
+      e.bounds("qmin", p.qmin.value_or(-p.in), "qmax", p.qmax.value_or(p.in));
+      e.bounds("udc_min",
+               p.udc_min.value_or(0.95),
+               "udc_max",
+               p.udc_max.value_or(1.05));
+      e.bounds("u_iqmod_low",
+               p.u_iqmod_low.value_or(0.8),
+               "u_iqmod_high",
+               p.u_iqmod_high.value_or(1.2));
+      e.bounds("vdcref_min",
+               p.vdcref_min.value_or(-1e3),
+               "vdcref_max",
+               p.vdcref_max.value_or(1e3));
+      if (p.qmax.value_or(p.in) < 0.0 || p.qmin.value_or(-p.in) > 0.0) {
+        e.error("range.bounds", "qmax", "needs qmin <= 0 <= qmax");
+      }
+      if (p.kp_p == 0.0 && p.ki_p == 0.0) {
+        e.warning("range.zero",
+                  "kp_p",
+                  "no active power controller (kp_p = ki_p = 0)");
+      }
+      if (p.kp_dc == 0.0 && p.ki_dc == 0.0) {
+        e.error("range.nonzero",
+                "kp_dc",
+                "the DC voltage end needs a controller (kp_dc, ki_dc)",
+                "0");
+      }
+    }
+  }
+
+  void lcc_hvdc()
+  {
+    vc_unique_uids(*m_sink_, "lcc_hvdc_array", m_dyn_->lcc_hvdc_array);
+    for (const auto& p : m_dyn_->lcc_hvdc_array) {
+      const Element e(*m_sink_, "lcc_hvdc_array", p.uid, p.name);
+      for (const auto& [f, g] : {std::pair {"generator_r", p.generator_r},
+                                 std::pair {"generator_i", p.generator_i}})
+      {
+        if (!m_gen_.contains(g)) {
+          e.error("ref.generator",
+                  f,
+                  std::format("generator uid {} does not exist", g));
+        }
+      }
+      if (p.generator_r == p.generator_i) {
+        e.error("ref.generator",
+                "generator_i",
+                "the rectifier and the inverter need two generators",
+                std::format("{}", p.generator_i));
+      }
+      if (const std::string mode = p.mode.value_or("power");
+          mode != "power" && mode != "current")
+      {
+        e.error("enum.choice",
+                "mode",
+                std::format("'{}' is not power|current", mode),
+                mode);
+      }
+      e.positive("sbase", p.sbase);
+      e.positive("l_dc", p.l_dc);
+      e.positive("vd0_r", p.vd0_r);
+      e.positive("vd0_i", p.vd0_i);
+      e.positive("t_cf", p.t_cf);
+      e.positive("vdcol_i_low", p.vdcol_i_low);
+      e.positive("margin", p.margin);
+      for (const auto& [f, v] : {std::pair {"r_dc", p.r_dc},
+                                 std::pair {"dx_r", p.dx_r},
+                                 std::pair {"dx_i", p.dx_i},
+                                 std::pair {"alpha_min", p.alpha_min},
+                                 std::pair {"gamma_min", p.gamma_min},
+                                 std::pair {"t_idm", p.t_idm},
+                                 std::pair {"t_vdm", p.t_vdm},
+                                 std::pair {"u_cf", p.u_cf}})
+      {
+        e.non_negative(f, v);
+      }
+      e.bounds("alpha_min",
+               p.alpha_min.value_or(5.0),
+               "alpha_max",
+               p.alpha_max.value_or(150.0));
+      e.bounds("gamma_min",
+               p.gamma_min.value_or(17.0),
+               "gamma_max",
+               p.gamma_max.value_or(80.0));
+      e.bounds("vdcol_v_low",
+               p.vdcol_v_low.value_or(0.4),
+               "vdcol_v_high",
+               p.vdcol_v_high.value_or(0.9));
+      e.bounds("vdcol_i_low",
+               p.vdcol_i_low.value_or(0.3),
+               "i_max",
+               p.i_max.value_or(1.1));
+      if (p.kp_r == 0.0 && p.ki_r == 0.0) {
+        e.error("range.nonzero",
+                "kp_r",
+                "the rectifier needs a current controller (kp_r, ki_r)",
+                "0");
+      }
+      if (p.kp_i == 0.0 && p.ki_i == 0.0) {
+        e.error("range.nonzero",
+                "kp_i",
+                "the inverter needs a current controller (kp_i, ki_i)",
+                "0");
+      }
+    }
   }
 
   [[nodiscard]] bool unmodeled_is_error() const
@@ -1229,9 +1859,16 @@ public:
   }
 
   /// PSS/E quadratic saturation through (1.0, S10) and (1.2, S12).
+  enum class PsseSatKind : std::uint8_t
+  {
+    quadratic,
+    exponential,
+  };
+
   static void saturation(const Element& e,
                          const OptReal& s10,
-                         const OptReal& s12)
+                         const OptReal& s12,
+                         PsseSatKind kind)
   {
     const double a = s10.value_or(0.0);
     const double b = s12.value_or(0.0);
@@ -1242,12 +1879,571 @@ public:
       e.error("range.saturation",
               "s12",
               std::format("S(1.2) = {} must be >= S(1.0) = {}", b, a));
-    } else if (b < 1.2 * a) {
+    } else if (kind == PsseSatKind::quadratic && b < 1.2 * a) {
       e.warning("range.saturation",
                 "s12",
                 std::format("S(1.2) = {} < 1.2·S(1.0): the quadratic's "
                             "threshold A is negative",
                             b));
+    }
+  }
+
+  /// Saturation points of the IEEE 421.5 exciters (E1, SE1, E2, SE2).
+  template<typename P>
+  static void exciter_saturation(const Element& e, const P& p)
+  {
+    e.non_negative("e1", p.e1);
+    e.non_negative("se1", p.se1);
+    e.non_negative("e2", p.e2);
+    e.non_negative("se2", p.se2);
+  }
+
+  /// A rate feedback KF·s/(1 + TF·s) needs TF > 0 when KF != 0.
+  static void rate_feedback(const Element& e,
+                            double kf,
+                            std::string_view tf_name,
+                            double tf)
+  {
+    e.non_negative("kf", kf);
+    if (kf != 0.0) {
+      e.positive(tf_name, tf);
+    }
+  }
+
+  void count_exciter(const Element& e, Uid gen)
+  {
+    if (auto* m = controlled(e, gen)) {
+      ++m->exciters;
+    }
+  }
+
+  /// OpenIPSL wave 1 exciters: ESST1A, ESAC8B, ESDC1A, ESAC1A, EXAC1, EXAC2,
+  /// SCRX.
+  void wave1_exciters()
+  {
+    vc_unique_uids(*m_sink_, "esst1a_array", m_dyn_->esst1a_array);
+    vc_unique_uids(*m_sink_, "esac8b_array", m_dyn_->esac8b_array);
+    vc_unique_uids(*m_sink_, "esdc1a_array", m_dyn_->esdc1a_array);
+    vc_unique_uids(*m_sink_, "ieeex1_array", m_dyn_->ieeex1_array);
+    vc_unique_uids(*m_sink_, "esdc4b_array", m_dyn_->esdc4b_array);
+    vc_unique_uids(*m_sink_, "esac1a_array", m_dyn_->esac1a_array);
+    vc_unique_uids(*m_sink_, "exac1_array", m_dyn_->exac1_array);
+    vc_unique_uids(*m_sink_, "exac2_array", m_dyn_->exac2_array);
+    vc_unique_uids(*m_sink_, "scrx_array", m_dyn_->scrx_array);
+    for (const auto& p : m_dyn_->esst1a_array) {
+      const Element e(*m_sink_, "esst1a_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      if (const int vos = p.vos.value_or(1); vos != 1 && vos != 2) {
+        e.error("enum.vos",
+                "vos",
+                std::format("VOS = {}: 1 (stabilizer at the summing "
+                            "junction) or 2 (after the regulator)",
+                            vos));
+      }
+      if (const int uel = p.uel.value_or(1); uel < 1 || uel > 3) {
+        e.error("enum.uel", "uel", std::format("UEL = {}: 1, 2 or 3", uel));
+      }
+      e.non_negative("tr", p.tr);
+      e.bounds(
+          "vimin", p.vimin.value_or(-99.0), "vimax", p.vimax.value_or(99.0));
+      // TC = TB = 0 / TC1 = TB1 = 0: no lead-lag (a unit gain)
+      lead_lag(e, "tc", p.tc, "tb", p.tb);
+      lead_lag(e, "tc1", p.tc1.value_or(0.0), "tb1", p.tb1.value_or(0.0));
+      e.positive("ka", p.ka);
+      e.non_negative("ta", p.ta);
+      e.bounds(
+          "vamin", p.vamin.value_or(-99.0), "vamax", p.vamax.value_or(99.0));
+      e.bounds("vrmin", p.vrmin, "vrmax", p.vrmax);
+      e.non_negative("kc", p.kc);
+      rate_feedback(e, p.kf, "tf", p.tf);
+      e.non_negative("klr", p.klr);
+      e.non_negative("ilr", p.ilr);
+    }
+    for (const auto& p : m_dyn_->esac8b_array) {
+      const Element e(*m_sink_, "esac8b_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      e.non_negative("tr", p.tr);
+      e.require_finite("kpr", p.kpr);
+      e.non_negative("kir", p.kir);
+      if (p.kpr == 0.0 && p.kir == 0.0) {
+        e.error("range.positive",
+                "kpr",
+                "KPR = KIR = 0: the voltage regulator has no gain");
+      }
+      e.non_negative("kdr", p.kdr);
+      if (p.kdr != 0.0) {
+        e.positive("tdr", p.tdr);
+      }
+      e.bounds("vpidmin",
+               p.vpidmin.value_or(-99.0),
+               "vpidmax",
+               p.vpidmax.value_or(99.0));
+      e.positive("ka", p.ka);
+      e.non_negative("ta", p.ta);
+      e.bounds("vrmin", p.vrmin, "vrmax", p.vrmax);
+      e.positive("te", p.te);
+      e.non_negative("kc", p.kc);
+      e.non_negative("kd", p.kd);
+      e.require_finite("ke", p.ke);
+      exciter_saturation(e, p);
+      e.require_finite("vfemax", p.vfemax);
+      e.require_finite("vemin", p.vemin);
+    }
+    for (const auto& p : m_dyn_->esdc1a_array) {
+      const Element e(*m_sink_, "esdc1a_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      e.non_negative("tr", p.tr);
+      e.positive("ka", p.ka);
+      e.non_negative("ta", p.ta);
+      e.non_negative("tb", p.tb);
+      e.non_negative("tc", p.tc);
+      e.bounds("vrmin", p.vrmin, "vrmax", p.vrmax);
+      e.require_finite("ke", p.ke);
+      e.positive("te", p.te);
+      rate_feedback(e, p.kf, "tf1", p.tf1);
+      exciter_saturation(e, p);
+      if (p.ke == 0.0 || p.vrmax == 0.0) {
+        // PSS/E computes KE (and VRMAX) from the initial EFD when they are
+        // 0; gtopt needs them explicit (OpenIPSL's ESDC1A test uses this).
+        e.error("model.unsupported",
+                p.ke == 0.0 ? "ke" : "vrmax",
+                "KE = 0 / VRMAX = 0 (PSS/E: computed at initialisation) is "
+                "not supported: give KE and VRMAX explicitly");
+      }
+    }
+    for (const auto& p : m_dyn_->ieeex1_array) {
+      const Element e(*m_sink_, "ieeex1_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      e.non_negative("tr", p.tr);
+      e.positive("ka", p.ka);
+      e.non_negative("ta", p.ta);
+      e.non_negative("tb", p.tb);
+      e.non_negative("tc", p.tc);
+      e.bounds("vrmin", p.vrmin, "vrmax", p.vrmax);
+      e.require_finite("ke", p.ke);
+      e.positive("te", p.te);
+      rate_feedback(e, p.kf, "tf", p.tf);
+      exciter_saturation(e, p);
+      if (p.ke == 0.0) {
+        e.error("model.unsupported",
+                "ke",
+                "KE = 0 (PSS/E: computed at initialisation) is not "
+                "supported: give KE explicitly");
+      }
+    }
+    for (const auto& p : m_dyn_->esdc4b_array) {
+      const Element e(*m_sink_, "esdc4b_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      e.non_negative("tr", p.tr);
+      e.require_finite("kpr", p.kpr);
+      e.non_negative("kir", p.kir);
+      if (p.kpr == 0.0 && p.kir == 0.0) {
+        e.error("range.positive",
+                "kpr",
+                "KPR = KIR = 0: the voltage regulator has no gain");
+      }
+      e.non_negative("kdr", p.kdr);
+      if (p.kdr != 0.0) {
+        e.positive("tdr", p.tdr);
+      }
+      e.positive("ka", p.ka);
+      e.positive("ta", p.ta);  // the KA lag is a dynamic block
+      e.positive("vrmax", p.vrmax);
+      if (p.vrmin != 0.0) {
+        e.error("model.unsupported",
+                "vrmin",
+                std::format("VRMIN = {}: only VRMIN = 0 is supported (the "
+                            "lower limit VT·VRMIN of the KA lag would be a "
+                            "signal)",
+                            p.vrmin));
+      }
+      e.require_finite("ke", p.ke);
+      e.positive("te", p.te);
+      rate_feedback(e, p.kf, "tf", p.tf);
+      exciter_saturation(e, p);
+      e.require_finite("vemin", p.vemin);
+    }
+    for (const auto& p : m_dyn_->esac1a_array) {
+      const Element e(*m_sink_, "esac1a_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      e.non_negative("tr", p.tr);
+      e.non_negative("tb", p.tb);
+      e.non_negative("tc", p.tc);
+      e.positive("ka", p.ka);
+      e.non_negative("ta", p.ta);
+      e.bounds("vamin", p.vamin, "vamax", p.vamax);
+      e.positive("te", p.te);
+      rate_feedback(e, p.kf, "tf", p.tf);
+      e.non_negative("kc", p.kc);
+      e.non_negative("kd", p.kd);
+      e.require_finite("ke", p.ke);
+      exciter_saturation(e, p);
+      e.bounds("vrmin", p.vrmin, "vrmax", p.vrmax);
+    }
+    for (const auto& p : m_dyn_->exac1_array) {
+      const Element e(*m_sink_, "exac1_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      e.non_negative("tr", p.tr);
+      e.non_negative("tb", p.tb);
+      e.non_negative("tc", p.tc);
+      e.positive("ka", p.ka);
+      e.non_negative("ta", p.ta);
+      e.bounds("vrmin", p.vrmin, "vrmax", p.vrmax);
+      e.positive("te", p.te);
+      rate_feedback(e, p.kf, "tf", p.tf);
+      e.non_negative("kc", p.kc);
+      e.non_negative("kd", p.kd);
+      e.require_finite("ke", p.ke);
+      exciter_saturation(e, p);
+    }
+    for (const auto& p : m_dyn_->exac2_array) {
+      const Element e(*m_sink_, "exac2_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      e.non_negative("tr", p.tr);
+      e.non_negative("tb", p.tb);
+      e.non_negative("tc", p.tc);
+      e.positive("ka", p.ka);
+      e.non_negative("ta", p.ta);
+      e.bounds("vamin", p.vamin, "vamax", p.vamax);
+      e.positive("kb", p.kb);
+      e.bounds("vrmin", p.vrmin, "vrmax", p.vrmax);
+      e.positive("te", p.te);
+      e.non_negative("kl", p.kl);
+      e.non_negative("kh", p.kh);
+      rate_feedback(e, p.kf, "tf", p.tf);
+      e.non_negative("kc", p.kc);
+      e.non_negative("kd", p.kd);
+      e.require_finite("ke", p.ke);
+      e.require_finite("vlr", p.vlr);
+      exciter_saturation(e, p);
+    }
+    for (const auto& p : m_dyn_->scrx_array) {
+      const Element e(*m_sink_, "scrx_array", p.uid, p.name);
+      count_exciter(e, p.generator);
+      e.non_negative("ta_tb", p.ta_tb);
+      e.positive("tb", p.tb);
+      e.positive("k", p.k);
+      e.non_negative("te", p.te);
+      e.bounds("emin", p.emin, "emax", p.emax);
+      if (const int c = p.cswitch.value_or(0); c != 0 && c != 1) {
+        e.error("enum.cswitch",
+                "cswitch",
+                std::format("CSWITCH = {}: 0 (bus fed) or 1 (solid fed)", c));
+      }
+      e.non_negative("rc_rfd", p.rc_rfd);
+    }
+  }
+
+  /// A lead-lag (T1, T2): both >= 0; T2 = 0 only with T1 = 0 (a pure
+  /// derivative is not proper).
+  static void lead_lag(const Element& e,
+                       std::string_view t1_name,
+                       double t1,
+                       std::string_view t2_name,
+                       double t2)
+  {
+    e.non_negative(t1_name, t1);
+    e.non_negative(t2_name, t2);
+    if (t2 == 0.0 && t1 > 0.0) {
+      e.error("range.positive",
+              t2_name,
+              std::format(
+                  "{} = 0 needs {} = 0 (no improper lead)", t2_name, t1_name));
+    }
+  }
+
+  /// 0/1 switch, unset = 0.
+  static void switch01(const Element& e, std::string_view field, OptInt v)
+  {
+    if (const int k = v.value_or(0); k != 0 && k != 1) {
+      e.error("enum." + std::string(field),
+              field,
+              std::format("{} = {}: 0 or 1", field, k));
+    }
+  }
+
+  /// An input that is not modelled must be 0 (or unset).
+  static void not_modelled(const Element& e,
+                           std::string_view field,
+                           const OptReal& v,
+                           std::string_view what)
+  {
+    if (const double x = v.value_or(0.0); x != 0.0) {
+      e.error(
+          "model.unsupported",
+          field,
+          std::format("{} = {}: {} is not modelled (0 only)", field, x, what),
+          std::format("{}", x));
+    }
+  }
+
+  /// The common part of an excitation limiter: its machine, its position
+  /// (1 summing point, 2 take-over gate; `max_position`) and the count of
+  /// its role.
+  MachineInfo* limiter_common(const Element& e,
+                              Uid gen,
+                              OptInt position,
+                              int max_position,
+                              int MachineInfo::* count)
+  {
+    if (const int pos = position.value_or(1); pos < 1 || pos > max_position) {
+      e.error("enum.position",
+              "position",
+              max_position == 1
+                  ? std::format("position = {}: 1 (summing point) only", pos)
+                  : std::format("position = {}: 1 (summing point) or 2 "
+                                "(take-over gate)",
+                                pos));
+    }
+    auto* m = controlled(e, gen);
+    if (m != nullptr) {
+      ++(m->*count);
+    }
+    return m;
+  }
+
+  /// IEEE 421.5-2016 excitation limiters: OEL2C, UEL1, UEL2C, SCL1C.
+  void excitation_limiters()
+  {
+    vc_unique_uids(*m_sink_, "oel2c_array", m_dyn_->oel2c_array);
+    vc_unique_uids(*m_sink_, "uel1_array", m_dyn_->uel1_array);
+    vc_unique_uids(*m_sink_, "uel2c_array", m_dyn_->uel2c_array);
+    vc_unique_uids(*m_sink_, "scl1c_array", m_dyn_->scl1c_array);
+    for (const auto& p : m_dyn_->esst1a_array) {
+      if (auto* m = machine_ref_quiet(p.generator)) {
+        m->esst1a_uel = p.uel.value_or(1);
+      }
+    }
+    for (const auto& p : m_dyn_->oel2c_array) {
+      const Element e(*m_sink_, "oel2c_array", p.uid, p.name);
+      limiter_common(e, p.generator, p.position, 2, &MachineInfo::oel);
+      e.positive("kscale", p.kscale);
+      e.non_negative("troel", p.troel);
+      e.positive("kact", p.kact);
+      e.positive("itfpu", p.itfpu);
+      e.positive("ilim", p.ilim);
+      e.greater_eq("iinst", p.iinst, "ilim", p.ilim);
+      not_modelled(e, "ireset", p.ireset, "the OEL reset reference");
+      e.require_finite("c1", p.c1);
+      e.require_finite("k1", p.k1);
+      e.require_finite("c2", p.c2);
+      e.require_finite("k2", p.k2);
+      e.bounds("vinvmin", p.vinvmin, "vinvmax", p.vinvmax);
+      e.require_finite("fixedru", p.fixedru);
+      e.require_finite("fixedrd", p.fixedrd);
+      e.positive("tfcl", p.tfcl);
+      e.bounds("tmin", p.tmin, "tmax", p.tmax);
+      e.non_negative("kfb", p.kfb);
+      e.require_finite("krd", p.krd);
+      e.require_finite("kru", p.kru);
+      e.require_finite("kzru", p.kzru);
+      switch01(e, "sw1", p.sw1);
+      e.non_negative("taoel", p.taoel);
+      e.require_finite("kpoel", p.kpoel);
+      e.non_negative("kioel", p.kioel);
+      rate_feedback(e, p.kdoel, "tdoel", p.tdoel);
+      e.bounds("voelmin1", p.voelmin1, "voelmax1", p.voelmax1);
+      e.bounds("voelmin2", p.voelmin2, "voelmax2", p.voelmax2);
+      e.bounds("voelmin3", p.voelmin3, "voelmax3", p.voelmax3);
+      lead_lag(e, "tc1oel", p.tc1oel, "tb1oel", p.tb1oel);
+      lead_lag(e, "tc2oel", p.tc2oel, "tb2oel", p.tb2oel);
+    }
+    for (const auto& p : m_dyn_->uel1_array) {
+      const Element e(*m_sink_, "uel1_array", p.uid, p.name);
+      uel_position(
+          e,
+          limiter_common(e, p.generator, p.position, 2, &MachineInfo::uel),
+          p.position);
+      e.require_finite("kuc", p.kuc);
+      e.require_finite("kur", p.kur);
+      e.require_finite("vucmax", p.vucmax);
+      e.require_finite("vurmax", p.vurmax);
+      not_modelled(e, "kuf", p.kuf, "the stabilizer input VF");
+      e.require_finite("kul", p.kul);
+      e.non_negative("kui", p.kui);
+      e.bounds("vuimin", p.vuimin, "vuimax", p.vuimax);
+      lead_lag(e, "tu1", p.tu1, "tu2", p.tu2);
+      lead_lag(e, "tu3", p.tu3, "tu4", p.tu4);
+    }
+    for (const auto& p : m_dyn_->uel2c_array) {
+      const Element e(*m_sink_, "uel2c_array", p.uid, p.name);
+      uel_position(
+          e,
+          limiter_common(e, p.generator, p.position, 2, &MachineInfo::uel),
+          p.position);
+      e.non_negative("tuv", p.tuv);
+      e.non_negative("vbias", p.vbias);
+      e.require_finite("k1", p.k1);
+      e.require_finite("k2", p.k2);
+      e.non_negative("tup", p.tup);
+      e.non_negative("tuq", p.tuq);
+      e.non_negative("tqref", p.tqref);
+      uel2c_table(e, p);
+      not_modelled(e, "kuf", p.kuf, "the stabilizer input VF");
+      not_modelled(e, "kfb", p.kfb, "the ST7C voltage feedback VFB");
+      switch01(e, "sw1", p.sw1);
+      e.require_finite("kfix", p.kfix);
+      e.non_negative("tadj", p.tadj);
+      e.positive("xq", p.xq);
+      e.require_finite("kul", p.kul);
+      e.non_negative("kui", p.kui);
+      e.bounds("vuimin", p.vuimin, "vuimax", p.vuimax);
+      lead_lag(e, "tu1", p.tu1, "tu2", p.tu2);
+      lead_lag(e, "tu3", p.tu3, "tu4", p.tu4);
+      e.bounds("vuelmin1", p.vuelmin1, "vuelmax1", p.vuelmax1);
+      e.bounds("vuelmin2", p.vuelmin2, "vuelmax2", p.vuelmax2);
+    }
+    for (const auto& p : m_dyn_->scl1c_array) {
+      const Element e(*m_sink_, "scl1c_array", p.uid, p.name);
+      limiter_common(e, p.generator, p.position, 1, &MachineInfo::scl);
+      e.positive("isclim", p.isclim);
+      e.positive("k", p.k);
+      e.require_finite("iqmin", p.iqmin);
+      e.non_negative("vscldb", p.vscldb);
+      switch01(e, "sw1", p.sw1);
+      switch01(e, "sw2", p.sw2);
+      e.non_negative("tdscl", p.tdscl);
+      e.non_negative("tinv", p.tinv);
+      e.non_negative("tit", p.tit);
+      e.non_negative("tqscl", p.tqscl);
+      e.require_finite("kpoex", p.kpoex);
+      e.non_negative("kioex", p.kioex);
+      e.require_finite("kpuex", p.kpuex);
+      e.non_negative("kiuex", p.kiuex);
+      e.bounds("vsclmin", p.vsclmin, "vsclmax", p.vsclmax);
+    }
+  }
+
+  /// An ESST1A selects its UEL input with its own `uel`: 1 summing point
+  /// (UEL position 1), 2 or 3 take-over gate (UEL position 2).
+  static void uel_position(const Element& e,
+                           const MachineInfo* m,
+                           OptInt position)
+  {
+    if (m == nullptr || m->esst1a_uel == 0) {
+      return;
+    }
+    const bool gate = position.value_or(1) == 2;
+    if (gate != (m->esst1a_uel > 1)) {
+      e.error("ref.position",
+              "position",
+              std::format("position = {} but the ESST1A of the generator has "
+                          "UEL = {} (1: summing point; 2, 3: take-over gate)",
+                          position.value_or(1),
+                          m->esst1a_uel));
+    }
+  }
+
+  /// The F(P) table of a UEL2C: 2..7 points, p increasing, each q set.
+  static void uel2c_table(const Element& e, const Uel2c& p)
+  {
+    const std::array<std::pair<const OptReal*, const OptReal*>, 7> pts {{
+        {&p.p1, &p.q1},
+        {&p.p2, &p.q2},
+        {&p.p3, &p.q3},
+        {&p.p4, &p.q4},
+        {&p.p5, &p.q5},
+        {&p.p6, &p.q6},
+        {&p.p7, &p.q7},
+    }};
+    int n = 0;
+    while (n < 7 && pts[static_cast<std::size_t>(n)].first->has_value()) {
+      ++n;
+    }
+    for (int i = n; i < 7; ++i) {
+      if (pts[static_cast<std::size_t>(i)].first->has_value()) {
+        e.error("table.points",
+                std::format("p{}", i + 1),
+                std::format("p{} is set after the unset p{}", i + 1, n + 1));
+      }
+    }
+    if (n < 2) {
+      e.error("table.points",
+              "p1",
+              std::format("the F(P) table needs 2..7 points (got {})", n));
+      return;
+    }
+    for (int i = 0; i < n; ++i) {
+      const auto& [x, y] = pts[static_cast<std::size_t>(i)];
+      const auto f = std::format("q{}", i + 1);
+      if (!y->has_value()) {
+        e.error("table.points", f, std::format("{} is missing", f));
+      } else {
+        e.require_finite(f, *y);
+      }
+      e.require_finite(std::format("p{}", i + 1), *x);
+      if (i > 0) {
+        e.greater(std::format("p{}", i + 1),
+                  x->value_or(0.0),
+                  std::format("p{}", i),
+                  pts[static_cast<std::size_t>(i - 1)].first->value_or(0.0));
+      }
+    }
+  }
+
+  /// OpenIPSL wave 1 governor and stabilizer: GAST, PSS1A.
+  void wave1_others()
+  {
+    vc_unique_uids(*m_sink_, "gast_array", m_dyn_->gast_array);
+    vc_unique_uids(*m_sink_, "pss1a_array", m_dyn_->pss1a_array);
+    for (const auto& p : m_dyn_->gast_array) {
+      const Element e(*m_sink_, "gast_array", p.uid, p.name);
+      if (auto* m = controlled(e, p.generator)) {
+        ++m->governors;
+      }
+      e.positive("r", p.r);
+      e.positive("t1", p.t1);
+      e.positive("t2", p.t2);
+      e.positive("t3", p.t3);
+      e.positive("at", p.at);
+      e.non_negative("kt", p.kt);
+      e.bounds("vmin", p.vmin, "vmax", p.vmax);
+      e.non_negative("dturb", p.dturb);
+    }
+    for (const auto& p : m_dyn_->pss1a_array) {
+      const Element e(*m_sink_, "pss1a_array", p.uid, p.name);
+      if (auto* m = controlled(e, p.generator)) {
+        ++m->pss;
+      }
+      const int ics = p.ics.value_or(1);
+      if (ics < 1 || ics > 5) {
+        e.error("enum.ics",
+                "ics",
+                std::format("ICS = {}: supported 1 (speed), 2 (bus frequency), "
+                            "3 (electrical power), 4 (accelerating power), 5 "
+                            "(terminal voltage)",
+                            ics));
+      }
+      if (p.ib.value_or(0) != 0) {
+        e.error("model.unsupported",
+                "ib",
+                std::format("IB = {}: a remote input bus is not supported "
+                            "(0: the machine's own bus)",
+                            *p.ib));
+      }
+      for (const auto& [n, v] : {std::pair {"a1", p.a1},
+                                 std::pair {"a2", p.a2},
+                                 std::pair {"t1", p.t1},
+                                 std::pair {"t2", p.t2},
+                                 std::pair {"t3", p.t3},
+                                 std::pair {"t4", p.t4},
+                                 std::pair {"t5", p.t5}})
+      {
+        e.non_negative(n, v);
+      }
+      e.positive("t6", p.t6);
+      e.require_finite("ks", p.ks);
+      e.bounds("vstmin", p.vstmin, "vstmax", p.vstmax);
+      e.non_negative("vcu", p.vcu.value_or(0.0));
+      e.non_negative("vcl", p.vcl.value_or(0.0));
+      const int nll = (p.t1 > 0.0 ? 1 : 0) + (p.t3 > 0.0 ? 1 : 0);
+      const int dll = (p.t2 > 0.0 ? 1 : 0) + (p.t4 > 0.0 ? 1 : 0);
+      if (nll > dll) {
+        e.error("range.proper",
+                "t1",
+                "lead-lags (1 + T1 s)(1 + T3 s)/((1 + T2 s)(1 + T4 s)) with "
+                "more leads than lags");
+      }
     }
   }
 
@@ -1306,6 +2502,25 @@ public:
       }
       opt.swing(o.swing);
       opt.non_negative("relay_f_dropout_hz", o.relay_f_dropout_hz);
+      opt.non_negative("relay_rocof_dropout_hz_s", o.relay_rocof_dropout_hz_s);
+      // reset ratios (IEC 60255-127): under-voltage >= 1, over-voltage
+      // in (0, 1]
+      if (const auto& r = o.relay_uv_reset_ratio;
+          r && opt.finite("relay_uv_reset_ratio", *r) && !(*r >= 1.0))
+      {
+        opt.error("range.reset_ratio",
+                  "relay_uv_reset_ratio",
+                  std::format("{} must be >= 1", *r),
+                  std::format("{}", *r));
+      }
+      if (const auto& r = o.relay_ov_reset_ratio; r
+          && opt.finite("relay_ov_reset_ratio", *r) && (*r <= 0.0 || *r > 1.0))
+      {
+        opt.error("range.reset_ratio",
+                  "relay_ov_reset_ratio",
+                  std::format("{} must be in (0, 1]", *r),
+                  std::format("{}", *r));
+      }
       if (o.ieeeg1_engine && *o.ieeeg1_engine != "native"
           && *o.ieeeg1_engine != "graph")
       {
@@ -1336,6 +2551,50 @@ public:
                                 *o.frequency_reference));
         }
       }
+      // NTSyCS metrics (ntsycs_metrics.hpp): enums and ranges
+      for (const auto& [field, v] :
+           {std::pair {"ntsycs_v_min_pu", o.ntsycs_v_min_pu},
+            std::pair {"ntsycs_v_min_delay_s", o.ntsycs_v_min_delay_s},
+            std::pair {"ntsycs_v_low_pu", o.ntsycs_v_low_pu},
+            std::pair {"ntsycs_v_low_max_s", o.ntsycs_v_low_max_s},
+            std::pair {"ntsycs_v_band", o.ntsycs_v_band},
+            std::pair {"ntsycs_v_settle_s", o.ntsycs_v_settle_s},
+            std::pair {"ntsycs_bus_kv_min", o.ntsycs_bus_kv_min},
+            std::pair {"ntsycs_zeta_min", o.ntsycs_zeta_min},
+            std::pair {"ntsycs_angle_max_deg", o.ntsycs_angle_max_deg},
+            std::pair {"ntsycs_f_min_hz", o.ntsycs_f_min_hz},
+            std::pair {"ntsycs_f_min_max_s", o.ntsycs_f_min_max_s}})
+      {
+        opt.non_negative(field, v);
+      }
+      if (o.ntsycs_damping_hops && *o.ntsycs_damping_hops < 1) {
+        opt.error("range.positive",
+                  "ntsycs_damping_hops",
+                  std::format("{} must be >= 1", *o.ntsycs_damping_hops));
+      }
+      if (o.ntsycs_angle_reference
+          && !parse_angle_reference(*o.ntsycs_angle_reference))
+      {
+        opt.error("enum.ntsycs_angle_reference",
+                  "ntsycs_angle_reference",
+                  std::format("'{}': expected machine or coi",
+                              *o.ntsycs_angle_reference));
+      }
+      if (o.ntsycs_f_technology
+          && !parse_frequency_technology(*o.ntsycs_f_technology))
+      {
+        opt.error("enum.ntsycs_f_technology",
+                  "ntsycs_f_technology",
+                  std::format("'{}': expected all, hydro, thermal, ibr or "
+                              "storage",
+                              *o.ntsycs_f_technology));
+      }
+      if (o.ntsycs_f_signals && !parse_frequency_signals(*o.ntsycs_f_signals)) {
+        opt.error(
+            "enum.ntsycs_f_signals",
+            "ntsycs_f_signals",
+            std::format("'{}': expected coi or all", *o.ntsycs_f_signals));
+      }
     }
     vc_unique_uids(*m_sink_, "sexs_array", m_dyn_->sexs_array);
     vc_unique_uids(*m_sink_, "ieeet1_array", m_dyn_->ieeet1_array);
@@ -1364,6 +2623,17 @@ public:
       e.positive("tf", p.tf);
       e.non_negative("kf", p.kf);
       e.require_finite("ke", p.ke);
+      if (p.ke == 0.0) {
+        // PSS/E reads IEEET1 KE = 0 as "computed at initialisation" (the
+        // ESDC1A / IEEEX1 convention, rejected there); gtopt takes it
+        // literally (PowerFactory's meaning): a .dyr with KE = 0 runs
+        // another exciter than PSS/E's unless KE is given explicitly
+        e.warning("model.convention",
+                  "ke",
+                  "KE = 0 is taken literally (no field self-excitation "
+                  "term); PSS/E computes KE at initialisation when it is "
+                  "0 — give the PSS/E value explicitly for a .dyr case");
+      }
       e.bounds("vrmin", p.vrmin, "vrmax", p.vrmax);
       if ((p.sat_a || p.sat_b) && (p.e1 || p.se1 || p.e2 || p.se2)) {
         e.error("range.saturation",
@@ -1688,8 +2958,6 @@ public:
                                  std::pair {"a2", p.a2},
                                  std::pair {"a3", p.a3},
                                  std::pair {"a4", p.a4},
-                                 std::pair {"a5", p.a5},
-                                 std::pair {"a6", p.a6},
                                  std::pair {"t1", p.t1},
                                  std::pair {"t2", p.t2},
                                  std::pair {"t3", p.t3},
@@ -1699,6 +2967,10 @@ public:
         e.non_negative(n, v);
       }
       e.positive("t6", p.t6);
+      // numerator of the filter: any sign (the OpenIPSL / PSS/E IEEEST
+      // test has A5 = -85.78, a right-half-plane zero)
+      e.require_finite("a5", p.a5);
+      e.require_finite("a6", p.a6);
       e.require_finite("ks", p.ks);
       e.bounds("lsmin", p.lsmin, "lsmax", p.lsmax);
       e.non_negative("vcu", p.vcu.value_or(0.0));
@@ -1706,10 +2978,10 @@ public:
       // proper transfer functions: numerator order <= denominator order
       const auto order = [](double a, double b)
       {
-        if (b > 0.0) {
+        if (b != 0.0) {
           return 2;
         }
-        return a > 0.0 ? 1 : 0;
+        return a != 0.0 ? 1 : 0;
       };
       if (order(p.a5, p.a6) > std::max(order(p.a1, p.a2), order(p.a3, p.a4))) {
         e.error("range.proper",
@@ -1780,6 +3052,8 @@ public:
       e.non_negative("e2", p.e2);
       e.non_negative("se2", p.se2);
     }
+    wave1_exciters();
+    wave1_others();
     for (const auto& p : m_dyn_->pidgov_array) {
       const Element e(*m_sink_, "pidgov_array", p.uid, p.name);
       if (auto* m = controlled(e, p.generator)) {
@@ -1814,6 +3088,34 @@ public:
       e.positive("atw", p.atw);
       e.positive("tw", p.tw);
       e.bounds("velmin", p.velmin, "velmax", p.velmax);
+    }
+    vc_unique_uids(*m_sink_, "ieeeg3_array", m_dyn_->ieeeg3_array);
+    for (const auto& p : m_dyn_->ieeeg3_array) {
+      const Element e(*m_sink_, "ieeeg3_array", p.uid, p.name);
+      if (auto* m = controlled(e, p.generator)) {
+        ++m->governors;
+      }
+      e.positive("tg", p.tg);  // 1/TG: the servo gain
+      e.non_negative("tp", p.tp);  // TP = 0: an algebraic servo
+      e.positive("uo", p.uo);
+      e.positive("uc", -p.uc);  // closing velocity limit, negative
+      e.bounds("pmin", p.pmin, "pmax", p.pmax);
+      e.non_negative("sigma", p.sigma);  // 0: isochronous
+      e.non_negative("delta", p.delta);
+      if (std::isfinite(p.sigma) && std::isfinite(p.delta)
+          && !(p.sigma + p.delta > 0.0))
+      {
+        e.error("range.positive",
+                "sigma",
+                "sigma = delta = 0: the gate integrator has no droop "
+                "feedback (no steady state)");
+      }
+      e.positive("tr", p.tr);
+      e.positive("tw", p.tw);
+      e.positive("a11", p.a11);  // the water-column lag a11 TW
+      e.require_finite("a13", p.a13);
+      e.require_finite("a21", p.a21);
+      e.positive("a23", p.a23);  // gate0 = Pm0 / a23
     }
     for (const auto& p : m_dyn_->esst4b_array) {
       const Element e(*m_sink_, "esst4b_array", p.uid, p.name);
@@ -1936,6 +3238,7 @@ public:
                  p.vsi2max.value_or(0.0));
       }
     }
+    excitation_limiters();
     for (std::size_t g = 0; g < m_machine_.size(); ++g) {
       const auto& m = m_machine_[g];
       const auto& gen = m_nc_->generator_array[g];
@@ -1962,10 +3265,199 @@ public:
                 "uid",
                 "a PSS drives this machine but it has no exciter");
       }
+      for (const auto& [n, what] : {std::pair {m.oel, "OEL"},
+                                    std::pair {m.uel, "UEL"},
+                                    std::pair {m.scl, "SCL"}})
+      {
+        if (n > 1) {
+          e.error(
+              "unique.limiter",
+              "uid",
+              std::format("{} {}s drive this machine (one allowed)", n, what));
+        }
+        if (n > 0 && m.exciters == 0) {
+          e.error("ref.exciter",
+                  "uid",
+                  std::format("an {} drives this machine but it has no "
+                              "exciter",
+                              what));
+        }
+      }
     }
   }
 
   // ---- loads -----------------------------------------------------------
+  /// Playback sources: the generator, one per bus, the series
+  /// (playback_problem) and the synchronous frame.
+  void playback()
+  {
+    vc_unique_uids(*m_sink_, "playback_array", m_dyn_->playback_array);
+    std::flat_set<Uid> buses;
+    for (const auto& p : m_dyn_->playback_array) {
+      const Element e(*m_sink_, "playback_array", p.uid, p.name);
+      if (const auto it = m_gen_.find(p.generator); it == m_gen_.end()) {
+        e.error("ref.generator",
+                "generator",
+                std::format("generator uid {} does not exist", p.generator));
+      } else if (!buses.insert(m_nc_->generator_array[it->second].bus).second) {
+        e.error("playback.bus",
+                "generator",
+                std::format("bus uid {} has another playback source",
+                            m_nc_->generator_array[it->second].bus));
+      }
+      if (auto why = playback_problem(p)) {
+        e.error("playback.series", "time", *why);
+      }
+      const auto& fr = m_dyn_->options.frequency_reference;
+      if (fr && vc_lower(*fr) != "synchronous") {
+        e.error("playback.frame",
+                "generator",
+                "a recorded angle needs the synchronous frame "
+                "(options.frequency_reference: synchronous)");
+      }
+    }
+  }
+
+  /// LTCs and switched shunts.
+  void discrete_controls()
+  {
+    const auto timer = [](const Element& e, const OptName& t)
+    {
+      if (t && *t != "reset" && *t != "integrate") {
+        e.error("enum.timer",
+                "timer",
+                std::format("'{}' is not reset | integrate", *t));
+      }
+    };
+    vc_unique_uids(*m_sink_, "ltc_array", m_dyn_->ltc_array);
+    std::flat_set<Uid> lines;
+    for (const auto& l : m_dyn_->ltc_array) {
+      const Element e(*m_sink_, "ltc_array", l.uid, l.name);
+      const auto li = m_line_.find(l.line);
+      if (li == m_line_.end()) {
+        e.error("ref.line",
+                "line",
+                std::format("line uid {} does not exist", l.line));
+      } else if (!lines.insert(l.line).second) {
+        e.error("unique.ltc",
+                "line",
+                std::format("line uid {} has another LTC", l.line));
+      }
+      if (l.bus && !m_bus_.contains(*l.bus)) {
+        e.error(
+            "ref.bus", "bus", std::format("bus uid {} does not exist", *l.bus));
+      }
+      if (l.direction && *l.direction != 1 && *l.direction != -1) {
+        e.error("enum.direction",
+                "direction",
+                std::format("{} is not +1 | -1", *l.direction));
+      }
+      if (li != m_line_.end() && l.bus && !l.direction) {
+        const auto& line = m_nc_->line_array[li->second];
+        if (*l.bus != line.bus_a && *l.bus != line.bus_b) {
+          e.error("ltc.direction",
+                  "direction",
+                  "the controlled bus is not an end of the line: give "
+                  "direction (+1 | -1)");
+        }
+      }
+      e.positive("v_set", l.v_set);
+      e.positive("deadband", l.deadband);
+      e.positive("tap_min", l.tap_min);
+      e.positive("tap_max", l.tap_max);
+      e.positive("tap_step", l.tap_step);
+      e.non_negative("delay_first", l.delay_first);
+      e.non_negative("delay_next", l.delay_next);
+      e.non_negative("v_block", l.v_block);
+      timer(e, l.timer);
+      if (std::isfinite(l.tap_min) && std::isfinite(l.tap_max)
+          && l.tap_min > l.tap_max)
+      {
+        e.error("range.order",
+                "tap_min",
+                std::format("tap_min {} > tap_max {}", l.tap_min, l.tap_max));
+      }
+      if (li != m_line_.end()) {
+        const double tap = m_nc_->line_array[li->second].tap.value_or(1.0);
+        if (tap < l.tap_min - 1e-9 || tap > l.tap_max + 1e-9) {
+          e.error("ltc.initial_tap",
+                  "tap_min",
+                  std::format("the line's tap {} is outside [{}, {}]",
+                              tap,
+                              l.tap_min,
+                              l.tap_max));
+        }
+      }
+      if (l.tap_step > 0.0 && l.deadband > 0.0 && std::isfinite(l.v_set)
+          && l.deadband < 0.5 * l.tap_step * l.v_set)
+      {
+        e.warning("ltc.hunting",
+                  "deadband",
+                  std::format("band ±{} p.u. narrower than half a tap step "
+                              "({} p.u. of |V|): the LTC may hunt",
+                              l.deadband,
+                              0.5 * l.tap_step * l.v_set));
+      }
+    }
+    vc_unique_uids(
+        *m_sink_, "switched_shunt_array", m_dyn_->switched_shunt_array);
+    for (const auto& sh : m_dyn_->switched_shunt_array) {
+      const Element e(*m_sink_, "switched_shunt_array", sh.uid, sh.name);
+      if (!m_bus_.contains(sh.bus)) {
+        e.error(
+            "ref.bus", "bus", std::format("bus uid {} does not exist", sh.bus));
+      }
+      if (sh.controlled_bus && !m_bus_.contains(*sh.controlled_bus)) {
+        e.error("ref.bus",
+                "controlled_bus",
+                std::format("bus uid {} does not exist", *sh.controlled_bus));
+      }
+      if (e.finite("b_step", sh.b_step) && sh.b_step == 0.0) {
+        e.error("range.nonzero", "b_step", "b_step must not be 0");
+      }
+      if (sh.steps < 1) {
+        e.error("range.positive",
+                "steps",
+                std::format("steps = {} must be >= 1", sh.steps));
+      }
+      if (sh.steps_on && (*sh.steps_on < 0 || *sh.steps_on > sh.steps)) {
+        e.error("range.steps_on",
+                "steps_on",
+                std::format(
+                    "steps_on = {} outside [0, {}]", *sh.steps_on, sh.steps));
+      }
+      e.positive("v_low", sh.v_low);
+      e.positive("v_high", sh.v_high);
+      if (std::isfinite(sh.v_low) && std::isfinite(sh.v_high)
+          && !(sh.v_high > sh.v_low))
+      {
+        e.error("range.order",
+                "v_low",
+                std::format("v_low {} >= v_high {}", sh.v_low, sh.v_high));
+      }
+      e.non_negative("delay_first", sh.delay_first);
+      e.non_negative("delay_next", sh.delay_next);
+      timer(e, sh.timer);
+      // the steps in service at the load flow are part of the bus shunt
+      if (const auto bi = m_bus_.find(sh.bus);
+          bi != m_bus_.end() && sh.steps_on.value_or(0) > 0)
+      {
+        const double in =
+            static_cast<double>(sh.steps_on.value_or(0)) * sh.b_step;
+        const double bs = m_nc_->bus_array[bi->second].b_shunt.value_or(0.0);
+        if (in * bs < 0.0 || std::abs(bs) + 1e-9 < std::abs(in)) {
+          e.warning("switched_shunt.steps_on",
+                    "steps_on",
+                    std::format("{} MVAr in service, but the bus b_shunt "
+                                "is {} MVAr (the steps in service belong "
+                                "to it)",
+                                in,
+                                bs));
+        }
+      }
+    }
+  }
+
   void loads()
   {
     vc_unique_uids(*m_sink_, "zip_load_array", m_dyn_->zip_load_array);
@@ -2002,6 +3494,11 @@ public:
       };
       triple("p", z.pz, z.pi, z.pp);
       triple("q", z.qz, z.qi, z.qp);
+      if (z.pq_break && *z.pq_break != "hard" && *z.pq_break != "smooth") {
+        e.error("enum.pq_break",
+                "pq_break",
+                std::format("'{}' is not hard | smooth", *z.pq_break));
+      }
     }
     vc_unique_uids(*m_sink_, "exp_load_array", m_dyn_->exp_load_array);
     for (const auto& x : m_dyn_->exp_load_array) {
@@ -2021,6 +3518,14 @@ public:
       (void)e.finite("kqf", x.kqf);
       e.positive("tf", x.tf);
       e.positive("vlow", x.vlow);
+      e.positive("vhigh", x.vhigh);
+      if (x.vhigh && *x.vhigh <= x.vlow.value_or(0.7)) {
+        e.error("range.order",
+                "vhigh",
+                std::format("vhigh = {} must be > vlow = {}",
+                            *x.vhigh,
+                            x.vlow.value_or(0.7)));
+      }
       if (x.frequency_form && *x.frequency_form != "linear"
           && *x.frequency_form != "power")
       {
@@ -2028,6 +3533,27 @@ public:
                 "frequency_form",
                 std::format("'{}' is not linear | power", *x.frequency_form));
       }
+    }
+    vc_unique_uids(
+        *m_sink_, "exp_recovery_load_array", m_dyn_->exp_recovery_load_array);
+    for (const auto& x : m_dyn_->exp_recovery_load_array) {
+      const Element e(*m_sink_, "exp_recovery_load_array", x.uid, x.name);
+      if (!m_demand_.contains(x.demand)) {
+        e.error("ref.demand",
+                "demand",
+                std::format("demand uid {} does not exist", x.demand));
+      } else if (!seen.insert(x.demand).second) {
+        e.error("unique.load_model",
+                "demand",
+                std::format("demand uid {} has another load model", x.demand));
+      }
+      e.positive("tp", x.tp);
+      e.positive("tq", x.tq);
+      (void)e.finite("alpha_s", x.alpha_s);
+      (void)e.finite("alpha_t", x.alpha_t);
+      (void)e.finite("beta_s", x.beta_s);
+      (void)e.finite("beta_t", x.beta_t);
+      e.positive("vlow", x.vlow);
     }
     vc_unique_uids(*m_sink_, "cim5_array", m_dyn_->cim5_array);
     for (const auto& m : m_dyn_->cim5_array) {
@@ -2081,6 +3607,79 @@ public:
       ignored("tb", m.tb);
       ignored("tnom", m.tnom);
     }
+    vc_unique_uids(*m_sink_, "cmpldw_array", m_dyn_->cmpldw_array);
+    for (const auto& c : m_dyn_->cmpldw_array) {
+      const Element e(*m_sink_, "cmpldw_array", c.uid, c.name);
+      if (!m_demand_.contains(c.demand)) {
+        e.error("ref.demand",
+                "demand",
+                std::format("demand uid {} does not exist", c.demand));
+      } else if (!seen.insert(c.demand).second) {
+        e.error("unique.load_model",
+                "demand",
+                std::format("demand uid {} has another load model", c.demand));
+      }
+      if (auto ok = check_cmpldw(c); !ok) {
+        e.error("range.cmpldw", "fma", ok.error());
+      }
+      e.non_negative("xxf", c.xxf);
+      e.non_negative("rfdr", c.rfdr);
+      e.non_negative("xfdr", c.xfdr);
+      e.bounds("tmin", c.tmin, "tmax", c.tmax);
+      e.bounds("vmin", c.vmin, "vmax", c.vmax);
+      if (c.fb < 0.0 || c.fb > 1.0) {
+        e.error("range.fraction",
+                "fb",
+                std::format("{} is not in [0, 1]", c.fb),
+                std::format("{}", c.fb));
+      }
+      for (const auto& [f, v] : {std::pair {"frst", c.frst},
+                                 std::pair {"fuvr", c.fuvr},
+                                 std::pair {"frcel", c.frcel}})
+      {
+        if (v < 0.0 || v > 1.0) {
+          e.error("range.fraction",
+                  f,
+                  std::format("{} is not in [0, 1]", v),
+                  std::format("{}", v));
+        }
+      }
+      e.positive("tpoa", c.tpoa);
+      e.positive("tpob", c.tpob);
+      e.positive("tpoc", c.tpoc);
+      e.positive("ha", c.ha);
+      e.positive("hb", c.hb);
+      e.positive("hc", c.hc);
+      if (c.ltc.value_or(0) != 0) {
+        e.warning("ignored.ltc_run",
+                  "ltc",
+                  "the LTC sets the tap at initialisation; tap steps during "
+                  "the run (tdel, ttap) are not modelled",
+                  std::format("{}", *c.ltc));
+      }
+      for (const auto& [f, vrc, trc] : {std::tuple {"vrc1a", c.vrc1a, c.trc1a},
+                                        std::tuple {"vrc2a", c.vrc2a, c.trc2a},
+                                        std::tuple {"vrc1b", c.vrc1b, c.trc1b},
+                                        std::tuple {"vrc2b", c.vrc2b, c.trc2b},
+                                        std::tuple {"vrc1c", c.vrc1c, c.trc1c},
+                                        std::tuple {"vrc2c", c.vrc2c, c.trc2c}})
+      {
+        if (vrc < 2.0 && trc < 99.0) {
+          e.warning("ignored.reconnect",
+                    f,
+                    "motor UV reconnection is not modelled (the tripped "
+                    "share stays out)",
+                    std::format("{}", vrc));
+        }
+      }
+      if (c.tstall < 0.0) {
+        e.warning("ignored.tstall",
+                  "tstall",
+                  "the inverse-time stall characteristic is not modelled: "
+                  "|tstall| is the stall delay",
+                  std::format("{}", c.tstall));
+      }
+    }
   }
 
   // ---- names -----------------------------------------------------------
@@ -2089,7 +3688,10 @@ public:
   /// columns) share a name.
   void names()
   {
-    std::flat_set<std::string> bus_names;
+    // the names live in the case: views of them, hashed (thousands of
+    // names, not in order)
+    std::unordered_set<std::string_view> bus_names;
+    bus_names.reserve(m_nc_->bus_array.size());
     for (const auto& b : m_nc_->bus_array) {
       const Element e(*m_sink_, "bus_array", b.uid, b.name);
       if (b.name.empty()) {
@@ -2098,7 +3700,7 @@ public:
         e.error("unique.name", "name", "duplicate bus name");
       }
     }
-    std::flat_set<std::string> dev;
+    std::unordered_set<std::string_view> dev;
     const auto device =
         [&](std::string_view array, Uid uid, const std::string& n)
     {
@@ -2151,10 +3753,11 @@ public:
           e.error(
               "event.time", "time", std::format("{} must be >= 0", ev.time));
         }
-        if (m_opts_->t_end && ev.time > *m_opts_->t_end) {
+        if (m_opts_->t_end && !event_within_run(ev.time, *m_opts_->t_end)) {
           e.error("event.horizon",
                   "time",
-                  std::format("{} is after the horizon t_end = {}",
+                  std::format("{} is not before the horizon t_end = {}: "
+                              "the event would not be simulated",
                               ev.time,
                               *m_opts_->t_end));
         }
@@ -2167,20 +3770,56 @@ public:
         e.require_finite(f, v);
       }
       const auto t = vc_lower(ev.type);
-      const bool on_bus =
-          t == "bus_fault" || t == "clear_fault" || t == "load_step";
-      const bool on_line = t == "line_trip" || t == "line_close";
+      // clear_fault of a line_fault names the line
+      const bool clear_line = t == "clear_fault" && ev.line && !ev.bus;
+      const bool on_bus = t == "bus_fault"
+          || (t == "clear_fault" && !clear_line) || t == "load_step";
+      const bool on_line = t == "line_trip" || t == "line_close"
+          || t == "line_fault" || t == "pole_open" || t == "pole_close"
+          || clear_line;
       const bool on_gen = t == "generator_trip" || t == "generation_reduce";
       const bool on_demand = t == "load_shed" || t == "load_reconnect";
       const bool on_ref = t == "reference_change";
-      if (!on_bus && !on_line && !on_gen && !on_demand && !on_ref) {
+      const bool on_source = t == "source_voltage" || t == "source_frequency"
+          || t == "source_phase";
+      const bool on_hvdc = t == "hvdc_block";
+      if (!on_bus && !on_line && !on_gen && !on_demand && !on_ref && !on_source
+          && !on_hvdc)
+      {
         e.error("enum.event_type",
                 "type",
                 std::format("'{}' is not bus_fault | clear_fault | load_step | "
                             "line_trip | line_close | generator_trip | "
                             "generation_reduce | load_shed | load_reconnect | "
-                            "reference_change",
+                            "reference_change | source_voltage | "
+                            "source_frequency | source_phase | hvdc_block | "
+                            "line_fault | pole_open | pole_close",
                             ev.type));
+        continue;
+      }
+      if (on_source) {
+        if (!ev.bus) {
+          e.error(
+              "event.missing_ref", "bus", std::format("a {} needs 'bus'", t));
+        } else {
+          (void)bus_ref(e, "bus", Uid {*ev.bus});
+        }
+        if (!ev.value) {
+          e.error("event.missing_value",
+                  "value",
+                  std::format("a {} needs 'value' (|V| p.u., Hz or deg)", t));
+        } else if (!std::isfinite(*ev.value)
+                   || (t != "source_phase" && !(*ev.value > 0.0)))
+        {
+          e.error("range.positive",
+                  "value",
+                  std::format("{} must be positive", *ev.value),
+                  std::format("{}", *ev.value));
+        }
+        continue;
+      }
+      if (on_hvdc) {
+        hvdc_event(e, ev);
         continue;
       }
       if (on_ref) {
@@ -2221,7 +3860,9 @@ public:
             faulted.erase(it);
           }
         }
-        if (t != "clear_fault") {
+        if (t == "bus_fault" && ev.fault_type) {
+          fault_kind(e, ev);
+        } else if (t != "clear_fault") {
           admittance(e, ev);
         }
       } else {
@@ -2236,6 +3877,19 @@ public:
                   "line",
                   std::format("line uid {} does not exist", line));
         }
+        if (t == "line_fault") {
+          fault_kind(e, ev);
+          if (const double f = ev.fraction.value_or(0.5);
+              !(f >= 0.0) || !(f <= 1.0))
+          {
+            e.error("range.fraction",
+                    "fraction",
+                    std::format("{} outside [0, 1] (the fault point along "
+                                "the line from bus_a)",
+                                f),
+                    std::format("{}", f));
+          }
+        }
       }
     }
   }
@@ -2244,10 +3898,21 @@ public:
   /// value, the mode (the device that owns the reference: build time)
   void reference_event(const Element& e, const Event& ev) const
   {
-    if (!ev.generator) {
+    // an LTC's setpoint: the line of the LTC instead of a generator
+    const bool on_ltc = !ev.generator && ev.line;
+    if (on_ltc) {
+      if (!std::ranges::any_of(m_dyn_->ltc_array,
+                               [&](const Ltc& l)
+                               { return l.line == Uid {*ev.line}; }))
+      {
+        e.error(
+            "ref.ltc", "line", std::format("line uid {} has no LTC", *ev.line));
+      }
+    } else if (!ev.generator) {
       e.error("event.missing_ref",
               "generator",
-              "a reference_change needs 'generator'");
+              "a reference_change needs 'generator' (or the 'line' of an "
+              "LTC)");
     } else if (!m_gen_.contains(Uid {*ev.generator})) {
       e.error("ref.generator",
               "generator",
@@ -2256,11 +3921,36 @@ public:
     const auto ref = vc_lower(ev.ref.value_or(""));
     // vref / pref: exciters, governors, REECs; ref / plant_pref: the
     // REPC_A plant references (Vref or Qref by refflag, Plant_pref)
-    if (ref != "vref" && ref != "pref" && ref != "ref" && ref != "plant_pref") {
+    // qref: the grid-forming converters with a Q reference (REGFM_B1,
+    // dVOC) only; vdc_ref, vref_a/b, qref_a/b: the VSC-HVDC references
+    const auto has_qref = [&]
+    {
+      if (!ev.generator) {
+        return false;
+      }
+      const auto on = [&](const auto& arr)
+      {
+        return std::ranges::any_of(
+            arr,
+            [&](const auto& p) { return p.generator == Uid {*ev.generator}; });
+      };
+      return on(m_dyn_->regfmb1_array) || on(m_dyn_->dvoc_array);
+    };
+    if (ref != "vref" && ref != "pref" && ref != "ref" && ref != "plant_pref"
+        && ref != "vdc_ref" && ref != "vref_a" && ref != "vref_b"
+        && ref != "qref_a" && ref != "qref_b" && (ref != "qref" || !has_qref()))
+    {
       e.error("enum.ref",
               "ref",
-              std::format("'{}' is not vref | pref | ref | plant_pref",
+              std::format("'{}' is not vref | pref | qref | ref | plant_pref | "
+                          "vdc_ref | vref_a | vref_b | qref_a | qref_b",
                           ev.ref.value_or("")));
+    }
+    if (ev.duration && !(*ev.duration >= 0.0)) {
+      e.error("range.non_negative",
+              "duration",
+              std::format("{} must be >= 0", *ev.duration),
+              std::format("{}", *ev.duration));
     }
     if (!ev.value) {
       e.error(
@@ -2274,6 +3964,38 @@ public:
       e.error("enum.mode",
               "mode",
               std::format("'{}' is not absolute | delta", mode));
+    }
+  }
+
+  /// hvdc_block: a terminal generator of a vsc_hvdc / lcc_hvdc link, fraction
+  /// in [0, 1]
+  void hvdc_event(const Element& e, const Event& ev) const
+  {
+    if (!ev.generator) {
+      e.error("event.missing_ref",
+              "generator",
+              "an hvdc_block needs 'generator' (a terminal of the link)");
+      return;
+    }
+    const Uid g {*ev.generator};
+    if (!std::ranges::any_of(
+            m_dyn_->vsc_hvdc_array,
+            [&](const VscHvdc& h)
+            { return h.generator_a == g || h.generator_b == g; })
+        && !std::ranges::any_of(
+            m_dyn_->lcc_hvdc_array,
+            [&](const LccHvdc& h)
+            { return h.generator_r == g || h.generator_i == g; }))
+    {
+      e.error("ref.hvdc",
+              "generator",
+              std::format("generator uid {} is no HVDC link terminal", g));
+    }
+    if (ev.fraction && (!(*ev.fraction >= 0.0) || !(*ev.fraction <= 1.0))) {
+      e.error("range.fraction",
+              "fraction",
+              std::format("{} outside [0, 1]", *ev.fraction),
+              std::format("{}", *ev.fraction));
     }
   }
 
@@ -2293,6 +4015,13 @@ public:
               field,
               std::format("{} uid {} does not exist", field, *ref));
     }
+    if (t == "generation_reduce" && !ev.fraction) {
+      e.error("event.missing_value",
+              "fraction",
+              "a generation_reduce needs 'fraction' (the share of the "
+              "mechanical power it cuts); a generator_trip takes the whole "
+              "unit out");
+    }
     if (ev.fraction
         && (!std::isfinite(*ev.fraction) || !(*ev.fraction > 0.0)
             || *ev.fraction > 1.0))
@@ -2300,6 +4029,26 @@ public:
       e.error("range.fraction",
               "fraction",
               std::format("{} must be in (0, 1]", *ev.fraction));
+    }
+  }
+
+  /// bus_fault / line_fault with a fault_type: a known type and the
+  /// fault impedance as r + jx (Z_F = 0 allowed: a bolted fault)
+  static void fault_kind(const Element& e, const Event& ev)
+  {
+    if (ev.fault_type && !parse_fault_type(*ev.fault_type)) {
+      e.error("enum.fault_type",
+              "fault_type",
+              std::format("'{}' is not 3ph | 1ph | 2ph | 2phg (or LG, SLG, "
+                          "LL, LLG)",
+                          *ev.fault_type),
+              *ev.fault_type);
+    }
+    if (ev.g || ev.b) {
+      e.error("event.admittance",
+              "g",
+              "a fault with fault_type takes the fault impedance r + jx, "
+              "not g, b");
     }
   }
 
@@ -2359,12 +4108,18 @@ const CaseCheckRegistry& case_check_registry()
         "exciters, governors, PSS: ranges and refs",
         &CaseValidator::controllers);
     fam("loads", "ZIP and exponential loads", &CaseValidator::loads);
+    fam("playback",
+        "playback sources: generator, bus and recorded series",
+        &CaseValidator::playback);
     fam("names", "unique bus and device names", &CaseValidator::names);
     fam("events", "event types, refs and times", &CaseValidator::events);
     r.add("protections",
           validate_protections,
           CheckCost::cheap,
           "meters, relays, EDAC/EDAG: refs and thresholds");
+    fam("discrete_controls",
+        "LTCs and switched shunts: refs, limits, bands",
+        &CaseValidator::discrete_controls);
     return r;
   }();
   return registry;

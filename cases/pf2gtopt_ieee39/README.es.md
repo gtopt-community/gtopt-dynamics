@@ -2,7 +2,7 @@
 
 # IEEE 39 barras (New England) desde DGS — modelo clásico
 
-Generado por `pf2gtopt` (gtopt, rama `ready/pf2gtopt-dyn-schema`) desde
+Generado por `pf2gtopt` (gtopt) desde
 `IEEE_39.dgs`, la exportación DGS 5.0 del proyecto de ejemplo de
 DIgSILENT "39 Bus New England System" publicada por VeraGrid
 (<https://github.com/SanPen/VeraGrid>, commit 85ba867f,

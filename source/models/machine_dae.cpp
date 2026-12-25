@@ -32,6 +32,12 @@ std::optional<SwingForm> parse_swing(std::string_view s)
   if (s == "power") {
     return SwingForm::power;
   }
+  if (s == "torque_terminal") {
+    return SwingForm::torque_terminal;
+  }
+  if (s == "power_terminal") {
+    return SwingForm::power_terminal;
+  }
   return std::nullopt;
 }
 
@@ -162,6 +168,11 @@ void MachineDae::declare(DaeProblem& problem)
   m_dw_ = problem.add_var(m_c_.name + ".dw",
                           VarKind::differential,
                           m_c_.infinite_inertia ? 1.0 : 2.0 * m_c_.h);
+  // characteristic scales: δ 1 rad (the default), Δω 1e-2 p.u.
+  problem.set_var_scale(m_dw_, k_scale_deviation_pu);
+  // delta / omega: a 2x2 pivot pair of the gtopt-lu (--lu-block-pivots;
+  // the delta row's own entry is alpha alone: dF/d(delta) = alpha)
+  problem.declare_pivot_pair(m_delta_, m_dw_);
   const auto& bv = m_ctx_.bus_vars(m_c_.bus);
   m_slot_col_[k_slot_delta] = m_delta_;
   m_slot_col_[k_slot_vr] = bv.vr;
@@ -262,8 +273,10 @@ std::optional<SignalValue> MachineDae::signal(MachineSignal sig,
                                               bool initializing) const
 {
   SignalValue out;
-  const auto pm_into = [&](double scale)
+  // the shaft power of the swing equation, a runback included (pm())
+  const auto pm_into = [&](double sign)
   {
+    const double scale = sign * m_pm_scale_;
     if (!initializing && m_pm_var_.has_value()) {
       out.value += scale * zval(z, m_pm_var_.value());
       out.add(m_pm_var_.value(), scale);
@@ -283,10 +296,10 @@ std::optional<SignalValue> MachineDae::signal(MachineSignal sig,
     }
     case MachineSignal::pacc: {
       // the electrical power of the swing equation: the air-gap power
-      // T_e = P_e + Ra·I² in the PSS/E form, P_e in the others; 0 at the
-      // steady state either way
+      // T_e = P_e + Ra·I², P_e in the *_terminal forms; 0 at the steady
+      // state either way
       const auto s = stator(z);
-      const bool air_gap = m_c_.swing == SwingForm::pss_e;
+      const bool air_gap = swing_air_gap(m_c_.swing);
       out.value = -(air_gap ? s.te : s.pe);
       add_grad(out, air_gap ? s.g_te : s.g_pe, -1.0);
       pm_into(1.0);
@@ -425,7 +438,7 @@ void MachineDae::emit_grad(JacobianSink& jac,
 {
   const int ns = k_slot_x0 + m_num_state_slots_;
   for (int s = 0; s < ns; ++s) {
-    jac.add(eq_of(row), col(s), scale * g[static_cast<std::size_t>(s)]);
+    jac.add_unsymmetric(eq_of(row), col(s), scale * g[static_cast<std::size_t>(s)]);
   }
 }
 
@@ -449,9 +462,15 @@ void MachineDae::residual(double /*t*/,
       acc = ((p_m - (m_c_.d * dw)) / (1.0 + dw)) - s.te;
       break;
     case SwingForm::torque:
-      acc = (p_m / (1.0 + dw)) - s.pe - (m_c_.d * dw);
+      acc = (p_m / (1.0 + dw)) - s.te - (m_c_.d * dw);
       break;
     case SwingForm::power:
+      acc = p_m - s.te - (m_c_.d * dw);
+      break;
+    case SwingForm::torque_terminal:
+      acc = (p_m / (1.0 + dw)) - s.pe - (m_c_.d * dw);
+      break;
+    case SwingForm::power_terminal:
       acc = p_m - s.pe - (m_c_.d * dw);
       break;
   }
@@ -470,31 +489,32 @@ void MachineDae::jacobian(double /*t*/,
   const double opw = 1.0 + dw;
 
   // δ' = ω_b Δω
-  jac.add(eq_of(m_delta_), m_dw_, -m_ctx_.omega_b());
+  jac.add_unsymmetric(eq_of(m_delta_), m_dw_, -m_ctx_.omega_b());
 
   // swing (infinite inertia: Δω' = −Δω, no torque coupling)
   double d_dw = 0.0;
   double d_pm = 0.0;
-  const Grad* g_el = &s.g_pe;
+  const Grad* g_el = swing_air_gap(m_c_.swing) ? &s.g_te : &s.g_pe;
   const double coupled = m_c_.infinite_inertia ? 0.0 : 1.0;
   switch (m_c_.swing) {
     case SwingForm::pss_e:
       d_dw = (m_c_.d + p_m) / (opw * opw);
       d_pm = -1.0 / opw;
-      g_el = &s.g_te;
       break;
     case SwingForm::torque:
+    case SwingForm::torque_terminal:
       d_dw = (p_m / (opw * opw)) + m_c_.d;
       d_pm = -1.0 / opw;
       break;
     case SwingForm::power:
+    case SwingForm::power_terminal:
       d_dw = m_c_.d;
       d_pm = -1.0;
       break;
   }
-  jac.add(eq_of(m_dw_), m_dw_, (coupled * d_dw) + (1.0 - coupled));
+  jac.add_unsymmetric(eq_of(m_dw_), m_dw_, (coupled * d_dw) + (1.0 - coupled));
   if (m_pm_var_.has_value()) {
-    jac.add(eq_of(m_dw_), m_pm_var_.value(), coupled * d_pm * m_pm_scale_);
+    jac.add_unsymmetric(eq_of(m_dw_), m_pm_var_.value(), coupled * d_pm * m_pm_scale_);
   }
   emit_grad(jac, m_dw_, *g_el, coupled);
 
@@ -531,7 +551,7 @@ std::expected<void, std::string> MachineDae::initialize(std::span<double> z)
     return r;
   }
   const auto s = stator(z);
-  m_pm0_ = m_c_.swing == SwingForm::pss_e ? s.te : s.pe;
+  m_pm0_ = swing_air_gap(m_c_.swing) ? s.te : s.pe;
   return {};
 }
 
@@ -633,18 +653,18 @@ void SixthDae::state_jacobian(std::span<const double> /*z*/,
 {
   const auto& p = m_p_;
   const double xqpp = p.xdpp;
-  jac.add(eq_of(m_eqp_), m_eqp_, 1.0);
+  jac.add_unsymmetric(eq_of(m_eqp_), m_eqp_, 1.0);
   emit_grad(jac, m_eqp_, s.g_id, p.xd - p.xdp);
   if (m_efd_var_.has_value()) {
-    jac.add(eq_of(m_eqp_), m_efd_var_.value(), -1.0);
+    jac.add_unsymmetric(eq_of(m_eqp_), m_efd_var_.value(), -1.0);
   }
-  jac.add(eq_of(m_edp_), m_edp_, 1.0);
+  jac.add_unsymmetric(eq_of(m_edp_), m_edp_, 1.0);
   emit_grad(jac, m_edp_, s.g_iq, -(p.xq - p.xqp));
-  jac.add(eq_of(m_eqpp_), m_eqpp_, 1.0);
-  jac.add(eq_of(m_eqpp_), m_eqp_, -1.0);
+  jac.add_unsymmetric(eq_of(m_eqpp_), m_eqpp_, 1.0);
+  jac.add_unsymmetric(eq_of(m_eqpp_), m_eqp_, -1.0);
   emit_grad(jac, m_eqpp_, s.g_id, p.xdp - p.xdpp);
-  jac.add(eq_of(m_edpp_), m_edpp_, 1.0);
-  jac.add(eq_of(m_edpp_), m_edp_, -1.0);
+  jac.add_unsymmetric(eq_of(m_edpp_), m_edpp_, 1.0);
+  jac.add_unsymmetric(eq_of(m_edpp_), m_edp_, -1.0);
   emit_grad(jac, m_edpp_, s.g_iq, -(p.xqp - xqpp));
 }
 
@@ -673,11 +693,53 @@ std::expected<void, std::string> SixthDae::init_states(std::span<double> z,
   return {};
 }
 
-// ---- GENROU ----------------------------------------------------------
+PsseSaturation::PsseSaturation(Kind kind, double s10, double s12) noexcept
+    : m_kind_(kind)
+{
+  // S(1.0) = 0 disables saturation, as PSS/E does: the PSS/E trajectory
+  // of PowerSimulationsDynamics.jl's GENROU_NO_SAT case (S(1.0) = 0,
+  // S(1.2) = 1) is the unsaturated one (validated in test_validation).
+  if (s10 <= 0.0 || s12 <= 0.0) {
+    return;
+  }
+  if (kind == Kind::exponential) {
+    m_a_ = std::log(s12 / s10) / std::log(1.2);
+    m_b_ = s10;
+    return;
+  }
+  const double r = std::sqrt(1.2 * s12 / s10);
+  m_a_ = (r - 1.2) / (r - 1.0);
+  m_b_ = s10 / ((1.0 - m_a_) * (1.0 - m_a_));
+}
 
-GenrouDae::GenrouDae(const DaeContext& ctx, Common c, const Genrou& p)
+std::pair<double, double> PsseSaturation::operator()(double x) const noexcept
+{
+  if (m_b_ <= 0.0) {
+    return {0.0, 0.0};
+  }
+  if (m_kind_ == Kind::exponential) {
+    if (x <= 0.0) {
+      return {0.0, 0.0};
+    }
+    const double se = m_b_ * std::pow(x, m_a_);
+    return {se, m_a_ * se / x};
+  }
+  if (x <= m_a_) {
+    return {0.0, 0.0};
+  }
+  const double a = m_a_;
+  return {m_b_ * (x - a) * (x - a) / x, m_b_ * (x - a) * (x + a) / (x * x)};
+}
+
+// ---- GENROU / GENROE ---------------------------------------------------
+
+GenrouDae::GenrouDae(const DaeContext& ctx,
+                     Common c,
+                     const Genrou& p,
+                     PsseSaturation::Kind kind)
     : MachineDae(ctx, std::move(c))
     , m_p_(p)
+    , m_sat_(kind, p.s10.value_or(0.0), p.s12.value_or(0.0))
 {
   const double xl = p.xl;
   m_gd1_ = (p.xdpp - xl) / (p.xdp - xl);
@@ -685,26 +747,6 @@ GenrouDae::GenrouDae(const DaeContext& ctx, Common c, const Genrou& p)
   m_gd2_ = (p.xdp - p.xdpp) / ((p.xdp - xl) * (p.xdp - xl));
   m_gq2_ = (p.xqp - p.xdpp) / ((p.xqp - xl) * (p.xqp - xl));
   m_gqd_ = (p.xq - xl) / (p.xd - xl);
-  const double s10 = p.s10.value_or(0.0);
-  const double s12 = p.s12.value_or(0.0);
-  // S(1.0) = 0 disables saturation, as PSS/E does: the PSS/E trajectory
-  // of PowerSimulationsDynamics.jl's GENROU_NO_SAT case (S(1.0) = 0,
-  // S(1.2) = 1) is the unsaturated one (validated in test_validation).
-  if (s10 > 0.0 && s12 > 0.0) {
-    const double r = std::sqrt(1.2 * s12 / s10);
-    m_sat_a_ = (r - 1.2) / (r - 1.0);
-    m_sat_b_ = s10 / ((1.0 - m_sat_a_) * (1.0 - m_sat_a_));
-  }
-}
-
-std::pair<double, double> GenrouDae::saturation(double x) const noexcept
-{
-  if (m_sat_b_ <= 0.0 || x <= m_sat_a_) {
-    return {0.0, 0.0};
-  }
-  const double a = m_sat_a_;
-  return {m_sat_b_ * (x - a) * (x - a) / x,
-          m_sat_b_ * (x - a) * (x + a) / (x * x)};
 }
 
 void GenrouDae::declare_states(DaeProblem& problem)
@@ -830,14 +872,14 @@ void GenrouDae::state_jacobian(std::span<const double> z,
   field_terms(z, s, xad, g_xad, xaq, g_xaq);
   emit_grad(jac, m_eqp_, g_xad, 1.0);
   if (m_efd_var_.has_value()) {
-    jac.add(eq_of(m_eqp_), m_efd_var_.value(), -1.0);
+    jac.add_unsymmetric(eq_of(m_eqp_), m_efd_var_.value(), -1.0);
   }
   emit_grad(jac, m_edp_, g_xaq, 1.0);
-  jac.add(eq_of(m_psikd_), m_psikd_, 1.0);
-  jac.add(eq_of(m_psikd_), m_eqp_, -1.0);
+  jac.add_unsymmetric(eq_of(m_psikd_), m_psikd_, 1.0);
+  jac.add_unsymmetric(eq_of(m_psikd_), m_eqp_, -1.0);
   emit_grad(jac, m_psikd_, s.g_id, p.xdp - p.xl);
-  jac.add(eq_of(m_psikq_), m_psikq_, 1.0);
-  jac.add(eq_of(m_psikq_), m_edp_, -1.0);
+  jac.add_unsymmetric(eq_of(m_psikq_), m_psikq_, 1.0);
+  jac.add_unsymmetric(eq_of(m_psikq_), m_edp_, -1.0);
   emit_grad(jac, m_psikq_, s.g_iq, -(p.xqp - p.xl));
 }
 
@@ -950,30 +992,18 @@ std::expected<void, std::string> GenrouDae::init_states(std::span<double> z,
 
 // ---- GENSAL ----------------------------------------------------------
 
-GensalDae::GensalDae(const DaeContext& ctx, Common c, const Gensal& p)
+GensalDae::GensalDae(const DaeContext& ctx,
+                     Common c,
+                     const Gensal& p,
+                     PsseSaturation::Kind kind)
     : MachineDae(ctx, std::move(c))
     , m_p_(p)
+    , m_sat_(kind, p.s10.value_or(0.0), p.s12.value_or(0.0))
 {
   const double xl = p.xl;
   m_gd1_ = (p.xdpp - xl) / (p.xdp - xl);
   m_gd2_ = (p.xdp - p.xdpp) / ((p.xdp - xl) * (p.xdp - xl));
-  const double s10 = p.s10.value_or(0.0);
-  const double s12 = p.s12.value_or(0.0);
-  if (s10 > 0.0 && s12 > 0.0) {  // same rule as GENROU
-    const double r = std::sqrt(1.2 * s12 / s10);
-    m_sat_a_ = (r - 1.2) / (r - 1.0);
-    m_sat_b_ = s10 / ((1.0 - m_sat_a_) * (1.0 - m_sat_a_));
-  }
-}
-
-std::pair<double, double> GensalDae::saturation(double x) const noexcept
-{
-  if (m_sat_b_ <= 0.0 || x <= m_sat_a_) {
-    return {0.0, 0.0};
-  }
-  const double a = m_sat_a_;
-  return {m_sat_b_ * (x - a) * (x - a) / x,
-          m_sat_b_ * (x - a) * (x + a) / (x * x)};
+  m_gqd_ = (p.xq - xl) / (p.xd - xl);
 }
 
 void GensalDae::declare_states(DaeProblem& problem)
@@ -1012,17 +1042,43 @@ double GensalDae::field(std::span<const double> z,
   const auto& p = m_p_;
   const double eqp = zval(z, m_eqp_);
   const double kd = zval(z, m_psikd_);
-  const auto [se, dse] = saturation(eqp);
   const double cd = p.xd - p.xdp;
   const double xlk = p.xdp - p.xl;
-  const double v =
-      (eqp * (1.0 + se)) + (cd * (s.id + (m_gd2_ * (eqp - kd - (xlk * s.id)))));
   for (std::size_t k = 0; k < g.size(); ++k) {
     g[k] = cd * (1.0 - (m_gd2_ * xlk)) * s.g_id[k];
   }
-  g[k_slot_x0] += 1.0 + se + (dse * eqp) + (cd * m_gd2_);
+  g[k_slot_x0] += cd * m_gd2_;
   g[k_slot_x1] -= cd * m_gd2_;
-  return v;
+  const double lin = cd * (s.id + (m_gd2_ * (eqp - kd - (xlk * s.id))));
+  if (gensae()) {
+    // PSS/E GENSAE: Se of the air-gap flux |ψ''| times ψ''d
+    const auto a = airgap(z);
+    g[k_slot_x0] += 1.0 + (a.se * m_gd1_) + (a.dse * a.psid * a.dpsi_x0);
+    g[k_slot_x1] += (a.se * (1.0 - m_gd1_)) + (a.dse * a.psid * a.dpsi_x1);
+    g[k_slot_x2] += a.dse * a.psid * a.dpsi_x2;
+    return eqp + (a.se * a.psid) + lin;
+  }
+  const auto [se, dse] = saturation(eqp);
+  g[k_slot_x0] += 1.0 + se + (dse * eqp);
+  return (eqp * (1.0 + se)) + lin;
+}
+
+GensalDae::Airgap GensalDae::airgap(std::span<const double> z) const noexcept
+{
+  Airgap a;
+  a.psid = (m_gd1_ * zval(z, m_eqp_)) + ((1.0 - m_gd1_) * zval(z, m_psikd_));
+  a.psiq = zval(z, m_psiqpp_);
+  const double psi = std::hypot(a.psid, a.psiq);
+  const auto [se, dse_dpsi] = saturation(psi);
+  a.se = se;
+  if (psi > 0.0) {
+    // dSe/dx = dSe/d|ψ''| · d|ψ''|/dx
+    a.dse = dse_dpsi;
+    a.dpsi_x0 = a.psid * m_gd1_ / psi;
+    a.dpsi_x1 = a.psid * (1.0 - m_gd1_) / psi;
+    a.dpsi_x2 = a.psiq / psi;
+  }
+  return a;
 }
 
 bool GensalDae::field_current(std::span<const double> z,
@@ -1046,6 +1102,10 @@ void GensalDae::state_residual(std::span<const double> z,
   prow(phi, m_psikd_) +=
       zval(z, m_psikd_) - zval(z, m_eqp_) + ((p.xdp - p.xl) * s.id);
   prow(phi, m_psiqpp_) += zval(z, m_psiqpp_) + ((p.xq - p.xdpp) * s.iq);
+  if (gensae()) {
+    // q-axis saturation Se(|ψ''|)·(Xq − Xl)/(Xd − Xl)·ψ''q
+    prow(phi, m_psiqpp_) += airgap(z).se * m_gqd_ * zval(z, m_psiqpp_);
+  }
 }
 
 void GensalDae::state_jacobian(std::span<const double> z,
@@ -1057,13 +1117,20 @@ void GensalDae::state_jacobian(std::span<const double> z,
   (void)field(z, s, g);
   emit_grad(jac, m_eqp_, g, 1.0);
   if (m_efd_var_.has_value()) {
-    jac.add(eq_of(m_eqp_), m_efd_var_.value(), -1.0);
+    jac.add_unsymmetric(eq_of(m_eqp_), m_efd_var_.value(), -1.0);
   }
-  jac.add(eq_of(m_psikd_), m_psikd_, 1.0);
-  jac.add(eq_of(m_psikd_), m_eqp_, -1.0);
+  jac.add_unsymmetric(eq_of(m_psikd_), m_psikd_, 1.0);
+  jac.add_unsymmetric(eq_of(m_psikd_), m_eqp_, -1.0);
   emit_grad(jac, m_psikd_, s.g_id, p.xdp - p.xl);
-  jac.add(eq_of(m_psiqpp_), m_psiqpp_, 1.0);
+  jac.add_unsymmetric(eq_of(m_psiqpp_), m_psiqpp_, 1.0);
   emit_grad(jac, m_psiqpp_, s.g_iq, p.xq - p.xdpp);
+  if (gensae()) {
+    const auto a = airgap(z);
+    const double k = m_gqd_ * a.dse * a.psiq;
+    jac.add_unsymmetric(eq_of(m_psiqpp_), m_eqp_, k * a.dpsi_x0);
+    jac.add_unsymmetric(eq_of(m_psiqpp_), m_psikd_, k * a.dpsi_x1);
+    jac.add_unsymmetric(eq_of(m_psiqpp_), m_psiqpp_, (m_gqd_ * a.se) + (k * a.dpsi_x2));
+  }
 }
 
 std::expected<void, std::string> GensalDae::init_states(std::span<double> z,
@@ -1072,8 +1139,16 @@ std::expected<void, std::string> GensalDae::init_states(std::span<double> z,
 {
   const auto& p = m_p_;
   const double ra = m_c_.ra;
-  // exact closed form: the q axis is unsaturated, so δ follows from Xq
-  const double d = std::arg(v + (Complex {ra, p.xq} * i));
+  // GENSAL: the q axis is unsaturated, δ follows from Xq.  GENSAE: the
+  // q-axis reactance is (Xq − X''d)/(1 + Se γqd) + X''d with Se of the
+  // air-gap flux |E''| = |V + (Ra + jX''d) I|, known before δ.
+  double xq_eff = p.xq;
+  if (gensae()) {
+    const double se =
+        saturation(std::abs(v + (Complex {ra, p.xdpp} * i))).first;
+    xq_eff = p.xdpp + ((p.xq - p.xdpp) / (1.0 + (se * m_gqd_)));
+  }
+  const double d = std::arg(v + (Complex {ra, xq_eff} * i));
   const Complex rot = std::polar(1.0, -d);
   const Complex vdq = v * rot;
   const Complex idq = i * rot;
@@ -1084,7 +1159,7 @@ std::expected<void, std::string> GensalDae::init_states(std::span<double> z,
   const double eqp = vq + (ra * iq) + (p.xdp * id);
   at(z, m_eqp_) = eqp;
   at(z, m_psikd_) = eqp - ((p.xdp - p.xl) * id);
-  at(z, m_psiqpp_) = -(p.xq - p.xdpp) * iq;
+  at(z, m_psiqpp_) = -(xq_eff - p.xdpp) * iq;
   const auto s = stator(z);
   Grad g {};
   m_efd0_ = field(z, s, g);

@@ -70,6 +70,10 @@ public:
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
   bool update_modes(double t, std::span<const double> z) override;
+  /// The rate clamp (roots 0, 1) and the limited state (2, 3): output
+  /// clamp and non-windup policies (control_dae.hpp).
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
   [[nodiscard]] std::optional<double> reference(
       std::string_view ref) const override
   {
@@ -149,6 +153,10 @@ public:
              std::span<double> g) const override;
   bool on_root(int k, double t, std::span<double> z) override;
   bool update_modes(double t, std::span<const double> z) override;
+  /// The rate clamp (roots 0, 1) and the limited state (2, 3): output
+  /// clamp and non-windup policies (control_dae.hpp).
+  [[nodiscard]] int root_hold_sign(int k) const override;
+  [[nodiscard]] RootPolicy root_policy(int k) const override;
   [[nodiscard]] std::optional<double> reference(
       std::string_view ref) const override
   {
