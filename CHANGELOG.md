@@ -7,6 +7,8 @@ names the gtopt release it builds against (`gtopt.lock`).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
 Builds against **gtopt 1.5.0** (`gtopt.lock`: the public tag `v1.5.0`).
 
 ### Added
@@ -142,5 +144,6 @@ the public tag `v1.4.0`).
 - **White paper**: *gtopt-dynamics — The Stability Oracle*
   (`docs/whitepaper-oracle.md`, LaTeX in `docs/white_paper/`).
 
-[Unreleased]: https://github.com/gtopt-community/gtopt-dynamics/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/gtopt-community/gtopt-dynamics/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gtopt-community/gtopt-dynamics/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/gtopt-community/gtopt-dynamics/releases/tag/v1.0.0
