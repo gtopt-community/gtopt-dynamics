@@ -80,7 +80,6 @@ Builds against **gtopt 1.5.0** (`gtopt.lock`: the public tag `v1.5.0`).
 
 ### Fixed
 
-- Sign of the local error factor of the BDF integrator.
 - The air-gap power of the machines includes the stator loss, and the Pm
   and accelerating-power signals include the governor runback.
 - REGC_A reactive-current rate limits depend on the sign of the initial
